@@ -17,6 +17,7 @@ import {
 import { landingThemeCssVars } from '../../lib/landings/theme-css'
 import { cn } from '../../lib/utils'
 import type { LandingBlock, LandingPageBusiness, PublicLandingPage } from '../../types/landing'
+import FaqAccordion from './FaqAccordion'
 import LandingLeadForm from './LandingLeadForm'
 import styles from './perfumeria.module.css'
 
@@ -115,7 +116,7 @@ export default function PerfumeriaRenderer({ page, stockByProductId }: Perfumeri
             case 'testimonials':
               return <TestimonialsBlock key={block.id} block={block} />
             case 'faq':
-              return <FaqBlock key={block.id} block={block} />
+              return <FaqBlock key={block.id} block={block} business={business} />
             case 'hours':
               return <HoursBlock key={block.id} block={block} />
             case 'leadForm':
@@ -410,18 +411,17 @@ function TestimonialsBlock({ block }: { block: BlockOf<'testimonials'> }) {
   )
 }
 
-function FaqBlock({ block }: { block: BlockOf<'faq'> }) {
+function FaqBlock({ block, business }: { block: BlockOf<'faq'>; business: LandingPageBusiness }) {
   return (
-    <Section id={block.id} title={block.title} centered>
-      <div className={styles.faq}>
-        {block.items.map((item) => (
-          <details key={item.question}>
-            <summary>{item.question}</summary>
-            <p>{item.answer}</p>
-          </details>
-        ))}
-      </div>
-    </Section>
+    <section id={block.id} className={cn(styles.section, styles.sectionCentered, styles.faqTheme)}>
+      <FaqAccordion
+        block={block}
+        business={business}
+        centered
+        titleClassName={styles.sectionTitle}
+        leadClassName={styles.sectionLead}
+      />
+    </section>
   )
 }
 

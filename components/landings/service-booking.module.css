@@ -403,30 +403,11 @@
   }
 }
 
-.faq {
-  max-width: 40rem;
-  display: grid;
-  gap: 0.5rem;
-  margin-top: 1.25rem;
-}
-
-.faq details {
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--lp-line);
-  border-radius: var(--lp-radius);
-  background: var(--lp-card);
-}
-
-.faq summary {
-  cursor: pointer;
-  font-size: 0.92rem;
-  font-weight: 700;
-}
-
-.faq p {
-  margin-top: 0.45rem;
-  font-size: 0.88rem;
-  color: var(--lp-muted);
+.faqTheme {
+  --faq-line: var(--lp-line);
+  --faq-card: var(--lp-card);
+  --faq-muted: var(--lp-muted);
+  --faq-radius: var(--lp-radius);
 }
 
 .hours {

@@ -4,6 +4,7 @@
  */
 
 import type { LandingTemplateKey, PublicLandingPage } from '../../types/landing'
+import { faqAnswerParagraphs } from './faq'
 import { landingPublicUrl } from './paths'
 import { SEO_BASE_URL } from '../seo/assets'
 
@@ -90,4 +91,24 @@ export function landingLocalBusinessJsonLd(page: PublicLandingPage): Record<stri
   }
 
   return jsonLd
+}
+
+/** FAQPage con las preguntas visibles. Mismo criterio que LocalBusiness: nada en noindex. */
+export function landingFaqJsonLd(page: PublicLandingPage): Record<string, unknown> | null {
+  if (page.content.meta.noindex) return null
+  const faq = page.content.blocks.find((block) => block.kind === 'faq' && block.visible)
+  if (!faq || faq.kind !== 'faq') return null
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.items.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faqAnswerParagraphs(item.answer).join('\n\n'),
+      },
+    })),
+  }
 }

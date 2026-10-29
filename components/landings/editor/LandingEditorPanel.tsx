@@ -38,7 +38,7 @@ import {
   type EditorMode,
 } from '../../../lib/landings/editor-labels'
 import { formatInventoryPrice, type InventoryProductView } from '../../../lib/landings/inventory'
-import { MAX_ITEMS_PER_BLOCK } from '../../../lib/landings/page-schema'
+import { MAX_FAQ_ITEMS, MAX_ITEMS_PER_BLOCK } from '../../../lib/landings/page-schema'
 import { SUITE_INVENTARIO_PATH } from '../../../lib/suite/paths'
 import { cn } from '../../../lib/utils'
 import type { SiteMediaKind } from '../../../lib/suite/media'
@@ -1010,15 +1010,25 @@ function BlockFields({
       return (
         <>
           {base}
-          <Field label="Título">
+          <Field
+            label={t('Etiqueta pequeña (opcional)', 'Eyebrow')}
+            path={`blocks.${index}.eyebrow`}
+            hint={owner ? 'Va arriba del título. Ej. «Ayuda».' : undefined}
+          >
+            <Input {...register(`blocks.${index}.eyebrow`)} className={fieldClass} />
+          </Field>
+          <Field label="Título" path={`blocks.${index}.title`}>
             <Input {...register(`blocks.${index}.title`)} className={fieldClass} />
+          </Field>
+          <Field label={t('Texto bajo el título (opcional)', 'Subtítulo')} path={`blocks.${index}.subtitle`}>
+            <Input {...register(`blocks.${index}.subtitle`)} className={fieldClass} />
           </Field>
           <ArrayEditor
             control={control}
             name={`blocks.${index}.items`}
             label="Preguntas"
             itemNoun="pregunta"
-            max={12}
+            max={MAX_FAQ_ITEMS}
             newItem={NEW_ARRAY_ITEM.faq}
             summary={(i) => (
               <TextSummary
@@ -1032,12 +1042,41 @@ function BlockFields({
                 <Field label="Pregunta" path={`blocks.${index}.items.${i}.question`}>
                   <Input {...register(`blocks.${index}.items.${i}.question`)} className={fieldClass} />
                 </Field>
-                <Field label="Respuesta" path={`blocks.${index}.items.${i}.answer`}>
-                  <TextArea register={register} name={`blocks.${index}.items.${i}.answer`} />
+                <Field
+                  label="Respuesta"
+                  path={`blocks.${index}.items.${i}.answer`}
+                  hint={owner ? 'Para separar en párrafos, usa Enter.' : undefined}
+                >
+                  <TextArea register={register} name={`blocks.${index}.items.${i}.answer`} rows={4} />
                 </Field>
               </>
             )}
           />
+          <div className="space-y-2 rounded-lg border border-white/10 p-3">
+            <p className="text-xs font-semibold text-gray-200">
+              {t('Botón al final (opcional)', 'Cierre a WhatsApp')}
+            </p>
+            <Field
+              label={t('Frase antes del botón', 'Texto de cierre')}
+              path={`blocks.${index}.closingText`}
+              hint={owner ? 'Ej. «¿No encontraste tu respuesta?».' : undefined}
+            >
+              <Input {...register(`blocks.${index}.closingText`)} className={fieldClass} />
+            </Field>
+            <Field
+              label={owner ? 'Texto del botón' : 'Etiqueta CTA'}
+              path={`blocks.${index}.closingCtaLabel`}
+              hint={owner ? 'Abre tu WhatsApp. Déjalo vacío si no quieres botón.' : undefined}
+            >
+              <Input {...register(`blocks.${index}.closingCtaLabel`)} className={fieldClass} />
+            </Field>
+            <Field
+              label={owner ? 'Mensaje que te llega por WhatsApp' : 'Mensaje WhatsApp'}
+              path={`blocks.${index}.closingMessage`}
+            >
+              <Input {...register(`blocks.${index}.closingMessage`)} className={fieldClass} />
+            </Field>
+          </div>
         </>
       )
     case 'leadForm':
