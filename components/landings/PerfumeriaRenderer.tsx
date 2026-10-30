@@ -9,6 +9,7 @@ import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { callHref, mapsHref, resolveCta, whatsappHref } from '../../lib/landings/cta'
 import { formatInventoryPrice, type PublicInventoryOffer } from '../../lib/landings/inventory'
 import {
+  isSoldOutPriceLabel,
   perfumeriaItemsForOccasion,
   perfumeriaOccasions,
   perfumeriaOrderMessage,
@@ -324,12 +325,13 @@ function ProductCard({ item, context }: { item: PerfumeriaItem; context: ShopCon
   const offer = item.inventoryProductId ? context.stockByProductId?.[item.inventoryProductId] : undefined
   const priceText = offer ? formatInventoryPrice(offer.precio) : item.priceLabel
   const soldOut = Boolean(offer && offer.stockActual === 0)
+  const markedSoldOut = !offer && isSoldOutPriceLabel(item.priceLabel)
   const orderHref = whatsappHref(
     context.business,
     perfumeriaOrderMessage(context.business, item.name, priceText, soldOut)
   )
   const fallbackHref = context.leadFormAnchor ? `#${context.leadFormAnchor}` : null
-  const href = orderHref ?? fallbackHref
+  const href = markedSoldOut ? null : orderHref ?? fallbackHref
 
   return (
     <article className={styles.card}>
