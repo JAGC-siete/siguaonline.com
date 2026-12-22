@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
+import { ArrowTopRightOnSquareIcon, ChevronRightIcon } from '@heroicons/react/24/outline'
 import type { GetServerSideProps } from 'next'
 import SuiteShell from '../../components/suite/SuiteShell'
 import Notices from '../../components/suite/Notices'
@@ -18,6 +19,7 @@ import { buildActivityFeed } from '../../lib/suite/activity'
 import { formatLempirasFromCents } from '../../lib/suite/schemas'
 import { shouldOfferBookingUpgrade, suiteUpgradeBookingHref } from '../../lib/suite/upgrade'
 import { formatDateTimeForHonduras } from '../../lib/timezone'
+import { cn } from '../../lib/utils'
 
 interface DashboardPayload {
   day: string
@@ -43,6 +45,13 @@ interface DashboardPayload {
     cancellations_24h: number
   } | null
   alerts: { type: string; id: string; title: string; at: string }[]
+}
+
+function formatOpenTime(minutes: number): string {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours === 0) return `${rest} min`
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`
 }
 
 function siteStatusLabel(status: NonNullable<DashboardPayload['site']>['status']): string {
@@ -99,10 +108,7 @@ export default function SuiteHomePage({ tenant }: { tenant: SuiteTenant }) {
       </Head>
       <div className="space-y-6 px-4 py-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-semibold">Hoy</h1>
-            <p className="text-sm text-white/60">Lo urgente de tu negocio en un vistazo.</p>
-          </div>
+          <h1 className="text-xl font-semibold">Hoy</h1>
           {hasSitio ? (
             <Button asChild size="lg" className="min-w-[10rem]">
               <Link href={SUITE_SITIO_PATH}>Editar mi sitio</Link>
@@ -116,18 +122,15 @@ export default function SuiteHomePage({ tenant }: { tenant: SuiteTenant }) {
 
         {!loading && data ? (
           <>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Stat
                 label="Estado del sitio"
                 value={data.site ? siteStatusLabel(data.site.status) : 'Sin sitio'}
               />
               <Stat
-                label="Mensajes (últimas 24 h)"
-                value={String(data.landing?.inquiries_24h ?? 0)}
-              />
-              <Stat
-                label="Mensajes (últimos 7 días)"
+                label="Mensajes esta semana"
                 value={String(data.landing?.inquiries_7d ?? 0)}
+                hint={`${data.landing?.inquiries_24h ?? 0} en las últimas 24 h`}
               />
             </div>
 
@@ -157,12 +160,17 @@ export default function SuiteHomePage({ tenant }: { tenant: SuiteTenant }) {
 
             {hasBooking && data.summary ? (
               <>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {/* With no open schedule today, "0 min" free time says nothing: hide it */}
+                <div
+                  className={cn(
+                    'grid grid-cols-1 gap-3',
+                    data.summary.open_minutes > 0 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+                  )}
+                >
                   <Stat label="Citas hoy" value={String(data.summary.appointments_today)} />
-                  <Stat
-                    label="Tiempo libre hoy"
-                    value={`${Math.floor(data.summary.open_minutes / 60)} h ${data.summary.open_minutes % 60} min`}
-                  />
+                  {data.summary.open_minutes > 0 ? (
+                    <Stat label="Tiempo libre hoy" value={formatOpenTime(data.summary.open_minutes)} />
+                  ) : null}
                   <Stat
                     label="Ingreso estimado hoy"
                     value={formatLempirasFromCents(data.summary.revenue_cents)}
@@ -179,9 +187,9 @@ export default function SuiteHomePage({ tenant }: { tenant: SuiteTenant }) {
             ) : null}
 
             <section className="space-y-2">
-              <h2 className="text-sm font-semibold text-white/80">Actividad reciente</h2>
+              <h2 className="text-base font-semibold">Actividad reciente</h2>
               {activity.length === 0 ? (
-                <p className="text-sm text-white/50">
+                <p className="text-sm text-white/60">
                   Sin mensajes nuevos. Cuando alguien te escriba desde tu página, aparece aquí.
                 </p>
               ) : (
@@ -191,14 +199,15 @@ export default function SuiteHomePage({ tenant }: { tenant: SuiteTenant }) {
                       <>
                         <span>
                           <span className="block">{item.title}</span>
-                          <span className="text-xs text-white/50">
+                          <span className="text-xs text-white/60">
                             {item.kind === 'cancellation' ? 'Era para el ' : ''}
                             {formatDateTimeForHonduras(item.at)}
                           </span>
                         </span>
                         {hasBooking ? (
-                          <span className="text-xs text-sky-200">
-                            {item.kind === 'inquiry' ? 'Agendar →' : 'Ver agenda →'}
+                          <span className="flex shrink-0 items-center gap-1 text-sm text-white/75">
+                            {item.kind === 'inquiry' ? 'Agendar' : 'Ver agenda'}
+                            <ChevronRightIcon className="h-4 w-4" aria-hidden />
                           </span>
                         ) : null}
                       </>
@@ -208,7 +217,7 @@ export default function SuiteHomePage({ tenant }: { tenant: SuiteTenant }) {
                         {hasBooking ? (
                           <Link
                             href={SUITE_RESERVAS_PATH}
-                            className="glass-modern flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm transition hover:border-brand-400/40"
+                            className="glass-modern flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm transition-colors hover:border-white/25"
                           >
                             {content}
                           </Link>
@@ -223,7 +232,7 @@ export default function SuiteHomePage({ tenant }: { tenant: SuiteTenant }) {
                 </ul>
               )}
               {data.site ? (
-                <p className="text-xs text-white/55">
+                <p className="text-xs text-white/60">
                   Tu página se actualizó el {formatDateTimeForHonduras(data.site.updatedAt)}
                 </p>
               ) : null}
@@ -259,27 +268,24 @@ function BookingUpsell({
   rubro: string
 }) {
   return (
-    <section className="glass-modern overflow-hidden rounded-2xl border border-cyan-400/25">
+    <section className="glass-modern overflow-hidden rounded-2xl">
       <div className="grid gap-0 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         <div className="space-y-3 p-4 sm:p-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-cyan-200/80">
-            Módulo disponible
-          </p>
           <h2 className="text-base font-semibold text-white">
             Activa reservas para que {businessName} agende 24/7
           </h2>
           <p className="text-sm text-white/65">
-            El módulo de reservas no está en tu plan. Con agenda, equipo y bloqueos tus
-            clientes piden cita desde la página — sin depender solo del WhatsApp.
+            Las reservas no están en tu plan. Con ellas, tus clientes piden cita desde tu
+            página, sin depender solo del WhatsApp.
           </p>
           {upgradeHref ? (
-            <Button asChild className="btn-shiny">
+            <Button asChild>
               <a href={upgradeHref} target="_blank" rel="noopener noreferrer">
                 Activar reservas
               </a>
             </Button>
           ) : (
-            <p className="text-sm text-white/50">Escríbenos a soporte para activar reservas.</p>
+            <p className="text-sm text-white/60">Escríbenos a soporte para activar reservas.</p>
           )}
         </div>
         <BookingPreviewSkeleton rubro={rubro} />
@@ -288,13 +294,14 @@ function BookingUpsell({
   )
 }
 
-const PREVIEW_SLOTS: Record<string, string[]> = {
-  barberia: ['10:00 · Corte', '11:30 · Barba', '15:00 · Fade'],
-  salon: ['10:00 · Corte', '11:30 · Tinte', '15:00 · Peinado'],
-  spa: ['10:00 · Masaje', '11:30 · Facial', '15:00 · Manicure'],
-  clinica: ['10:00 · Consulta', '11:30 · Control', '15:00 · Limpieza'],
+const PREVIEW_TIMES = ['10:00', '11:30', '15:00']
+const PREVIEW_SERVICES: Record<string, string[]> = {
+  barberia: ['Corte', 'Barba', 'Fade'],
+  salon: ['Corte', 'Tinte', 'Peinado'],
+  spa: ['Masaje', 'Facial', 'Manicure'],
+  clinica: ['Consulta', 'Control', 'Limpieza'],
 }
-const DEFAULT_PREVIEW_SLOTS = ['10:00 · Cita', '11:30 · Cita', '15:00 · Cita']
+const DEFAULT_PREVIEW_SERVICES = ['Cita', 'Cita', 'Cita']
 
 /** Placeholder visual — no son métricas reales. */
 function BookingPreviewSkeleton({ rubro }: { rubro: string }) {
@@ -303,16 +310,14 @@ function BookingPreviewSkeleton({ rubro }: { rubro: string }) {
       className="relative border-t border-white/10 bg-black/20 p-4 lg:border-l lg:border-t-0"
       aria-hidden
     >
-      <p className="mb-3 text-[11px] font-medium uppercase tracking-wide text-white/55">
-        Vista previa del módulo
-      </p>
       <div className="space-y-2 opacity-60">
-        {(PREVIEW_SLOTS[rubro] ?? DEFAULT_PREVIEW_SLOTS).map((label) => (
+        {(PREVIEW_SERVICES[rubro] ?? DEFAULT_PREVIEW_SERVICES).map((service, index) => (
           <div
-            key={label}
-            className="flex items-center justify-between rounded-lg border border-dashed border-white/15 bg-white/5 px-3 py-2 text-xs text-white/50"
+            key={PREVIEW_TIMES[index]}
+            className="flex items-center gap-3 rounded-lg border border-dashed border-white/15 bg-white/5 px-3 py-2 text-xs text-white/60"
           >
-            <span>{label}</span>
+            <span className="tabular-nums">{PREVIEW_TIMES[index]}</span>
+            <span className="flex-1">{service}</span>
             <span className="h-2 w-10 rounded bg-white/10" />
           </div>
         ))}
@@ -321,11 +326,12 @@ function BookingPreviewSkeleton({ rubro }: { rubro: string }) {
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="glass-modern rounded-xl px-3 py-3">
-      <p className="text-xs text-white/50">{label}</p>
-      <p className="mt-1 text-lg font-semibold tabular-nums text-cyan-300">{value}</p>
+    <div className="glass-modern rounded-xl p-4">
+      <p className="text-sm text-white/60">{label}</p>
+      <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
+      {hint ? <p className="mt-1 text-sm text-white/60">{hint}</p> : null}
     </div>
   )
 }
@@ -342,12 +348,18 @@ function QuickLink({
   external?: boolean
 }) {
   const className = primary
-    ? 'rounded-xl border border-brand-400/40 bg-brand-600/25 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-600/35'
-    : 'glass rounded-xl px-4 py-3 text-sm font-medium text-white/90 hover:border-white/35'
+    ? 'rounded-xl border border-brand-400/40 bg-brand-600/25 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-600/35'
+    : 'glass rounded-xl px-4 py-3 text-sm font-medium text-white transition-colors hover:border-white/35'
   if (external) {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
-        {label} ↗
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(className, 'inline-flex items-center gap-2')}
+      >
+        {label}
+        <ArrowTopRightOnSquareIcon className="h-4 w-4 text-white/75" aria-hidden />
       </a>
     )
   }
