@@ -3,7 +3,7 @@
 Una sola app Next.js con dos productos. El host decide cuál se muestra:
 
 - **Webycitas**: lead magnet + motor de maquetas + suite del dueño. El dueño de cada site es `leads.id` (`sites.lead_id`).
-- **Mercado Digital de Siguatepeque**: directorio de negocios de Siguatepeque. Registro básico gratis; inscripción destacada L. 1,500 al año. Antes vivía en el repo `mercado-sigua`.
+- **Mercado Digital de Siguatepeque**: directorio de negocios de Siguatepeque. Registro básico gratis; inscripción destacada L. 1,500 al año. Antes vivía en el repo `mercado-sigua`, archivado desde el 22 de diciembre de 2026.
 
 No hay `company_id`, companies, planilla ni SuperAdmin de RRHH. `humanosisu.net` queda para Planilla (`/app/admin`) y no comparte sesión con esta app.
 
@@ -12,8 +12,8 @@ No hay `company_id`, companies, planilla ni SuperAdmin de RRHH. `humanosisu.net`
 | Host | Producto | Notas |
 | --- | --- | --- |
 | `webycitas.humanosisu.net` (y el dominio de Railway, `localhost`) | Webycitas | Magnet en `/`, operador en `/admin`, dueño en `/app` |
-| `sigua-online.com` | Directorio | Host canónico cuando `NEXT_PUBLIC_MERCADO_SITE_URL=https://sigua-online.com` |
-| `mercado.humanosisu.net`, `www.sigua-online.com` | Directorio (dominio viejo) | 301 al host canónico, salvo `/api/*` |
+| `mercado.humanosisu.net` | Directorio | Host canónico hoy (`NEXT_PUBLIC_MERCADO_SITE_URL=https://mercado.humanosisu.net`). Cuando el canónico pase a `sigua-online.com`, 301 allá salvo `/api/*` |
+| `sigua-online.com`, `www.sigua-online.com` | Directorio | Todavía sin DNS. `sigua-online.com` será el canónico; `www.` hace 301 |
 | `sigua.localhost` | Directorio en local | `http://sigua.localhost:3000` |
 
 Cómo funciona: `middleware.ts` llama a `routeForHost` (`lib/hosts.ts`).
@@ -23,7 +23,7 @@ Cómo funciona: `middleware.ts` llama a `routeForHost` (`lib/hosts.ts`).
 - `router.pathname` del directorio sí trae `/sigua`: para comparar rutas usa `stripSiguaPrefix` (`lib/mercado/paths.ts`).
 - Cookies por host (sin `Domain=`): el directorio y Webycitas nunca comparten cookie de sesión.
 
-Corte pendiente: hoy el DNS de `mercado.humanosisu.net` todavía apunta al servicio aparte de `mercado-sigua`. Este código queda listo para cuando ese dominio y `sigua-online.com` se agreguen al servicio `webycitas`.
+Corte hecho el 22 de diciembre de 2026: `mercado.humanosisu.net` lo atiende este servicio, y el servicio `mercado-sigua` quedó sin despliegue (su repo está archivado). Falta `sigua-online.com`: cuando tenga DNS se agrega como custom domain (ver Railway) y `NEXT_PUBLIC_MERCADO_SITE_URL` pasa a `https://sigua-online.com`. Es build ARG, así que el cambio requiere un nuevo deploy.
 
 ### GTM: dos productos, un solo puente
 
@@ -118,7 +118,7 @@ RLS: `anon` lee fichas `status='active'` (GRANT por columna). El dueño autentic
 
 El Postgres que Railway añadió en ese project **no se usa**. La app habla solo con Supabase.
 
-Migraciones: `supabase/migrations` reconstruye la base de los dos productos. Las del directorio (`20260930221500_user_profiles_sessions_vendors_auth`, `20261001043215_superadmin_pareto_suite`) vienen de `mercado-sigua` con su fecha original: en producción se aplicaron a mano y no figuran en el historial de Supabase (tampoco `perfumeria_template` ni `rename_user_profiles_to_site_user_profiles`). Las funciones de sesión que crea la del directorio las borra después `p0_ops_hardening`; los dos productos usan las de Webycitas, con token. `20261123190000_site_user_profiles_vendor_role` agrega el rol `vendor`.
+Migraciones: `supabase/migrations` reconstruye la base de los dos productos. Las del directorio (`20260930221500_user_profiles_sessions_vendors_auth`, `20261001043215_superadmin_pareto_suite`) vienen de `mercado-sigua` con su fecha original: en producción se aplicaron a mano y no figuran en el historial de Supabase (tampoco `perfumeria_template` ni `rename_user_profiles_to_site_user_profiles`). Las funciones de sesión que crea la del directorio las borra después `p0_ops_hardening`; los dos productos usan las de Webycitas, con token. `20261123190000_site_user_profiles_vendor_role` agrega el rol `vendor` (aplicada en producción el 26 de noviembre de 2026).
 
 ## Arranque
 
@@ -141,7 +141,7 @@ Las de `.env.example`:
 | `NEXT_PUBLIC_SITE_URL` | URL pública de Webycitas. Build ARG |
 | `NEXT_PUBLIC_MERCADO_SITE_URL` | URL pública del directorio (hoy `https://mercado.humanosisu.net`, luego `https://sigua-online.com`). Canonical, correos y 301. Build ARG |
 | `RESEND_FROM` | Remitente de Webycitas. No “SISU Nómina” |
-| `MERCADO_RESEND_FROM` | Remitente del directorio |
+| `MERCADO_RESEND_FROM` | Remitente del directorio. Hoy `noreply@humanosisu.net`, el mismo dominio verificado en Resend que usa Webycitas |
 | `NOTIFY_EMAIL` / `MERCADO_INSCRIPTION_NOTIFY_EMAIL` | Destino de avisos internos y de inscripción |
 | `MERCADO_HOSTS` / `MERCADO_LEGACY_HOSTS` | Hosts extra del directorio / del dominio viejo (coma) |
 | `MERCADO_ADMIN_*` | Login HMAC viejo del operador, ya retirado (responde 410). No hace falta en Railway |
@@ -153,11 +153,18 @@ Las de `.env.example`:
 
 Servicio `webycitas` en el project `handsome-forgiveness`. Un solo proceso Node para los dos productos.
 
-Custom domains hoy (CNAME al host de Railway):
+Custom domains (CNAME al host de Railway, DNS en Cloudflare sin proxy):
 
 - `webycitas.humanosisu.net`
+- `mercado.humanosisu.net` (desde el 22 de diciembre de 2026)
 
-Al hacer el corte se agregan `mercado.humanosisu.net` y `sigua-online.com` (y `www.`) a este servicio, y se apaga el servicio de `mercado-sigua`.
+Para agregar otro dominio, por ejemplo `sigua-online.com` y `www.`:
+
+1. Ejecuta `railway domain <dominio>` sobre este servicio.
+2. Pon el CNAME que indique Railway.
+3. Pon también el TXT `_railway-verify.<host>` que Railway pide para verificar la propiedad. El CLI no lo muestra; aparece en el panel del dominio, y sin él Railway no emite el certificado aunque el CNAME ya apunte bien.
+
+El servicio `mercado-sigua` (project `comfortable-possibility`) quedó sin despliegue después del corte. Se conserva un tiempo por si hay que volver atrás.
 
 `humanosisu.net` no se mueve. Sigue en el servicio de Planilla.
 
