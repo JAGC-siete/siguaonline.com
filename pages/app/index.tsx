@@ -107,7 +107,7 @@ export default function SuiteHomePage({ tenant }: { tenant: SuiteTenant }) {
         <meta name="robots" content="noindex, nofollow" />
       </Head>
       <div className="space-y-6 px-4 py-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-semibold">Hoy</h1>
           {hasSitio ? (
             <Button asChild size="lg" className="min-w-[10rem]">
