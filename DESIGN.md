@@ -42,3 +42,13 @@ Short, checkable rules for Webycitas UI. They apply to the magnet (`/`) and shou
 ## Embedded previews
 
 - A site mock rendered inside a page (`LivePreview`) sits in a container with `transform`, so the mock's `position: fixed` bars stay inside the frame.
+
+## Owner panel (`/app`)
+
+- Sizes: `text-xl` (20px) page title and stat values, `text-base` (16px) section headings, `text-sm` (14px) labels and body. `text-xs` only for timestamps.
+- Every section heading of the same level uses the same size.
+- Brand blue only for the main action of a screen and the active nav item. Stat values are white, not an accent.
+- One card per question: a secondary number (last 24 h) goes as a `text-sm` hint under the main one, not as its own card.
+- Hide a stat that would read "0 min" or similar because the feature is off that day.
+- Tap targets in the nav and header are at least 40px tall (`min-h-10`).
+- Icons from `@heroicons/react/24/outline` at `h-4 w-4` inside text links.

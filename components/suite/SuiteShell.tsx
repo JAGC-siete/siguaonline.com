@@ -16,7 +16,7 @@ import { cn } from '../../lib/utils'
 
 function navClass(active: boolean) {
   return cn(
-    'shrink-0 rounded-md border px-2.5 py-1.5 text-sm transition-colors',
+    'inline-flex min-h-10 shrink-0 items-center rounded-md border px-3 text-sm transition-colors',
     active
       ? 'border-brand-400/30 bg-brand-600/20 font-semibold text-white'
       : 'border-transparent text-white/70 hover:bg-white/5 hover:text-white'
@@ -81,11 +81,11 @@ export default function SuiteShell({
         >
           <div className="flex w-full min-w-0 items-center justify-between gap-3 sm:block sm:w-auto">
             <p className="truncate text-sm font-semibold tracking-tight">{tenant.businessName}</p>
-            <p className="hidden truncate text-xs text-white/50 sm:block">{tenant.email}</p>
+            <p className="hidden truncate text-xs text-white/60 sm:block">{tenant.email}</p>
             <button
               type="button"
               onClick={() => void logout()}
-              className="shrink-0 rounded-md px-2.5 py-1.5 text-sm text-white/60 transition-colors hover:bg-white/5 hover:text-white sm:hidden"
+              className="inline-flex min-h-10 shrink-0 items-center rounded-md px-3 text-sm text-white/60 transition-colors hover:bg-white/5 hover:text-white sm:hidden"
             >
               Salir
             </button>
@@ -94,7 +94,7 @@ export default function SuiteShell({
           <nav
             ref={navRef}
             aria-label="Secciones del panel"
-            className="-mx-4 flex w-[calc(100%+2rem)] items-center gap-1.5 overflow-x-auto whitespace-nowrap px-4 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0"
+            className="-mx-4 flex w-[calc(100%+2rem)] items-center gap-2 overflow-x-auto whitespace-nowrap px-4 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0"
           >
             {links.map((link) => {
               const active = isActive(link.href)
@@ -112,7 +112,7 @@ export default function SuiteShell({
             <button
               type="button"
               onClick={() => void logout()}
-              className="ml-1 hidden rounded-md px-2.5 py-1.5 text-sm text-white/60 transition-colors hover:bg-white/5 hover:text-white sm:inline-block"
+              className="ml-1 hidden min-h-10 items-center rounded-md px-3 text-sm text-white/60 transition-colors hover:bg-white/5 hover:text-white sm:inline-flex"
             >
               Salir
             </button>
