@@ -353,14 +353,13 @@ export const DEMO_LOCAL_COPY = {
       'más clientes negocio local Honduras, Google Maps barbería, reservas citas negocio, ferretería cerca de mí, perfil de empresa Google, landing negocio de barrio, inventario negocio pequeño, contabilidad negocio pequeño Honduras',
   },
   hero: {
-    kicker: 'Para barberías, salones, ferreterías y negocios de barrio',
     headline: 'Más clientes con tu negocio en la web',
     subheadlineLead: 'Te armamos',
     subheadlineFeatures: 'tu página y tu perfil en Google Maps',
     subheadlineTail:
       'para que la gente de tu zona te encuentre, vea tus precios y te escriba por WhatsApp. Cuando quieras, le sumas reservas en línea.',
-    mapsBenefit:
-      'Cuando alguien busca “barbería cerca de mí”, ¿apareces tú o el de al lado? El perfil en Maps va incluido.',
+    // shown under the rubro's own search, so it must not name a rubro
+    mapsBenefit: '¿Apareces tú o el de al lado?',
     ctaPrimary: 'Ver mi boceto gratis',
   },
   problem: {
@@ -386,7 +385,7 @@ export const DEMO_LOCAL_COPY = {
   },
   offer: {
     title: 'Tu negocio en la web, listo en días',
-    cta: 'Activar',
+    cta: 'Ver precios',
     steps: [
       {
         title: 'Página web',
@@ -394,8 +393,8 @@ export const DEMO_LOCAL_COPY = {
       },
       {
         title: 'Perfil de Empresa en Google Maps',
-        body: 'Que te encuentren cuando buscan cerca. Lo configuramos por ti y va incluido con tu página o tus reservas: no se cobra aparte.',
-        badge: 'Incluido · gratis con tu página o tus reservas',
+        body: 'Que te encuentren cuando buscan cerca. Lo configuramos por ti.',
+        badge: 'Incluido',
       },
       {
         title: 'Reservas en línea',
@@ -425,9 +424,9 @@ export const DEMO_LOCAL_COPY = {
     notePlaceholder: 'Cortes, menú… ¿Algo que debamos saber del local?',
     services: {
       legend: 'Qué armamos',
-      hint: 'Elige lo que necesitas. El perfil de Google Maps se incluye al contratar cualquiera.',
+      hint: 'Elige lo que necesitas.',
       hintRetail:
-        'En este rubro armamos la página. Puedes sumar inventario y contabilidad. Maps incluido.',
+        'En este rubro armamos la página. Puedes sumar inventario y contabilidad.',
       error: 'Elige al menos un servicio.',
       landingTitle: 'Página web',
       landingBody: 'Tu local en internet: servicios, precios y WhatsApp.',
@@ -438,7 +437,7 @@ export const DEMO_LOCAL_COPY = {
       accountingTitle: 'Contabilidad',
       accountingBody: 'Lo que entra y sale, con estado de resultados y balance.',
       mapsTitle: 'Perfil de Google Maps',
-      mapsBody: 'Incluido al contratar cualquier módulo. No se cotiza aparte.',
+      mapsBody: 'Va incluido con cualquier opción. No se cobra aparte.',
       mapsBadge: 'Incluido',
     },
     successTitle: 'Propuesta en camino',
