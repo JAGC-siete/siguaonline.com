@@ -44,7 +44,7 @@ export async function resolveOrClaimVendor(
 
   const { data: claimed, error } = await admin
     .from(VENDORS_TABLE)
-    .update({ auth_user_id: input.userId, claimed_at: new Date().toISOString() })
+    .update({ auth_user_id: input.userId, claimed_at: new Date().toISOString(), is_unclaimed: false })
     .eq('id', byEmail.id)
     .is('auth_user_id', null)
     .select('id, status, contact_email, auth_user_id')

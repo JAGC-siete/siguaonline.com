@@ -17,6 +17,10 @@ export const VENDOR_TITLE_HOOK: Record<VendorCategory, string> = {
   ropa: 'Ropa',
   calzado: 'Calzado',
   artesanias: 'Artesanías',
+  ferreteria: 'Ferretería',
+  salud: 'Salud',
+  belleza: 'Belleza',
+  hospedaje: 'Hospedaje',
   servicios: 'Servicios',
   otros: 'Negocio local',
 }
@@ -58,12 +62,12 @@ export function mercadoHomeCanonical() {
 }
 
 export function mercadoInscriptionTitle() {
-  return `Inscribe tu negocio | ${MERCADO_SEO.name}`
+  return `Registra tu negocio gratis en Siguatepeque | ${MERCADO_SEO.shortName}`
 }
 
 export function mercadoInscriptionDescription() {
   return clampMetaDescription(
-    'Inscribe tu negocio de Siguatepeque en sigua-online.com. El registro básico es gratis; la inscripción destacada cuesta L. 1,500 al año. Revisamos cada solicitud antes de publicarla.'
+    'Registra gratis tu negocio de Siguatepeque y ten tu propia página con WhatsApp, dirección y horario. El Destacado cuesta L. 1,500 al año.'
   )
 }
 

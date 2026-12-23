@@ -10,7 +10,6 @@ import { normalizeEmail } from '../../../../../lib/auth/credentials'
 import { logger } from '../../../../../lib/logger'
 import { VENDOR_APPLICATIONS_TABLE } from '../../../../../lib/mercado/inscription-schema'
 import {
-  DEFAULT_VENDOR_PAYMENT_METHODS,
   VENDORS_TABLE,
   parseCreateVendor,
   parseUpdateVendor,
@@ -141,7 +140,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           return res.status(500).json({ error: 'No se pudo actualizar' })
         }
         if (!data) return res.status(404).json({ error: 'Ficha no encontrada' })
-        await revalidateMercadoPages(res, (data as VendorRow).slug)
+        await revalidateMercadoPages(res, [data as VendorRow])
         return res.status(200).json({ vendor: data })
       }
 
@@ -197,7 +196,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(500).json({ error: 'No se pudo guardar la ficha' })
       }
       if (!data) return res.status(404).json({ error: 'Ficha no encontrada' })
-      await revalidateMercadoPages(res, (data as VendorRow).slug)
+      await revalidateMercadoPages(res, [data as VendorRow])
       return res.status(200).json({ vendor: data })
     }
 
@@ -240,7 +239,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         hoursNote: promoted.data.hoursNote ?? 'Lun–Sáb 6:00–15:00',
         contactEmail: promoted.data.contactEmail,
         products: promoted.data.products ?? ['Consultar por WhatsApp'],
-        paymentMethods: promoted.data.paymentMethods ?? [...DEFAULT_VENDOR_PAYMENT_METHODS],
+        paymentMethods: promoted.data.paymentMethods ?? [],
         logoUrl: promoted.data.logoUrl,
         gallery: promoted.data.gallery ?? [],
         status: promoted.data.status ?? 'active',
@@ -291,7 +290,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         .update({ status: 'approved', vendor_id: vendor.id })
         .eq('id', application.id)
 
-      await revalidateMercadoPages(res, (vendor as VendorRow).slug)
+      await revalidateMercadoPages(res, [vendor as VendorRow])
 
       return res.status(201).json({
         vendor,
@@ -334,7 +333,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(500).json({ error: 'No se pudo crear la ficha' })
     }
 
-    await revalidateMercadoPages(res, (vendor as VendorRow).slug)
+    await revalidateMercadoPages(res, [vendor as VendorRow])
     return res.status(201).json({ vendor })
   } catch (error: unknown) {
     if (res.headersSent) return

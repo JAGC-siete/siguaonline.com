@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  VENDOR_ANON_COLUMNS,
   sortVendorsForDirectory,
   vendorRowToPublicCard,
   type VendorRow,
@@ -19,11 +20,16 @@ const baseRow: VendorRow = {
   description: 'Cortes frescos en el pasillo de carnes del mercado.',
   category: 'carnes',
   whatsapp: '9999-1111',
+  phone: null,
   status: 'active',
   logo_url: '/mercado/carniceria-la-esquina-local.png',
   stall_location: 'Pasillo carnes, local 3',
+  address: null,
+  latitude: null,
+  longitude: null,
   hours_note: 'Lun–Sáb 6:00–14:00',
   featured: true,
+  is_unclaimed: false,
   products: ['Lomo', 'Costilla', 'Molida'],
   payment_methods: ['efectivo', 'transferencia_bac'],
   gallery: [{ src: '/mercado/carniceria-la-esquina-cortes.png', alt: 'Cortes' }],
@@ -37,6 +43,28 @@ describe('mercado: vendors-db mapping', () => {
     assert.equal(card?.featured, true)
     assert.equal(card?.gallery.length, 1)
     assert.deepEqual(card?.paymentMethods, ['efectivo', 'transferencia_bac'])
+  })
+
+  it('no inventa productos, pagos ni contacto que la ficha no tiene', () => {
+    const card = vendorRowToPublicCard({
+      ...baseRow,
+      whatsapp: null,
+      phone: '2773-2429',
+      products: [],
+      payment_methods: [],
+      hours_note: null,
+      is_unclaimed: true,
+    })
+    assert.equal(card?.whatsapp, null)
+    assert.equal(card?.phone, '2773-2429')
+    assert.deepEqual(card?.products, [])
+    assert.deepEqual(card?.paymentMethods, [])
+    assert.equal(card?.hoursNote, null)
+    assert.equal(card?.isUnclaimed, true)
+  })
+
+  it('el público nunca pide fuentes, correo ni solicitud del dueño', () => {
+    assert.equal(/data_sources|contact_email|application_id|auth_user_id/.test(VENDOR_ANON_COLUMNS), false)
   })
 
   it('ordena destacados primero', () => {

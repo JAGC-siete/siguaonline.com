@@ -6,7 +6,7 @@ import VendorWhatsAppButton from './VendorWhatsAppButton'
 import { VENDOR_CATEGORY_LABEL, type VendorCategory } from '../../lib/mercado/categories'
 import { mercadoVendorPath } from '../../lib/mercado/paths'
 import { mercadoStaticSrc } from '../../lib/mercado/assets'
-import { stallStatusLabel } from '../../lib/mercado/stall-status'
+import { isOpenNow } from '../../lib/mercado/stall-status'
 import type { PublicVendorCard } from '../../lib/mercado/schema'
 import styles from './mercado.module.css'
 
@@ -27,8 +27,7 @@ export default function VendorCard({
   titleAs?: 'h3' | 'p'
 }) {
   const category = vendor.category as VendorCategory
-  const status = stallStatusLabel({ category, hoursNote: vendor.hoursNote })
-  const live = status.startsWith('Abierto') || status.startsWith('Recibiendo')
+  const open = isOpenNow(vendor.hoursNote)
   const TitleTag = titleAs
 
   return (
@@ -56,13 +55,15 @@ export default function VendorCard({
               <Badge className="w-fit border border-[#e7e0d4] bg-[#efe6d8] text-[#2a1810]">
                 {VENDOR_CATEGORY_LABEL[category]}
               </Badge>
-              <span
-                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                  live ? 'bg-green-100 text-green-800' : 'bg-stone-100 text-stone-600'
-                }`}
-              >
-                {status}
-              </span>
+              {open !== null && (
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                    open ? 'bg-green-100 text-green-800' : 'bg-stone-100 text-stone-600'
+                  }`}
+                >
+                  {open ? 'Abierto ahora' : 'Cerrado ahora'}
+                </span>
+              )}
             </div>
             <Link href={mercadoVendorPath(vendor.slug)} className="mt-2 block">
               <TitleTag className="text-xl font-bold text-[#2a1810] group-hover:underline">{vendor.name}</TitleTag>

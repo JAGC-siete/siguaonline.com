@@ -1,8 +1,10 @@
 /** Marca del sitio. Todo el copy público lee el nombre y el dominio de aquí. */
 export const MERCADO_SEO = {
   name: 'Mercado Digital de Siguatepeque',
+  /** For page titles, where the full name does not fit next to the business name. */
+  shortName: 'Sigua Online',
   domain: 'sigua-online.com',
-  title: 'Mercado Digital de Siguatepeque | Negocios locales por WhatsApp',
+  title: 'Negocios en Siguatepeque | Mercado Digital de Siguatepeque',
   description:
     'Encuentra negocios de Siguatepeque y escríbeles directo por WhatsApp: comida, mercado, ropa, servicios y más. Sin intermediarios.',
   city: 'Siguatepeque',

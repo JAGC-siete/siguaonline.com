@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { MercadoInscriptionHeaderLink } from './InscriptionCta'
 import {
-  VENDOR_CATEGORIES,
+  VENDOR_CATEGORIES_WITH_PAGE,
   VENDOR_CATEGORY_LABEL,
 } from '../../lib/mercado/categories'
 import { MERCADO_GEO, MERCADO_SEO, SAN_PABLO_MARKET } from '../../lib/mercado/home'
@@ -59,7 +59,7 @@ export default function MercadoFooter({
         <section>
           <h2 className={styles.footerHeading}>Categorías</h2>
           <ul className={styles.footerCats}>
-            {VENDOR_CATEGORIES.map((key) => (
+            {VENDOR_CATEGORIES_WITH_PAGE.map((key) => (
               <li key={key}>
                 <Link href={mercadoCategoryPath(key)}>{VENDOR_CATEGORY_LABEL[key]}</Link>
               </li>

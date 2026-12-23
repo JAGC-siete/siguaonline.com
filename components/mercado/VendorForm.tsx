@@ -7,7 +7,6 @@ import { VENDOR_PAYMENT_METHOD_LABEL } from '../../lib/mercado/payments'
 import { opsFetch } from '../../lib/auth/client-session'
 import { MERCADO_VENDORS_UPLOAD_API_PATH } from '../../lib/mercado/paths'
 import {
-  DEFAULT_VENDOR_PAYMENT_METHODS,
   parseCreateVendor,
   type CreateVendorPayload,
   type VendorPaymentMethod,
@@ -53,7 +52,7 @@ const EMPTY_VALUES: VendorFormValues = {
   stallLocation: '',
   hoursNote: '',
   products: ['', '', '', '', ''],
-  paymentMethods: [...DEFAULT_VENDOR_PAYMENT_METHODS],
+  paymentMethods: [],
   status: 'active',
   featured: false,
   vipExpiresAt: '',
@@ -100,7 +99,7 @@ export default function VendorForm({
     ...EMPTY_VALUES,
     ...initialValues,
     products: [...(initialValues?.products ?? EMPTY_VALUES.products), '', '', '', '', ''].slice(0, 5),
-    paymentMethods: initialValues?.paymentMethods ?? [...DEFAULT_VENDOR_PAYMENT_METHODS],
+    paymentMethods: initialValues?.paymentMethods ?? [],
   }))
   const [slugTouched, setSlugTouched] = useState(Boolean(initialValues?.slug))
   const [error, setError] = useState<string | null>(null)

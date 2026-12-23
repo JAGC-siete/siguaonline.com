@@ -15,7 +15,7 @@ import {
   MERCADO_VENDORS_INVITE_API_PATH,
   mercadoAdminListPath,
 } from '../../../../../lib/mercado/paths'
-import { DEFAULT_VENDOR_PAYMENT_METHODS, type CreateVendorPayload, type VendorPaymentMethod, type VendorStatus } from '../../../../../lib/mercado/schema'
+import { type CreateVendorPayload, type VendorPaymentMethod, type VendorStatus } from '../../../../../lib/mercado/schema'
 import { toDateInputValue } from '../../../../../lib/mercado/vip'
 import type { VendorRow } from '../../../../../lib/mercado/vendors-db'
 
@@ -32,14 +32,14 @@ function rowToFormValues(row: VendorRow): VendorFormValues {
     slug: row.slug,
     category: isVendorCategory(row.category) ? row.category : '',
     description: row.description,
-    whatsapp: row.whatsapp,
+    whatsapp: row.whatsapp ?? '',
     contactEmail: row.contact_email || '',
     logoUrl: row.logo_url || '',
     facadeUrl: facade,
     stallLocation: row.stall_location || '',
     hoursNote: row.hours_note || '',
     products,
-    paymentMethods: methods.length > 0 ? methods : [...DEFAULT_VENDOR_PAYMENT_METHODS],
+    paymentMethods: methods,
     status: row.status as VendorStatus,
     featured: Boolean(row.featured),
     vipExpiresAt: toDateInputValue(row.vip_expires_at),

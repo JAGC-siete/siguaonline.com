@@ -1,7 +1,97 @@
 import { HONDURAS_TIMEZONE } from '../timezone'
-import type { VendorCategory } from './categories'
 
-function hondurasClock(now = new Date()) {
+/** 0 = Sunday … 6 = Saturday, like Date#getDay. */
+export interface OpeningWindow {
+  days: number[]
+  startMin: number
+  /** 1440 = midnight at the end of the day. */
+  endMin: number
+}
+
+const EVERY_DAY = [1, 2, 3, 4, 5, 6, 0]
+const DAY = '(lun(?:es)?|mar(?:tes)?|mi[eé](?:rcoles)?|jue(?:ves)?|vie(?:rnes)?|s[aá]b(?:ado)?|dom(?:ingo)?)\\.?(?![a-záéíóúñ])'
+const DAY_RANGE = new RegExp(`(?<![a-záéíóúñ])${DAY}(?:\\s*(?:–|-|—|a|al)\\s*${DAY})?`, 'gi')
+const TIME = '(\\d{1,2}):(\\d{2})\\s*([ap]\\.?\\s?m\\.?)?'
+const TIME_RANGE = new RegExp(`${TIME}\\s*(?:–|-|—|a)\\s*${TIME}`, 'gi')
+const ALL_DAY = /24\s*(?:horas|hrs?|h)\b/i
+
+function dayIndex(token: string): number {
+  const key = token.slice(0, 3).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  return ['dom', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab'].indexOf(key)
+}
+
+function daysIn(text: string): number[] {
+  if (/todos los d[ií]as|diario/i.test(text)) return EVERY_DAY
+  const days = new Set<number>()
+  for (const part of text.split(/[,;·|]/)) {
+    if (/cerrado/i.test(part)) continue
+    for (const match of part.matchAll(DAY_RANGE)) {
+      const from = dayIndex(match[1]!)
+      const to = match[2] ? dayIndex(match[2]) : from
+      for (let day = from; ; day = (day + 1) % 7) {
+        days.add(day)
+        if (day === to) break
+      }
+    }
+  }
+  return EVERY_DAY.filter((day) => days.has(day))
+}
+
+function minutesOf(hour: string, minute: string, meridiem: string | undefined): number | null {
+  let h = Number(hour)
+  const m = Number(minute)
+  if (m > 59) return null
+  if (meridiem) {
+    if (h < 1 || h > 12) return null
+    h = (h % 12) + (/^p/i.test(meridiem) ? 12 : 0)
+  }
+  return h * 60 + m <= 1440 ? h * 60 + m : null
+}
+
+/**
+ * Reads the free-text hours note ("Lun–Vie 7:30–18:00, Sáb 7:30–16:00") into one entry per time
+ * range. null when the days or the times are not clear: we would rather publish no structured
+ * hours than wrong ones. The note itself is still shown as the owner wrote it.
+ */
+export function parseOpeningWindows(hoursNote: string | null): OpeningWindow[] | null {
+  if (!hoursNote) return null
+
+  const ranges = [...hoursNote.matchAll(TIME_RANGE)]
+  if (ranges.length === 0) {
+    if (!ALL_DAY.test(hoursNote)) return null
+    const days = daysIn(hoursNote)
+    return [{ days: days.length > 0 ? days : EVERY_DAY, startMin: 0, endMin: 1440 }]
+  }
+
+  const windows: OpeningWindow[] = []
+  let previousDays: number[] = []
+  let cursor = 0
+  for (const match of ranges) {
+    const label = hoursNote.slice(cursor, match.index)
+    cursor = match.index + match[0].length
+
+    const found = daysIn(label)
+    // "Lun–Vie 8:00–12:00 y 13:00–17:00": a second range with no day of its own keeps the last ones.
+    const days = found.length > 0 ? found : /[a-záéíóúñ]{2,}/i.test(label) ? [] : previousDays
+    const [, startHour, startMinute, startMeridiem, endHour, endMinute, endMeridiem] = match
+    const startMin = minutesOf(startHour!, startMinute!, startMeridiem)
+    const endMin = minutesOf(endHour!, endMinute!, endMeridiem)
+    if (
+      days.length === 0 ||
+      startMin === null ||
+      endMin === null ||
+      Boolean(startMeridiem) !== Boolean(endMeridiem) ||
+      endMin <= startMin
+    ) {
+      return null
+    }
+    windows.push({ days, startMin, endMin })
+    previousDays = days
+  }
+  return windows
+}
+
+function hondurasClock(now: Date) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: HONDURAS_TIMEZONE,
     weekday: 'short',
@@ -9,37 +99,20 @@ function hondurasClock(now = new Date()) {
     minute: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(now)
+  const read = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
 
-  const weekday = parts.find((part) => part.type === 'weekday')?.value ?? 'Mon'
-  const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? '0')
-  const minute = Number(parts.find((part) => part.type === 'minute')?.value ?? '0')
-  const weekdayIndex = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(weekday)
-
-  return { weekdayIndex: weekdayIndex === -1 ? 1 : weekdayIndex, minutes: hour * 60 + minute }
-}
-
-export function parseHoursWindow(hoursNote: string | null) {
-  if (!hoursNote) return null
-  const match = hoursNote.match(/(\d{1,2}):(\d{2})[–-](\d{1,2}):(\d{2})/)
-  if (!match) return null
-  const startMin = Number(match[1]) * 60 + Number(match[2])
-  const endMin = Number(match[3]) * 60 + Number(match[4])
-  const closedSunday = /Lun/.test(hoursNote) && /Sáb/.test(hoursNote)
-  return { startMin, endMin, closedSunday }
-}
-
-export function stallStatusLabel(
-  vendor: { category: VendorCategory; hoursNote: string | null },
-  now = new Date()
-) {
-  const clock = hondurasClock(now)
-  const window = parseHoursWindow(vendor.hoursNote)
-  if (!window) return 'Pregunta por WhatsApp'
-  if (window.closedSunday && clock.weekdayIndex === 0) return 'Cerrado · vuelve mañana temprano'
-  const open = clock.minutes >= window.startMin && clock.minutes < window.endMin
-  if (!open) return 'Cerrado · vuelve temprano'
-  if (vendor.category === 'comida' && clock.minutes >= 10 * 60 && clock.minutes < 15 * 60) {
-    return 'Recibiendo pedidos para el almuerzo'
+  return {
+    day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(read('weekday')),
+    minutes: Number(read('hour')) * 60 + Number(read('minute')),
   }
-  return 'Abierto ahora'
+}
+
+/** null when the listing has no hours we can read: say nothing instead of guessing. */
+export function isOpenNow(hoursNote: string | null, now = new Date()): boolean | null {
+  const windows = parseOpeningWindows(hoursNote)
+  if (!windows) return null
+  const { day, minutes } = hondurasClock(now)
+  return windows.some(
+    (window) => window.days.includes(day) && minutes >= window.startMin && minutes < window.endMin
+  )
 }

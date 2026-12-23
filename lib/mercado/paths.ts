@@ -5,6 +5,8 @@
  * y middleware.ts los reescribe (ver lib/hosts.ts).
  */
 
+import { VENDOR_CATEGORY_SLUG, type VendorCategoryWithPage } from './categories'
+
 /** Where the directory's pages live inside the app; never shown in a public URL. */
 export const SIGUA_PAGES_PREFIX = '/sigua'
 
@@ -17,6 +19,9 @@ export function stripSiguaPrefix(pathname: string): string {
 
 export const MERCADO_PUBLIC_PREFIX = '/'
 export const MERCADO_VENDOR_PREFIX = '/negocios'
+export const MERCADO_CATEGORY_PREFIX = '/categoria'
+/** /inscripcion?negocio=<slug>: the owner wants to take over that listing. */
+export const MERCADO_CLAIM_QUERY = 'negocio'
 /** Página del Mercado Municipal San Pablo dentro del directorio. */
 export const MERCADO_V2_PREFIX = '/mercado-san-pablo'
 /** Rutas de la marca anterior: solo existen para redirigir con 301 (ver lib/hosts.ts). */
@@ -69,8 +74,12 @@ export function mercadoInscriptionPath(): string {
   return MERCADO_INSCRIPTION_PATH
 }
 
-export function mercadoCategoryPath(category: string): string {
-  return `${MERCADO_PUBLIC_PREFIX}?categoria=${category}`
+export function mercadoClaimPath(vendorSlug: string): string {
+  return `${MERCADO_INSCRIPTION_PATH}?${MERCADO_CLAIM_QUERY}=${encodeURIComponent(vendorSlug)}`
+}
+
+export function mercadoCategoryPath(category: VendorCategoryWithPage): string {
+  return `${MERCADO_CATEGORY_PREFIX}/${VENDOR_CATEGORY_SLUG[category]}`
 }
 
 export function mercadoAdminHomePath(): string {
@@ -116,6 +125,7 @@ export function isPublicMercadoRoute(pathname: string): boolean {
   return (
     pathname === MERCADO_PUBLIC_PREFIX ||
     matchesPrefix(pathname, MERCADO_VENDOR_PREFIX) ||
+    matchesPrefix(pathname, MERCADO_CATEGORY_PREFIX) ||
     matchesPrefix(pathname, MERCADO_INSCRIPTION_PATH) ||
     matchesPrefix(pathname, MERCADO_V2_PREFIX)
   )

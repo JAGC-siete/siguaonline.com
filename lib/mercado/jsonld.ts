@@ -1,15 +1,9 @@
-import { VENDOR_CATEGORIES, type VendorCategory } from './categories'
+import type { VendorCategory } from './categories'
 import { MERCADO_GEO, MERCADO_SEO, SAN_PABLO_MARKET } from './home'
 import { mercadoHomeCanonical, mercadoVendorCanonical, mercadoAssetUrl } from './meta'
-import {
-  mercadoCategoryPath,
-  mercadoHomePath,
-  mercadoInscriptionPath,
-  mercadoV2HomePath,
-  mercadoVendorPath,
-} from './paths'
+import { mercadoV2HomePath } from './paths'
 import { mercadoAbsoluteUrl } from './public-url'
-import { parseHoursWindow } from './stall-status'
+import { parseOpeningWindows } from './stall-status'
 import { vendorWhatsAppDigits } from './whatsapp'
 import type { PublicVendorCard } from './schema'
 
@@ -50,17 +44,13 @@ function padClock(totalMinutes: number) {
 }
 
 export function openingHoursSpecification(hoursNote: string | null) {
-  const window = parseHoursWindow(hoursNote)
-  if (!window) return undefined
-  const dayOfWeek = window.closedSunday ? SCHEMA_WEEKDAYS.slice(0, 6) : [...SCHEMA_WEEKDAYS]
-  return [
-    {
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek,
-      opens: padClock(window.startMin),
-      closes: padClock(window.endMin),
-    },
-  ]
+  return parseOpeningWindows(hoursNote)?.map((window) => ({
+    '@type': 'OpeningHoursSpecification',
+    dayOfWeek: window.days.map((day) => SCHEMA_WEEKDAYS[(day + 6) % 7]!),
+    opens: padClock(window.startMin),
+    // Google reads 00:00–23:59 as "open 24 hours".
+    closes: window.endMin === 1440 ? '23:59' : padClock(window.endMin),
+  }))
 }
 
 export function schemaTelephone(whatsapp: string | null) {
@@ -173,38 +163,6 @@ export function mercadoVendorJsonLd(vendor: PublicVendorCard) {
       name: MERCADO_SEO.city,
     },
   }
-}
-
-export function mercadoSitemapUrls(vendorSlugs: string[] = []) {
-  const today = new Date().toISOString().split('T')[0]
-  const slugs = vendorSlugs
-
-  return [
-    {
-      loc: mercadoHomePath(),
-      changefreq: 'daily' as const,
-      priority: 0.9,
-      lastmod: today,
-    },
-    {
-      loc: mercadoInscriptionPath(),
-      changefreq: 'monthly' as const,
-      priority: 0.6,
-      lastmod: today,
-    },
-    ...VENDOR_CATEGORIES.map((category) => ({
-      loc: mercadoCategoryPath(category),
-      changefreq: 'weekly' as const,
-      priority: 0.7,
-      lastmod: today,
-    })),
-    ...slugs.map((slug) => ({
-      loc: mercadoVendorPath(slug),
-      changefreq: 'daily' as const,
-      priority: 0.8,
-      lastmod: today,
-    })),
-  ]
 }
 
 export function serializeJsonLd(data: unknown) {

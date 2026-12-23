@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { CARNICERIA_FIXTURE, PATIO_FIXTURE } from './fixtures/vendors'
 import {
   mercadoDirectoryJsonLd,
-  mercadoSitemapUrls,
   mercadoVendorJsonLd,
   schemaTelephone,
   vendorSchemaType,
@@ -50,11 +49,11 @@ describe('mercado: JSON-LD de perfil', () => {
   })
 })
 
-describe('mercado: metadata y sitemap', () => {
+describe('mercado: metadata', () => {
   it('acorta meta a 155 y arma title de específico a general', () => {
     assert.equal(
       mercadoHomeTitle(),
-      'Mercado Digital de Siguatepeque | Negocios locales por WhatsApp'
+      'Negocios en Siguatepeque | Mercado Digital de Siguatepeque'
     )
     assert.ok(mercadoHomeTitle().length <= 76)
     assert.ok(mercadoHomeDescription().length <= 155)
@@ -66,16 +65,5 @@ describe('mercado: metadata y sitemap', () => {
       'Comedor El Patio - Comida Corrida en Siguatepeque | Mercado Digital de Siguatepeque'
     )
     assert.ok(clampMetaDescription('x'.repeat(200)).length <= 155)
-  })
-
-  it('lista home, categorías y cada negocio público', () => {
-    const locs = mercadoSitemapUrls(['comedor-el-patio', 'verduras-dona-marta']).map((entry) => entry.loc)
-    assert.ok(locs.includes('/'))
-    assert.ok(locs.includes('/inscripcion'))
-    assert.ok(locs.includes('/?categoria=verduras'))
-    assert.ok(locs.includes('/negocios/comedor-el-patio'))
-    assert.ok(locs.includes('/negocios/verduras-dona-marta'))
-    assert.equal(locs.some((loc) => loc.startsWith('/app/')), false)
-    assert.equal(mercadoSitemapUrls().some((entry) => entry.loc.startsWith('/negocios/')), false)
   })
 })
