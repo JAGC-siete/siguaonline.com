@@ -37,8 +37,21 @@ import {
   unlinkedInventory,
   type EditorMode,
 } from '../../../lib/landings/editor-labels'
-import { formatInventoryPrice, type InventoryProductView } from '../../../lib/landings/inventory'
-import { MAX_FAQ_ITEMS, MAX_ITEMS_PER_BLOCK } from '../../../lib/landings/page-schema'
+import {
+  offerPriceText,
+  offerSoldOut,
+  stockLabel,
+  type InventoryProductView,
+} from '../../../lib/landings/inventory'
+import { DELIVERY_OPTION_LABELS, PAYMENT_METHOD_LABELS } from '../../../lib/landings/cart'
+import { parseCartPriceInput } from '../../../lib/landings/editor-form'
+import {
+  LANDING_DELIVERY_OPTIONS,
+  LANDING_PAYMENT_METHODS,
+  MAX_FAQ_ITEMS,
+  MAX_ITEMS_PER_BLOCK,
+  MAX_VARIANTS_PER_ITEM,
+} from '../../../lib/landings/page-schema'
 import { SUITE_INVENTARIO_PATH } from '../../../lib/suite/paths'
 import { cn } from '../../../lib/utils'
 import type { SiteMediaKind } from '../../../lib/suite/media'
@@ -241,14 +254,17 @@ function FormImageField({
   siteId,
   kind,
   label = 'Imagen',
+  preview,
 }: {
   control: Control<EditorFormValues>
   name: FieldPath<EditorFormValues>
   siteId: string
   kind: SiteMediaKind
   label?: string
+  preview?: 'photo' | 'logo'
 }) {
   const { field } = useController({ control, name })
+  const { mode } = useEditorMode()
   return (
     <ImageUploadField
       value={typeof field.value === 'string' ? field.value : ''}
@@ -257,6 +273,8 @@ function FormImageField({
       kind={kind}
       label={label}
       inputClassName={fieldClass}
+      preview={preview}
+      showUrl={mode !== 'owner'}
     />
   )
 }
@@ -550,7 +568,7 @@ function ProductSummary({
   const linked = item?.inventoryProductId
     ? inventory?.find((product) => product.id === item.inventoryProductId)
     : undefined
-  const price = linked ? formatInventoryPrice(linked.precio) : item?.priceLabel
+  const price = linked ? offerPriceText(linked) : item?.priceLabel
 
   return (
     <span className="flex min-w-0 items-center gap-2">
@@ -567,9 +585,9 @@ function ProductSummary({
         <span className="block truncate text-xs text-white/45">
           {price || 'Sin precio'}
           {linked ? (
-            <span className={linked.stockActual === 0 ? 'text-red-300' : 'text-emerald-300'}>
+            <span className={offerSoldOut(linked) ? 'text-red-300' : 'text-emerald-300'}>
               {' · '}
-              {linked.stockActual === 0 ? 'Agotado' : `${linked.stockActual} en stock`}
+              {offerSoldOut(linked) ? 'Agotado' : stockLabel(linked)}
             </span>
           ) : null}
         </span>
@@ -594,7 +612,14 @@ function ProductPriceFields({
   const base = `blocks.${blockIndex}.items.${itemIndex}` as const
 
   if (mode === 'owner' && inventory) {
-    return <OwnerInventoryPriceFields control={control} base={base} inventory={inventory} />
+    return (
+      <>
+        <OwnerInventoryPriceFields control={control} base={base} inventory={inventory} />
+        <CartPriceField control={control} register={register} base={base} />
+        <CartSizesField control={control} register={register} base={base} />
+        <SoldOutField control={control} register={register} base={base} />
+      </>
+    )
   }
 
   return (
@@ -605,6 +630,9 @@ function ProductPriceFields({
       >
         <Input {...register(`${base}.priceLabel`)} className={fieldClass} />
       </Field>
+      <CartPriceField control={control} register={register} base={base} />
+      <CartSizesField control={control} register={register} base={base} />
+      <SoldOutField control={control} register={register} base={base} />
       {mode === 'ops' ? (
         <Field label="ID inventario (opcional)">
           <Input
@@ -615,6 +643,137 @@ function ProductPriceFields({
         </Field>
       ) : null}
     </>
+  )
+}
+
+/** Tamaños con su precio ("5 ml" · 125). Solo con carrito encendido y sin inventario vinculado. */
+function CartSizesField({
+  control,
+  register,
+  base,
+}: {
+  control: Control<EditorFormValues>
+  register: UseFormRegister<EditorFormValues>
+  base: `blocks.${number}.items.${number}`
+}) {
+  const { mode } = useEditorMode()
+  const owner = mode === 'owner'
+  const cartOn = useWatch({ control, name: 'commerce.cart' }) === true
+  const linkedId = useWatch({ control, name: `${base}.inventoryProductId` })
+  const sizes = useFieldArray({
+    control,
+    name: `${base}.variants` as FieldArrayPath<EditorFormValues>,
+  })
+  if (!cartOn || (typeof linkedId === 'string' && linkedId)) return null
+
+  return (
+    <fieldset className="space-y-2">
+      <legend className="mb-1 text-xs font-medium text-gray-300">{owner ? 'Tamaños (opcional)' : 'variants'}</legend>
+      {owner ? (
+        <span className="block text-xs text-gray-300">
+          Si lo vendes en varios tamaños (5 ml, 10 ml…), agrega cada uno con su precio. El cliente elige el tamaño
+          antes de agregarlo.
+        </span>
+      ) : null}
+      {sizes.fields.map((field, i) => (
+        <div key={field.id} className="flex items-end gap-2">
+          <div className="flex-1">
+            <Field label={owner ? 'Tamaño' : 'label'} path={`${base}.variants.${i}.label`}>
+              <Input
+                {...register(`${base}.variants.${i}.label` as FieldPath<EditorFormValues>)}
+                placeholder="10 ml"
+                className={fieldClass}
+              />
+            </Field>
+          </div>
+          <div className="w-28">
+            <Field label={owner ? 'Precio (L.)' : 'price'} path={`${base}.variants.${i}.price`}>
+              <Input
+                {...register(`${base}.variants.${i}.price` as FieldPath<EditorFormValues>, {
+                  setValueAs: parseCartPriceInput,
+                })}
+                inputMode="decimal"
+                placeholder="235"
+                className={fieldClass}
+              />
+            </Field>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={owner ? `Quitar el tamaño ${i + 1}` : `remove variant ${i + 1}`}
+            onClick={() => sizes.remove(i)}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      ))}
+      {sizes.fields.length < MAX_VARIANTS_PER_ITEM ? (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => sizes.append({ label: '', price: undefined } as never)}
+        >
+          <Plus className="mr-1 h-4 w-4" />
+          {owner ? 'Agregar tamaño' : 'variant'}
+        </Button>
+      ) : null}
+    </fieldset>
+  )
+}
+
+/** Agotado a mano. Con inventario vinculado manda el stock. */
+function SoldOutField({
+  control,
+  register,
+  base,
+}: {
+  control: Control<EditorFormValues>
+  register: UseFormRegister<EditorFormValues>
+  base: `blocks.${number}.items.${number}`
+}) {
+  const { mode } = useEditorMode()
+  const linkedId = useWatch({ control, name: `${base}.inventoryProductId` })
+  if (typeof linkedId === 'string' && linkedId) return null
+  return (
+    <label className="flex items-center gap-2 text-sm text-white/90">
+      <input type="checkbox" className="rounded border-white/20 bg-white/10" {...register(`${base}.soldOut`)} />
+      {mode === 'owner' ? 'Agotado (tu página lo muestra y no se puede pedir)' : 'soldOut'}
+    </label>
+  )
+}
+
+/** Precio en número que suma el carrito. Solo con carrito encendido y sin inventario vinculado. */
+function CartPriceField({
+  control,
+  register,
+  base,
+}: {
+  control: Control<EditorFormValues>
+  register: UseFormRegister<EditorFormValues>
+  base: `blocks.${number}.items.${number}`
+}) {
+  const { mode } = useEditorMode()
+  const cartOn = useWatch({ control, name: 'commerce.cart' }) === true
+  const linkedId = useWatch({ control, name: `${base}.inventoryProductId` })
+  const sizes = useWatch({ control, name: `${base}.variants` })
+  // With sizes, each size carries its own price.
+  if (!cartOn || (typeof linkedId === 'string' && linkedId) || (Array.isArray(sizes) && sizes.length > 0)) return null
+  return (
+    <Field
+      label={mode === 'owner' ? 'Precio para el pedido (L.)' : 'price (número)'}
+      path={`${base}.price`}
+      hint={mode === 'owner' ? 'Solo el número, por ejemplo 1450. Así el pedido suma el total.' : undefined}
+    >
+      <Input
+        {...register(`${base}.price`, { setValueAs: parseCartPriceInput })}
+        inputMode="decimal"
+        placeholder="1450"
+        className={fieldClass}
+      />
+    </Field>
   )
 }
 
@@ -646,14 +805,14 @@ function OwnerInventoryPriceFields({
             const id = event.target.value
             link.field.onChange(id)
             const next = inventory.find((item) => item.id === id)
-            if (next) price.field.onChange(formatInventoryPrice(next.precio))
+            if (next) price.field.onChange(offerPriceText(next))
           }}
         >
           <option value="">Sin vincular</option>
           {linkedId && !product ? <option value={linkedId}>Ya no existe en tu inventario</option> : null}
           {inventory.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.nombre} · {item.sku} · {item.stockActual} en stock
+              {item.nombre} · {item.sku} · {stockLabel(item)}
             </option>
           ))}
         </select>
@@ -662,12 +821,12 @@ function OwnerInventoryPriceFields({
         label="Precio"
         hint={
           product
-            ? `Viene del inventario: ${formatInventoryPrice(product.precio)} · ${product.stockActual} en stock. Se cambia en Inventario.`
+            ? `Viene del inventario: ${offerPriceText(product)} · ${stockLabel(product)}. Se cambia en Inventario.`
             : 'Escríbelo como quieras que se vea: «L. 1,450», «Desde L. 900»…'
         }
       >
         <Input
-          value={product ? formatInventoryPrice(product.precio) : priceValue}
+          value={product ? offerPriceText(product) : priceValue}
           onChange={(event) => price.field.onChange(event.target.value)}
           onBlur={price.field.onBlur}
           disabled={Boolean(product)}
@@ -727,7 +886,7 @@ function AddFromInventory({
       </option>
       {options.map((item) => (
         <option key={item.id} value={item.id}>
-          {item.nombre} · {formatInventoryPrice(item.precio)} · {item.stockActual} en stock
+          {item.nombre} · {offerPriceText(item)} · {stockLabel(item)}
         </option>
       ))}
     </select>
@@ -1343,28 +1502,105 @@ function BlockFields({
   }
 }
 
-export function GlobalFields({
+function CommerceFields({
   register,
+  control,
   errors,
 }: {
   register: UseFormRegister<EditorFormValues>
   control: Control<EditorFormValues>
   errors?: FieldErrors<EditorFormValues>
 }) {
+  const t = useLabel()
+  const cartOn = useWatch({ control, name: 'commerce.cart' }) === true
+  const cartError = fieldErrorMessage(errors, 'commerce.cart')
+
+  return (
+    <>
+      <p className="text-xs text-gray-300">
+        {t(
+          'Tus clientes eligen productos en tu página y te mandan el pedido completo por WhatsApp. No se cobra nada en la página: el pago lo acuerdas en el chat.',
+          'Carrito que arma un mensaje wa.me. Sin cobro en línea.'
+        )}
+      </p>
+      <label className="flex items-center gap-2 text-sm text-white">
+        <input type="checkbox" className="rounded border-white/20 bg-white/10" {...register('commerce.cart')} />
+        {t('Recibir pedidos con carrito', 'commerce.cart')}
+      </label>
+      {cartError ? <span className="block text-xs text-red-400">{cartError}</span> : null}
+      {cartOn ? (
+        <>
+          <fieldset className="space-y-2">
+            <legend className="mb-1 text-xs font-medium text-gray-300">
+              {t('Formas de pago que aceptas', 'paymentMethods')}
+            </legend>
+            {LANDING_PAYMENT_METHODS.map((value) => (
+              <label key={value} className="flex items-center gap-2 text-sm text-white/90">
+                <input
+                  type="checkbox"
+                  value={value}
+                  className="rounded border-white/20 bg-white/10"
+                  {...register('commerce.paymentMethods')}
+                />
+                {PAYMENT_METHOD_LABELS[value]}
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className="space-y-2">
+            <legend className="mb-1 text-xs font-medium text-gray-300">
+              {t('Cómo entregas los pedidos', 'delivery')}
+            </legend>
+            {LANDING_DELIVERY_OPTIONS.map((value) => (
+              <label key={value} className="flex items-center gap-2 text-sm text-white/90">
+                <input
+                  type="checkbox"
+                  value={value}
+                  className="rounded border-white/20 bg-white/10"
+                  {...register('commerce.delivery')}
+                />
+                {DELIVERY_OPTION_LABELS[value]}
+              </label>
+            ))}
+          </fieldset>
+          <p className="text-xs text-gray-300">
+            {t(
+              'Para que el pedido sume el total, escribe el precio en número en cada producto. Si lo dejas vacío, sale como «precio a confirmar».',
+              'items[].price numérico para el subtotal; vacío = precio a confirmar.'
+            )}
+          </p>
+        </>
+      ) : null}
+    </>
+  )
+}
+
+export function GlobalFields({
+  register,
+  control,
+  siteId,
+  errors,
+}: {
+  register: UseFormRegister<EditorFormValues>
+  control: Control<EditorFormValues>
+  siteId: string
+  errors?: FieldErrors<EditorFormValues>
+}) {
   const { mode } = useEditorMode()
   const owner = mode === 'owner'
   const t = useLabel()
-  type GlobalSection = 'business' | 'seo' | 'theme'
+  type GlobalSection = 'business' | 'commerce' | 'seo' | 'theme'
   const businessError = subtreeHasErrors(errors, 'business')
+  const commerceError = subtreeHasErrors(errors, 'commerce')
   const metaError = subtreeHasErrors(errors, 'meta')
   const themeError = subtreeHasErrors(errors, 'theme')
   const [openSection, setOpenSection] = useState<GlobalSection | null>('business')
 
   useEffect(() => {
     if (businessError) setOpenSection('business')
+    else if (commerceError) setOpenSection('commerce')
     else if (metaError) setOpenSection('seo')
     else if (themeError) setOpenSection('theme')
-  }, [businessError, metaError, themeError])
+  }, [businessError, commerceError, metaError, themeError])
 
   const toggleSection = (section: GlobalSection) => {
     setOpenSection((prev) => {
@@ -1384,6 +1620,9 @@ export function GlobalFields({
         <ErrorList errors={errors} path="business" />
         <Field label="Nombre del negocio" error={fieldErrorMessage(errors, 'business.name')}>
           <Input {...register('business.name')} className={fieldClass} />
+        </Field>
+        <Field label="Logo (fondo transparente)" error={fieldErrorMessage(errors, 'business.logoUrl')}>
+          <FormImageField control={control} name="business.logoUrl" siteId={siteId} kind="hero" label="logo" preview="logo" />
         </Field>
         <Field label="Frase corta" error={fieldErrorMessage(errors, 'business.tagline')}>
           <Input {...register('business.tagline')} className={fieldClass} />
@@ -1419,6 +1658,15 @@ export function GlobalFields({
         <Field label="TikTok" error={fieldErrorMessage(errors, 'business.socials.tiktok')}>
           <Input {...register('business.socials.tiktok')} className={fieldClass} />
         </Field>
+      </AccordionSection>
+
+      <AccordionSection
+        title={t('Pedidos por WhatsApp', 'Carrito (commerce)')}
+        open={openSection === 'commerce'}
+        onToggle={() => toggleSection('commerce')}
+        hasError={commerceError}
+      >
+        <CommerceFields register={register} control={control} errors={errors} />
       </AccordionSection>
 
       <AccordionSection

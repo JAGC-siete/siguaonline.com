@@ -14,10 +14,13 @@ import { heroCopyClass, heroLayoutClass, landingThemeCssVars } from '../../lib/l
 import { cn } from '../../lib/utils'
 import FaqAccordion from './FaqAccordion'
 import LandingLeadForm from './LandingLeadForm'
+import CartDialog from './cart/CartDialog'
+import { CartFloatingButton, CartItemControl } from './cart/CartControls'
+import { CartProvider } from './cart/CartProvider'
 import PerfumeriaRenderer from './PerfumeriaRenderer'
 import RetailVisitRenderer from './RetailVisitRenderer'
 import ServiceBookingRenderer from './ServiceBookingRenderer'
-import { formatInventoryPrice, type PublicInventoryOffer } from '../../lib/landings/inventory'
+import { offerPriceText, offerSoldOut, type PublicInventoryOffer } from '../../lib/landings/inventory'
 import { isPerfumeriaContent } from '../../lib/landings/perfumeria'
 import { isRetailVisitContent } from '../../lib/landings/retail-visit'
 import { isServiceBookingContent } from '../../lib/landings/service-booking'
@@ -37,6 +40,14 @@ interface BlockContext {
 }
 
 export default function LandingRenderer({ page, stockByProductId }: LandingRendererProps) {
+  return (
+    <CartProvider page={page} stockByProductId={stockByProductId}>
+      <TemplateSwitch page={page} stockByProductId={stockByProductId} />
+    </CartProvider>
+  )
+}
+
+function TemplateSwitch({ page, stockByProductId }: LandingRendererProps) {
   if (isRetailVisitContent(page.content)) {
     return <RetailVisitRenderer page={page} />
   }
@@ -73,6 +84,8 @@ export default function LandingRenderer({ page, stockByProductId }: LandingRende
         />
       ))}
       <LandingFooter business={business} dark={dark} />
+      <CartFloatingButton />
+      <CartDialog />
     </div>
   )
 }
@@ -233,8 +246,8 @@ function ItemsBlock({
       <div className={grid}>
         {block.items.map((item, index) => {
           const offer = item.inventoryProductId ? stockByProductId?.[item.inventoryProductId] : undefined
-          const priceText = offer ? formatInventoryPrice(offer.precio) : item.priceLabel
-          const soldOut = Boolean(offer && offer.stockActual === 0)
+          const priceText = offer ? offerPriceText(offer) : item.priceLabel
+          const soldOut = Boolean(item.soldOut || (offer && offerSoldOut(offer)))
 
           return (
             <Card
@@ -246,6 +259,15 @@ function ItemsBlock({
                 <div>
                   <p className="font-semibold">{item.name}</p>
                   {item.detail && <p className="mt-1 text-sm opacity-75">{item.detail}</p>}
+                  <div className="mt-3 empty:hidden">
+                    <CartItemControl
+                      blockId={block.id}
+                      item={item}
+                      addClassName="inline-flex items-center rounded-lg bg-lp-accent px-4 py-2 text-sm font-semibold text-[color:var(--lp-on-accent)] hover:opacity-90"
+                      stepperClassName={dark ? 'border-white/20' : 'border-slate-300'}
+                      sizeClassName={dark ? 'border-white/20' : 'border-slate-300'}
+                    />
+                  </div>
                 </div>
                 {priceText || soldOut ? (
                   <div className="flex flex-col items-end gap-1">

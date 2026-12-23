@@ -4,7 +4,11 @@
 
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { logger } from '../../../../lib/logger'
-import { createInventoryProductSchema } from '../../../../lib/landings/inventory-schema'
+import {
+  basePriceFrom,
+  costPerMlFrom,
+  createInventoryProductSchema,
+} from '../../../../lib/landings/inventory-schema'
 import {
   PRODUCTS_TABLE,
   applyInventoryMovement,
@@ -37,23 +41,28 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Datos inválidos' })
       }
 
-      const { nombre, sku, precio, stockMinimo, stockInicial, imageUrl } = parsed.data
+      const { nombre, sku, stockMinimo, stockInicial, imageUrl, unit } = parsed.data
+      const ml = unit === 'ml'
       const { data, error } = await ctx.supabase
         .from(PRODUCTS_TABLE)
         .insert({
           site_id: siteId,
           nombre,
           sku,
-          precio,
+          precio: ml ? basePriceFrom(parsed.data.decantPrices) : (parsed.data.precio ?? 0),
           stock_minimo: stockMinimo,
           image_url: imageUrl ?? null,
+          unit,
+          bottle_ml: ml ? parsed.data.bottleMl : null,
+          cost_per_ml: ml ? costPerMlFrom(parsed.data.bottleCost, parsed.data.bottleMl) : null,
+          decant_prices: ml ? (parsed.data.decantPrices ?? {}) : {},
         })
         .select('id')
         .single()
 
       if (error) {
         if (error.code === UNIQUE_VIOLATION) {
-          return res.status(409).json({ error: 'Ese SKU ya existe en tu inventario.' })
+          return res.status(409).json({ error: 'Ya tienes otro producto con ese código. Usa uno distinto.' })
         }
         logger.error('Error creando producto', { siteId, error: error.message })
         return res.status(500).json({ error: 'No se pudo crear el producto' })

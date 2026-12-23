@@ -65,7 +65,7 @@ export default function MagnetChrome({
             <Button
               type="button"
               size="sm"
-              className="btn-shiny min-h-[40px] bg-green-600 px-4 font-semibold hover:bg-green-700"
+              className="min-h-[40px] bg-green-600 px-4 font-semibold hover:bg-green-700"
               onClick={scrollToForm}
             >
               {ctaLabel}

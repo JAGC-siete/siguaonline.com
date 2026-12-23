@@ -5,6 +5,7 @@ import { SITE_PUBLIC_COLUMNS, SITES_TABLE, toPublicLandingPage } from '../../lib
 import {
   collectInventoryProductIds,
   type PublicInventoryOffer,
+  withoutSoldOutItems,
 } from '../../lib/landings/inventory'
 import { readPublishedInventory } from '../../lib/landings/inventory-public'
 import { landingFaqJsonLd, landingLocalBusinessJsonLd } from '../../lib/landings/jsonld'
@@ -41,6 +42,8 @@ export default function PublicLandingPageView({ page, stockByProductId }: Public
           <meta name="robots" content="index, follow" />
         )}
         <link rel="canonical" href={canonical} />
+        {meta.iconUrl ? <link rel="icon" href={meta.iconUrl} key="icon" /> : null}
+        {meta.iconUrl ? <link rel="apple-touch-icon" href={meta.iconUrl} key="apple-touch-icon" /> : null}
         <meta property="og:type" content="website" />
         <meta property="og:title" content={meta.seoTitle} />
         <meta property="og:description" content={meta.seoDescription} />
@@ -103,7 +106,7 @@ export const getServerSideProps: GetServerSideProps<PublicLandingPageProps> = as
     return { notFound: true }
   }
 
-  const page = toPublicLandingPage(row)
+  let page = toPublicLandingPage(row)
   if (!page) {
     return { notFound: true }
   }
@@ -117,6 +120,7 @@ export const getServerSideProps: GetServerSideProps<PublicLandingPageProps> = as
       const inventory = await readPublishedInventory(page.id, productIds)
       inventoryLive = inventory.live
       stockByProductId = inventory.offers
+      if (inventory.hideSoldOut) page = { ...page, content: withoutSoldOutItems(page.content, inventory.offers) }
     } catch (err: unknown) {
       logger.error('No se pudo leer el saldo público', {
         slug,
