@@ -1,6 +1,6 @@
 /**
- * Recibe solicitudes de registro de negocio desde /inscripcion.
- * Sin sesión. No crea vendor ni escribe en leads/sites.
+ * Recibe solicitudes de registro de negocio y reclamos de fichas desde /inscripcion.
+ * Sin sesión. No crea ni cambia fichas, ni escribe en leads/sites.
  */
 
 import type { NextApiRequest, NextApiResponse } from 'next'
@@ -15,15 +15,19 @@ import {
 } from '../../../../lib/mercado/inscription-email'
 import {
   looksLikeInscriptionBot,
+  MERCADO_CLAIM_UNAVAILABLE_MESSAGE,
   mercadoInscriptionFieldErrors,
   mercadoInscriptionToApplicationRow,
   parseMercadoInscription,
   VENDOR_APPLICATIONS_TABLE,
 } from '../../../../lib/mercado/inscription-schema'
+import { VENDORS_TABLE } from '../../../../lib/mercado/schema'
 
 const MAX_BODY_BYTES = 8 * 1024
 const BURST_WINDOW_MS = 60 * 1000
 const BURST_MAX = 8
+const SAVE_FAILED_MESSAGE =
+  'No pudimos guardar tu solicitud. Intenta de nuevo en unos minutos o escríbenos por WhatsApp.'
 
 type Supabase = ReturnType<typeof createAdminClient>
 
@@ -40,6 +44,22 @@ async function hasRecentBurst(supabase: Supabase): Promise<boolean> {
   }
 
   return (count ?? 0) >= BURST_MAX
+}
+
+type ClaimedVendor = { id: string; name: string; slug: string }
+
+/** Only a published listing that nobody has confirmed can be claimed. */
+async function findClaimableVendor(supabase: Supabase, slug: string): Promise<ClaimedVendor | null> {
+  const { data, error } = await supabase
+    .from(VENDORS_TABLE)
+    .select('id, name, slug')
+    .eq('slug', slug)
+    .eq('status', 'active')
+    .eq('is_unclaimed', true)
+    .maybeSingle()
+
+  if (error) throw new Error(error.message)
+  return data as ClaimedVendor | null
 }
 
 async function sendNotification(params: {
@@ -70,7 +90,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
   const contentLength = Number(req.headers['content-length'] ?? 0)
   if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
-    return res.status(413).json({ success: false, error: 'Solicitud demasiado grande' })
+    return res.status(413).json({ success: false, error: 'Los datos son demasiado largos. Acorta los textos e intenta de nuevo.' })
   }
 
   const parsed = parseMercadoInscription(req.body)
@@ -78,7 +98,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     const fields = mercadoInscriptionFieldErrors(parsed.error)
     return res.status(400).json({
       success: false,
-      error: parsed.error.issues[0]?.message ?? 'Datos inválidos',
+      error: Object.values(fields)[0] ?? 'Revisa los datos e intenta de nuevo.',
       fields,
     })
   }
@@ -102,7 +122,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     })
     return res.status(503).json({
       success: false,
-      error: 'No se pudo registrar la solicitud',
+      error: SAVE_FAILED_MESSAGE,
     })
   }
 
@@ -116,11 +136,20 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     })
   }
 
+  let claim: ClaimedVendor | null = null
   let applicationId: string
   try {
+    if (inscription.claimSlug) {
+      claim = await findClaimableVendor(supabase, inscription.claimSlug)
+      // Never fall back to a normal request: the owner would expect their listing to change.
+      if (!claim) {
+        return res.status(409).json({ success: false, error: MERCADO_CLAIM_UNAVAILABLE_MESSAGE })
+      }
+    }
+
     const { data, error } = await supabase
       .from(VENDOR_APPLICATIONS_TABLE)
-      .insert(mercadoInscriptionToApplicationRow(inscription, receivedAt))
+      .insert(mercadoInscriptionToApplicationRow(inscription, receivedAt, claim?.id ?? null))
       .select('id')
       .single()
 
@@ -132,12 +161,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     })
     return res.status(500).json({
       success: false,
-      error: 'No se pudo registrar la solicitud',
+      error: SAVE_FAILED_MESSAGE,
     })
   }
 
   const notifyEmail = mercadoInscriptionNotifyEmail()
-  const mail = buildMercadoInscriptionNotification({ inscription, receivedAt })
+  const mail = buildMercadoInscriptionNotification({ inscription, receivedAt, claim })
 
   try {
     const sent = await sendNotification({
@@ -165,7 +194,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     })
   }
 
-  logger.info('Solicitud de inscripción recibida', { applicationId })
+  logger.info('Solicitud de inscripción recibida', { applicationId, claim: Boolean(claim) })
 
   return res.status(200).json({
     success: true,
