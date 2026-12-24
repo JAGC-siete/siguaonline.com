@@ -5,6 +5,7 @@ import { Badge } from '../ui/badge'
 import { Card, CardContent } from '../ui/card'
 import VendorContactButtons from './VendorWhatsAppButton'
 import { VENDOR_CATEGORY_LABEL, type VendorCategory } from '../../lib/mercado/categories'
+import { vendorLocationLine } from '../../lib/mercado/location'
 import { mercadoVendorPath } from '../../lib/mercado/paths'
 import { mercadoStaticSrc } from '../../lib/mercado/assets'
 import { isOpenNow } from '../../lib/mercado/stall-status'
@@ -58,6 +59,7 @@ export default function VendorCard({
   const [open, setOpen] = useState<boolean | null>(null)
   useEffect(() => setOpen(isOpenNow(vendor.hoursNote)), [vendor.hoursNote])
   const TitleTag = titleAs
+  const location = vendorLocationLine(vendor)
 
   return (
     <Card className={`${styles.vendorCard} group flex h-full flex-col`}>
@@ -97,10 +99,10 @@ export default function VendorCard({
             ))}
           </ul>
         )}
-        {vendor.stallLocation && (
+        {location && (
           <p className="flex items-center gap-2 text-sm text-stone-500">
             <MapPin className="h-4 w-4 shrink-0" aria-hidden />
-            {vendor.stallLocation}
+            {location}
           </p>
         )}
         <VendorContactButtons vendor={vendor} />

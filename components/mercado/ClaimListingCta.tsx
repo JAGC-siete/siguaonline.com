@@ -3,9 +3,11 @@ import { mercadoClaimPath, mercadoVendorPath } from '../../lib/mercado/paths'
 import type { PublicVendorCard } from '../../lib/mercado/schema'
 import { SEO_BASE_URL } from '../../lib/mercado/site'
 import { directoryCorrectionHref } from '../../lib/mercado/whatsapp'
+import { useMercadoSitePublic } from './useMercadoSitePublic'
 
 /** For listings built from public sources: say so, and let the owner take over or ask for changes. */
 export default function ClaimListingCta({ vendor }: { vendor: Pick<PublicVendorCard, 'name' | 'slug'> }) {
+  const { supportWhatsapp } = useMercadoSitePublic()
   // SEO_BASE_URL is the same on server and browser, so the link does not change on hydration.
   const listingUrl = `${SEO_BASE_URL}${mercadoVendorPath(vendor.slug)}`
 
@@ -24,7 +26,7 @@ export default function ClaimListingCta({ vendor }: { vendor: Pick<PublicVendorC
         Actualiza tus datos
       </Link>
       <a
-        href={directoryCorrectionHref(vendor.name, listingUrl)}
+        href={directoryCorrectionHref(vendor.name, listingUrl, supportWhatsapp)}
         target="_blank"
         rel="noopener noreferrer"
         className="mt-3 block text-sm text-stone-700 underline"

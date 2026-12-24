@@ -100,7 +100,11 @@ export function vendorReadyHref(
 }
 
 /** Writes to Sigua Online, not to the business: fix or remove a listing. */
-export function directoryCorrectionHref(vendorName: string, listingUrl: string): string {
+export function directoryCorrectionHref(
+  vendorName: string,
+  listingUrl: string,
+  supportWhatsApp = MERCADO_DIRECTORY_WHATSAPP
+): string {
   const text = `Hola, ${MERCADO_SEO.shortName}. Quiero pedir que corrijan o quiten la ficha de ${vendorName}: ${listingUrl}`
-  return `https://wa.me/${MERCADO_DIRECTORY_WHATSAPP}?text=${encodeURIComponent(text)}`
+  return `https://wa.me/${vendorWhatsAppDigits(supportWhatsApp)}?text=${encodeURIComponent(text)}`
 }
