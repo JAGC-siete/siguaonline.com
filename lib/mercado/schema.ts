@@ -74,7 +74,7 @@ export const vendorContactEmailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .email('Incluí un correo válido para el login del locatario.')
+  .email('Incluye un correo válido para el login del locatario.')
   .max(160, 'El correo no puede pasar de 160 caracteres.')
 
 /** https absoluta o ruta interna. Bloquea javascript:, data:, http. */
@@ -124,14 +124,14 @@ export const vendorProductNameSchema = z
 
 export const vendorProductsSchema = z
   .array(vendorProductNameSchema)
-  .min(1, 'Incluí al menos 1 producto principal.')
+  .min(1, 'Incluye al menos 1 producto principal.')
   .max(5, 'Máximo 5 productos principales.')
 
 export const VENDOR_PAYMENT_METHODS = ['efectivo', 'transferencia_bac'] as const
 export type VendorPaymentMethod = (typeof VENDOR_PAYMENT_METHODS)[number]
 
 export const vendorPaymentMethodSchema = z.enum(VENDOR_PAYMENT_METHODS, {
-  message: 'Elegí efectivo o transferencia BAC.',
+  message: 'Elige efectivo o transferencia BAC.',
 })
 
 /** Empty = not confirmed by the business; the listing then shows no payment section. */

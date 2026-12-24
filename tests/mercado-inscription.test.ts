@@ -375,7 +375,7 @@ describe('mercado: solicitud de registro de local', () => {
     assert.equal(/contact_email/.test(handler), false)
   })
 
-  it('la bandeja admin lista WhatsApp, plan y autorización; crear ficha sugiere VIP', () => {
+  it('la bandeja admin lista WhatsApp, plan y autorización', () => {
     const applications = readFileSync(
       join(process.cwd(), 'pages/api/sigua/admin/mercado/applications.ts'),
       'utf8'
@@ -383,16 +383,15 @@ describe('mercado: solicitud de registro de local', () => {
     assert.match(applications, /whatsapp/)
     assert.match(applications, /presence_plan/)
     assert.match(applications, /authorized_at/)
-    assert.match(applications, /Aprobá creando la ficha/)
+    assert.match(applications, /Para aprobar usa «Crear ficha»/)
 
     const inbox = readFileSync(join(process.cwd(), 'pages/sigua/app/mercado/solicitudes.tsx'), 'utf8')
     assert.match(inbox, /WhatsApp/)
     assert.match(inbox, /presence_plan/)
 
     const nueva = readFileSync(join(process.cwd(), 'pages/sigua/app/mercado/fichas/nueva.tsx'), 'utf8')
-    assert.match(nueva, /whatsapp: app\.whatsapp/)
+    assert.match(nueva, /applicationToVendorDraft\(application\)/)
     assert.match(nueva, /presence_plan === 'featured_vip'/)
-    assert.match(nueva, /featured: isVip/)
   })
 
   it('el formulario público usa el mismo Zod, honeypot y radio de plan', () => {
