@@ -1,9 +1,10 @@
 /**
- * Aviso interno cuando un negocio envía una solicitud de registro.
+ * Aviso interno cuando un negocio envía una solicitud de registro o reclama su ficha.
  */
 
 import {
   escapeHtml,
+  liquidCta,
   liquidKeyValueTable,
   liquidParagraph,
   wrapLiquidEmail,
@@ -11,7 +12,7 @@ import {
 import { formatDateTimeForHonduras } from '../timezone'
 import { MERCADO_SEO } from './home'
 import { mercadoInscriptionCanonical } from './meta'
-import { mercadoApplicationsAdminPath } from './paths'
+import { mercadoApplicationsAdminPath, mercadoVendorPath } from './paths'
 import { mercadoAbsoluteUrl } from './public-url'
 import {
   mercadoPresencePlanNotifyLabel,
@@ -32,38 +33,61 @@ export function mercadoInscriptionNotifyEmail(): string {
 export function buildMercadoInscriptionNotification(params: {
   inscription: MercadoInscription
   receivedAt: Date
+  /** Listing the applicant says is theirs, as it is in the database. */
+  claim?: { name: string; slug: string } | null
 }): { subject: string; html: string } {
-  const { inscription, receivedAt } = params
+  const { inscription, receivedAt, claim } = params
   const adminUrl = mercadoAbsoluteUrl(mercadoApplicationsAdminPath())
+  const claimUrl = claim ? mercadoAbsoluteUrl(mercadoVendorPath(claim.slug)) : null
   const planLabel = mercadoPresencePlanNotifyLabel(inscription.presencePlan)
+  const title = claim ? 'Reclamo de una ficha' : 'Solicitud de registro de negocio'
 
   const bodyHtml = [
     liquidParagraph(
-      `Llegó una <strong>solicitud de registro de negocio</strong> a ${escapeHtml(MERCADO_SEO.name)} (${escapeHtml(mercadoInscriptionCanonical())}).`
+      claim
+        ? `Alguien dice que la ficha de <strong>${escapeHtml(claim.name)}</strong> es de su negocio y pide actualizarla en ${escapeHtml(MERCADO_SEO.name)}.`
+        : `Llegó una <strong>solicitud de registro de negocio</strong> a ${escapeHtml(MERCADO_SEO.name)} (${escapeHtml(mercadoInscriptionCanonical())}).`
     ),
     liquidKeyValueTable([
+      ...(claim && claimUrl
+        ? [{ label: 'Ficha reclamada', value: `${claim.name} (${claimUrl})`, emphasize: true }]
+        : []),
       { label: 'Negocio', value: inscription.businessName, emphasize: true },
       { label: 'Propietario', value: inscription.merchantName },
-      { label: 'Puesto / pasillo', value: inscription.stallNumber },
+      { label: 'Dirección o ubicación', value: inscription.stallNumber },
       { label: 'WhatsApp', value: inscription.whatsapp },
-      { label: 'Nivel de presencia', value: planLabel },
-      { label: 'Autorización', value: 'Sí · autorizó publicar los datos del negocio' },
+      { label: 'Plan', value: planLabel },
+      {
+        label: 'Autorización',
+        value: claim
+          ? 'Sí · declaró ser el dueño o tener su permiso, y autorizó publicar los datos del negocio'
+          : 'Sí · autorizó publicar los datos del negocio',
+      },
       { label: 'Estado', value: 'Recibida · pendiente de revisión' },
       { label: 'Recibido (HN)', value: formatDateTimeForHonduras(receivedAt) },
     ]),
+    claimUrl ? liquidCta(claimUrl, 'Ver la ficha reclamada') : '',
     liquidParagraph(
-      `No se creó ficha pública ni cuenta. El plan VIP, si aplica, es intención de presencia: la aportación y el sticker se coordinan a mano. Alta en ${escapeHtml(adminUrl)}.`
+      claim
+        ? `La ficha no ha cambiado. Antes de aprobar, confirma que la persona es la dueña. Revisa el reclamo en ${escapeHtml(adminUrl)}.`
+        : `No se creó ficha pública ni cuenta. Si eligió Destacado, el pago se coordina por WhatsApp. Revisa la solicitud en ${escapeHtml(adminUrl)}.`
     ),
   ].join('')
 
+  const subject = claim
+    ? `Reclamo de ficha — ${claim.name} (lo pide ${inscription.merchantName})`
+    : `Solicitud de registro de negocio — ${inscription.businessName} (${inscription.stallNumber})`
+
   return {
-    subject: `Solicitud de registro de negocio — ${inscription.businessName} (${inscription.stallNumber})`,
+    // A line break typed by the visitor would make the mail provider reject the notice.
+    subject: subject.replace(/\s+/g, ' '),
     html: wrapLiquidEmail({
-      title: 'Solicitud de registro de negocio',
+      title,
       subtitle: MERCADO_SEO.name,
       badge: 'Directorio',
       bodyHtml,
-      footerNote: 'Aviso automático del formulario público. La solicitud queda pendiente de revisión. VIP no significa pago registrado.',
+      footerNote:
+        'Aviso automático del formulario público. La solicitud queda pendiente de revisión. Elegir Destacado no significa que ya haya un pago.',
     }),
   }
 }
