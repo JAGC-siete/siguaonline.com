@@ -4,17 +4,13 @@ import styles from './mercado.module.css'
 
 const CTA_TITLE = '¿Tienes un negocio en Siguatepeque?'
 const CTA_BODY =
-  'Inscríbelo en el directorio. El registro básico es gratis; la inscripción destacada cuesta L. 1,500 al año. Revisamos tu solicitud y publicamos la ficha a mano.'
-const CTA_ACTION = 'Solicitar registro'
+  'El plan Básico es gratis y te da tu propia página en el directorio. El plan Destacado cuesta L. 1,500 al año y sale antes que los Básicos en la lista. No necesitas crear una cuenta; revisamos cada solicitud a mano antes de publicarla.'
+export const MERCADO_REGISTER_LABEL = 'Registra tu negocio gratis'
 
 export function MercadoInscriptionHeaderLink() {
   return (
-    <Link
-      href={mercadoInscriptionPath()}
-      className="shrink-0 text-sm font-bold underline-offset-4 hover:underline"
-      style={{ color: 'var(--mercado-chile)' }}
-    >
-      Inscribir mi negocio
+    <Link href={mercadoInscriptionPath()} className={`${styles.ctaSolid} ${styles.headerCta}`}>
+      {MERCADO_REGISTER_LABEL}
     </Link>
   )
 }
@@ -32,7 +28,7 @@ export function MercadoInscriptionBanner() {
           </p>
         </div>
         <Link href={mercadoInscriptionPath()} className={styles.ctaSolid}>
-          {CTA_ACTION}
+          {MERCADO_REGISTER_LABEL}
         </Link>
       </div>
     </section>
@@ -52,11 +48,10 @@ export function MercadoInscriptionCompactCta() {
         ¿Tu negocio no está en el directorio?
       </h2>
       <p className="mt-2 text-sm" style={{ color: 'var(--mercado-muted)' }}>
-        Envía una solicitud. El registro básico es gratis; la inscripción destacada cuesta L. 1,500
-        al año. No necesitas crear una cuenta y la publicación no es inmediata.
+        {CTA_BODY}
       </p>
       <Link href={mercadoInscriptionPath()} className={`${styles.ctaSolid} mt-4`}>
-        {CTA_ACTION}
+        {MERCADO_REGISTER_LABEL}
       </Link>
     </aside>
   )
