@@ -37,7 +37,8 @@ export async function resolveOrClaimVendor(
     .select('id, status, contact_email, auth_user_id')
     .eq('status', 'active')
     .is('auth_user_id', null)
-    .ilike('contact_email', email)
+    // ilike only to ignore case: "_" and "%" in an email must not match other people's.
+    .ilike('contact_email', email.replace(/[\\%_]/g, '\\$&'))
     .maybeSingle()
 
   if (!byEmail) return null
