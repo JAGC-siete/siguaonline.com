@@ -46,7 +46,7 @@ Estado: aprobado por Jorge el 23 de diciembre de 2026. Rama de integración: `si
 
 ## Migración (se aplica a la base remota solo con ok de Jorge)
 
-Agrega columnas o afloja reglas, así que el código que hoy está en producción sigue funcionando. Va **antes** del deploy: el código nuevo lee columnas nuevas y sin ellas el directorio saldría vacío.
+Agrega columnas o afloja reglas, así que el código que hoy está en producción sigue funcionando. Va **antes** del deploy: el código nuevo lee columnas nuevas y sin ellas el build falla, así que sigue publicada la versión anterior.
 
 - `mercado_vendors`: `address`, `phone`, `latitude`, `longitude`, `is_unclaimed` (con permiso de lectura para `anon`) y `data_sources` (sin permiso para `anon`). `whatsapp` pasa a opcional, `payment_methods` puede ir vacío, y se suman las categorías `ferreteria`, `salud`, `belleza` y `hospedaje`.
 - `mercado_vendor_applications`: `claim_vendor_id`, y `stall_number` acepta hasta 120 caracteres.
