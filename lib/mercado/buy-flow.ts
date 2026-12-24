@@ -7,6 +7,17 @@ export interface VendorBuyStep {
   body: string
 }
 
+const SERVICE_CATEGORIES: readonly VendorCategory[] = ['salud', 'belleza', 'hospedaje', 'servicios']
+
+export function isServiceCategory(category: VendorCategory) {
+  return SERVICE_CATEGORIES.includes(category)
+}
+
+/** Food and market goods: the only businesses where "order it and pick it up" is true. */
+export function sellsGoods(category: VendorCategory) {
+  return !isServiceCategory(category) && category !== 'ferreteria' && category !== 'otros'
+}
+
 function askCopy(category: VendorCategory, products: string[]) {
   const sample = products.slice(0, 2).join(' o ') || 'tu pedido'
   switch (category) {
@@ -34,14 +45,23 @@ function reserveCopy(vendor: PublicVendorCard) {
   if (acceptsBac) {
     return 'Confirma tu pedido con una transferencia BAC.'
   }
-  return 'Confirma tu pedido y paga al recoger.'
+  if (acceptsCash) {
+    return 'Confirma tu pedido y paga al recoger.'
+  }
+  return 'Confirma tu pedido con el negocio y pregunta cómo puedes pagar.'
 }
 
 export function vendorBuySteps(vendor: PublicVendorCard): VendorBuyStep[] {
+  if (!sellsGoods(vendor.category)) return []
   const stall = vendor.stallLocation ?? 'el negocio'
   return [
     { key: 'write', title: 'Escríbenos', body: askCopy(vendor.category, vendor.products) },
     { key: 'reserve', title: 'Reserva', body: reserveCopy(vendor) },
     { key: 'pickup', title: 'Recoge', body: `Pasa por ${stall} sin hacer fila.` },
   ]
+}
+
+/** The steps talk about ordering by WhatsApp, so they need a number to write to. */
+export function vendorHowToBuy(vendor: PublicVendorCard): VendorBuyStep[] {
+  return vendor.whatsapp ? vendorBuySteps(vendor) : []
 }
