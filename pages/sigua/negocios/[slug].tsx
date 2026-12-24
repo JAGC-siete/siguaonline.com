@@ -8,7 +8,7 @@ import type { GetStaticPaths, GetStaticProps } from 'next'
 import MercadoPublicShell from '../../../components/mercado/MercadoPublicShell'
 import VendorLanding from '../../../components/mercado/VendorLanding'
 import { MERCADO_SEO } from '../../../lib/mercado/home'
-import { mercadoVendorJsonLd, serializeJsonLd } from '../../../lib/mercado/jsonld'
+import { mercadoVendorBreadcrumbJsonLd, mercadoVendorJsonLd, serializeJsonLd } from '../../../lib/mercado/jsonld'
 import {
   mercadoAssetUrl,
   mercadoVendorCanonical,
@@ -56,6 +56,10 @@ export default function MercadoVendorProfilePage({ vendor }: VendorProfileProps)
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(mercadoVendorBreadcrumbJsonLd(vendor)) }}
         />
       </Head>
       <MercadoPublicShell>

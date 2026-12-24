@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { MapPin } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Badge } from '../ui/badge'
 import { Card, CardContent } from '../ui/card'
-import VendorWhatsAppButton from './VendorWhatsAppButton'
+import VendorContactButtons from './VendorWhatsAppButton'
 import { VENDOR_CATEGORY_LABEL, type VendorCategory } from '../../lib/mercado/categories'
 import { mercadoVendorPath } from '../../lib/mercado/paths'
 import { mercadoStaticSrc } from '../../lib/mercado/assets'
@@ -19,6 +20,32 @@ function initials(name: string) {
     .toUpperCase()
 }
 
+/** The business logo, or a circle with its initials when it has none. */
+export function VendorAvatar({
+  vendor,
+  size = 'card',
+}: {
+  vendor: Pick<PublicVendorCard, 'name' | 'logoUrl'>
+  size?: 'card' | 'hero'
+}) {
+  const pixels = size === 'hero' ? 112 : 80
+  const box = `${size === 'hero' ? 'h-28 w-28 text-2xl' : 'h-20 w-20 text-lg'} shrink-0 rounded-full ring-2 ring-[#c4a574] ring-offset-2`
+
+  return vendor.logoUrl ? (
+    <img
+      src={mercadoStaticSrc(vendor.logoUrl)}
+      alt={vendor.name}
+      width={pixels}
+      height={pixels}
+      className={`${box} object-cover`}
+    />
+  ) : (
+    <div aria-hidden className={`${box} flex items-center justify-center bg-[#efe6d8] font-bold text-[#2a1810]`}>
+      {initials(vendor.name)}
+    </div>
+  )
+}
+
 export default function VendorCard({
   vendor,
   titleAs = 'h3',
@@ -27,29 +54,16 @@ export default function VendorCard({
   titleAs?: 'h3' | 'p'
 }) {
   const category = vendor.category as VendorCategory
-  const open = isOpenNow(vendor.hoursNote)
+  // After mount: the page is cached (ISR), so the server's answer can be hours old.
+  const [open, setOpen] = useState<boolean | null>(null)
+  useEffect(() => setOpen(isOpenNow(vendor.hoursNote)), [vendor.hoursNote])
   const TitleTag = titleAs
 
   return (
     <Card className={`${styles.vendorCard} group flex h-full flex-col`}>
       <CardContent className="flex h-full flex-col gap-4 p-5">
         <div className="flex items-start gap-4">
-          {vendor.logoUrl ? (
-            <img
-              src={mercadoStaticSrc(vendor.logoUrl)}
-              alt={vendor.name}
-              width={80}
-              height={80}
-              className="h-20 w-20 shrink-0 rounded-full object-cover ring-2 ring-[#c4a574] ring-offset-2"
-            />
-          ) : (
-            <div
-              aria-hidden
-              className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#efe6d8] text-lg font-bold text-[#2a1810] ring-2 ring-[#c4a574] ring-offset-2"
-            >
-              {initials(vendor.name)}
-            </div>
-          )}
+          <VendorAvatar vendor={vendor} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap gap-2">
               <Badge className="w-fit border border-[#e7e0d4] bg-[#efe6d8] text-[#2a1810]">
@@ -89,7 +103,7 @@ export default function VendorCard({
             {vendor.stallLocation}
           </p>
         )}
-        <VendorWhatsAppButton vendor={vendor} />
+        <VendorContactButtons vendor={vendor} />
       </CardContent>
     </Card>
   )
