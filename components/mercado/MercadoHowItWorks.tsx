@@ -24,6 +24,7 @@ export default function MercadoHowItWorks() {
         type="button"
         className={styles.howTrigger}
         onClick={() => setOpen(true)}
+        aria-label="¿Cómo funciona?"
         aria-haspopup="dialog"
         aria-expanded={open}
       >
