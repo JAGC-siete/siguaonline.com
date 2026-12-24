@@ -206,7 +206,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
       if (u.contactEmail) update.contact_email = normalizeEmail(u.contactEmail)
       // The next login with that email would take the listing back (see resolveOrClaimVendor).
-      if (update.is_unclaimed === true && update.contact_email === previous.contact_email) {
+      if (
+        update.is_unclaimed === true &&
+        (update.contact_email ?? previous.contact_email) === previous.contact_email
+      ) {
         update.contact_email = null
       }
       applyVipToUpdate(update, {

@@ -41,7 +41,8 @@ export async function resolveOrClaimVendor(
     .ilike('contact_email', email.replace(/[\\%_]/g, '\\$&'))
     .maybeSingle()
 
-  if (!byEmail) return null
+  // PostgREST also reads "*" as a wildcard and has no escape for it.
+  if (!byEmail || normalizeEmail(byEmail.contact_email) !== email) return null
 
   const { data: claimed, error } = await admin
     .from(VENDORS_TABLE)
