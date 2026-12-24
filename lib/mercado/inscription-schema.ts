@@ -6,7 +6,7 @@
 
 import { z } from 'zod'
 import { vendorSlugSchema, vendorWhatsappSchema } from './schema'
-import { MERCADO_DIRECTORY_WHATSAPP } from './whatsapp'
+import { MERCADO_DIRECTORY_WHATSAPP, vendorWhatsAppDigits } from './whatsapp'
 
 export const VENDOR_APPLICATIONS_TABLE = 'mercado_vendor_applications'
 export const VENDOR_APPLICATION_SOURCE = 'mercado-public'
@@ -71,8 +71,11 @@ export const MERCADO_PLAN_FEATURES: ReadonlyArray<
 export const MERCADO_PLAN_PAYMENT_NOTE =
   'En esta página no se cobra nada. Si eliges el Destacado, coordinamos el pago contigo por WhatsApp después de revisar tu solicitud.'
 
-export function mercadoInscriptionHelpHref(message: string): string {
-  return `https://wa.me/${MERCADO_DIRECTORY_WHATSAPP}?text=${encodeURIComponent(message)}`
+export function mercadoInscriptionHelpHref(
+  message: string,
+  supportWhatsApp = MERCADO_DIRECTORY_WHATSAPP
+): string {
+  return `https://wa.me/${vendorWhatsAppDigits(supportWhatsApp)}?text=${encodeURIComponent(message)}`
 }
 
 export function mercadoPresencePlanNotifyLabel(plan: MercadoPresencePlan): string {

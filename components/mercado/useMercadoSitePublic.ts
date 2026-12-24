@@ -13,6 +13,18 @@ const DEFAULT_PUBLIC: MercadoSitePublic = {
   hours: MERCADO_MARKET_HOURS as Record<MarketDayKey, MarketDayHours>,
 }
 
+let inFlight: Promise<Partial<MercadoSitePublic> | null> | null = null
+
+/** Several blocks of the same page read this on mount: they share one request. */
+function fetchSitePublic() {
+  inFlight ??= fetch(MERCADO_SITE_PUBLIC_API_PATH)
+    .then((res) => (res.ok ? (res.json() as Promise<Partial<MercadoSitePublic>>) : null))
+    .finally(() => {
+      inFlight = null
+    })
+  return inFlight
+}
+
 export function useMercadoSitePublic() {
   const [site, setSite] = useState<MercadoSitePublic>(DEFAULT_PUBLIC)
 
@@ -20,10 +32,8 @@ export function useMercadoSitePublic() {
     let cancelled = false
     void (async () => {
       try {
-        const res = await fetch(MERCADO_SITE_PUBLIC_API_PATH)
-        if (!res.ok) return
-        const body = (await res.json()) as Partial<MercadoSitePublic>
-        if (cancelled) return
+        const body = await fetchSitePublic()
+        if (cancelled || !body) return
         setSite({
           forceClosed: Boolean(body.forceClosed),
           supportWhatsapp: body.supportWhatsapp || MERCADO_DIRECTORY_WHATSAPP,

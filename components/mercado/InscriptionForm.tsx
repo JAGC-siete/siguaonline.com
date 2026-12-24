@@ -19,6 +19,7 @@ import {
   type MercadoPresencePlan,
 } from '../../lib/mercado/inscription-schema'
 import PlanComparison from './PlanComparison'
+import { useMercadoSitePublic } from './useMercadoSitePublic'
 import styles from './mercado.module.css'
 
 const fieldClass =
@@ -43,6 +44,7 @@ interface InscriptionFormProps {
 
 export default function InscriptionForm({ claim }: InscriptionFormProps) {
   const formId = useId()
+  const { supportWhatsapp } = useMercadoSitePublic()
   const formRef = useRef<HTMLFormElement>(null)
   const submitErrorRef = useRef<HTMLDivElement>(null)
   const sentHeadingRef = useRef<HTMLHeadingElement>(null)
@@ -140,7 +142,8 @@ export default function InscriptionForm({ claim }: InscriptionFormProps) {
 
   if (sent) {
     const wrongNumberHref = mercadoInscriptionHelpHref(
-      `Hola, envié una solicitud para ${sent.businessName} en ${MERCADO_SEO.domain} y necesito corregir mi número de WhatsApp.`
+      `Hola, envié una solicitud para ${sent.businessName} en ${MERCADO_SEO.domain} y necesito corregir mi número de WhatsApp.`,
+      supportWhatsapp
     )
     return (
       <div className={styles.inscriptionSuccess}>
@@ -376,7 +379,8 @@ export default function InscriptionForm({ claim }: InscriptionFormProps) {
           <p className={styles.inscriptionError}>{errors.submit}</p>
           <a
             href={mercadoInscriptionHelpHref(
-              `Hola, no pude enviar mi solicitud para ${businessName.trim() || 'mi negocio'} en ${MERCADO_SEO.domain}.`
+              `Hola, no pude enviar mi solicitud para ${businessName.trim() || 'mi negocio'} en ${MERCADO_SEO.domain}.`,
+              supportWhatsapp
             )}
             target="_blank"
             rel="noopener noreferrer"

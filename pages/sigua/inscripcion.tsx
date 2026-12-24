@@ -8,6 +8,7 @@ import Link from 'next/link'
 import type { GetServerSideProps } from 'next'
 import InscriptionForm from '../../components/mercado/InscriptionForm'
 import MercadoPublicShell from '../../components/mercado/MercadoPublicShell'
+import { useMercadoSitePublic } from '../../components/mercado/useMercadoSitePublic'
 import { MERCADO_SEO } from '../../lib/mercado/home'
 import { mercadoInscriptionHelpHref } from '../../lib/mercado/inscription-schema'
 import {
@@ -37,6 +38,7 @@ interface InscriptionPageProps {
 const linkClass = 'font-semibold text-amber-900 underline'
 
 function ClaimNotice({ claimState }: { claimState: ClaimState }) {
+  const { supportWhatsapp } = useMercadoSitePublic()
   if (claimState.kind === 'not_found') {
     return (
       <p className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-stone-800">
@@ -47,7 +49,8 @@ function ClaimNotice({ claimState }: { claimState: ClaimState }) {
   }
   if (claimState.kind === 'already_claimed') {
     const helpHref = mercadoInscriptionHelpHref(
-      `Hola, el negocio ${claimState.name} aparece con un dueño confirmado en ${MERCADO_SEO.domain} y creo que es un error.`
+      `Hola, el negocio ${claimState.name} aparece con un dueño confirmado en ${MERCADO_SEO.domain} y creo que es un error.`,
+      supportWhatsapp
     )
     return (
       <p className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-stone-800">

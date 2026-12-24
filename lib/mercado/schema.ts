@@ -56,8 +56,8 @@ export const vendorWhatsappSchema = z
   .trim()
   .min(8, 'Incluye un número de WhatsApp.')
   .max(30, 'El WhatsApp no puede pasar de 30 caracteres.')
-  .refine((value) => (value.match(/\d/g) || []).length >= 7, {
-    message: 'Incluye un número real de teléfono o WhatsApp.',
+  .refine((value) => (value.match(/\d/g) || []).length >= 8, {
+    message: 'Escribe el WhatsApp con sus 8 dígitos.',
   })
 
 export const vendorPhoneSchema = z

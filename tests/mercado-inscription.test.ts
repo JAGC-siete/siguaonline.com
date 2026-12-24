@@ -75,8 +75,13 @@ describe('mercado: solicitud de registro de local', () => {
   })
 
   it('rechaza WhatsApp sin dígitos suficientes', () => {
-    const parsed = parseMercadoInscription({ ...valid, whatsapp: 'abc-defg' })
-    assert.equal(parsed.success, false)
+    for (const whatsapp of ['abc-defg', '9999-000']) {
+      const parsed = parseMercadoInscription({ ...valid, whatsapp })
+      assert.equal(parsed.success, false, whatsapp)
+      if (!parsed.success) {
+        assert.equal(mercadoInscriptionFieldErrors(parsed.error).whatsapp, 'Escribe el WhatsApp con sus 8 dígitos.')
+      }
+    }
   })
 
   it('rechaza sin autorización', () => {
