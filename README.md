@@ -65,6 +65,10 @@ Un solo login (`lib/auth/*`) para los dos hosts: misma tabla `site_user_profiles
 | `/app/reservas/equipo` | Staff, horarios y servicios |
 | `/app/sitio` | Mini CMS: servicios, negocio, galería, publicar |
 | `/app/clientes` | Mini CRM + export CSV |
+| `/app/inventario` | Productos y saldo. El saldo cambia con movimientos, no editando la celda |
+| `/app/ventas` | Ventas del día (descuenta inventario; anular devuelve). Módulo `inventario` |
+| `/app/contabilidad` | Plan de cuentas, asientos (`/asientos`, `/asientos/[id]`), `/cuentas` y `/reportes` |
+| `/app/landings` | Editor de páginas (`/[id]/edit`). Solo `super_admin` |
 | `/admin/login` | 301 → `/app/login?redirect=/admin` |
 | `/admin` | Leads + métricas (`received` / `reviewed` / `rejected`). Solo `super_admin` |
 | `/admin/sites` | Sites y enlace a `/p/[slug]` |
@@ -72,6 +76,19 @@ Un solo login (`lib/auth/*`) para los dos hosts: misma tabla `site_user_profiles
 | `/admin/users` | Operadores `super_admin` (activar/desactivar) |
 
 301: `/webycitas` y `/demo-local` → `/`.
+
+### Módulos del dueño
+
+Lo que ve cada dueño sale de `leads.services` (`lib/suite/modules.ts`): el sidebar, el guard del servidor y la UI leen de ahí.
+
+| Servicio | Módulo | Pack que lo incluye (`WEBYCITAS_PRICING_PACKS`) |
+| --- | --- | --- |
+| `landing` | `/app/sitio` | Presencia, Reservas, Negocio |
+| `booking` | `/app/reservas` | Reservas, Negocio |
+| `inventory` | `/app/inventario`, `/app/ventas` | Negocio |
+| `accounting` | `/app/contabilidad` | Ninguno todavía |
+
+No hay cobro dentro de la app. Para activar un módulo, el dueño escribe por WhatsApp (`lib/suite/upgrade.ts`) y un operador actualiza `leads.services`.
 
 ## Contrato: host del directorio
 
@@ -170,4 +187,4 @@ El servicio `mercado-sigua` (project `comfortable-possibility`) quedó sin despl
 
 ## Fuera de este MVP
 
-Constructor `/app/sitio`, reservas e inventario. `/app` es stub del owner.
+Cobro self-serve: planes y activación de módulos siguen siendo manuales (WhatsApp + operador).
