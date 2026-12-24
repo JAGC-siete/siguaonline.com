@@ -20,8 +20,9 @@ const patchSchema = z.object({
   status: z.enum(VENDOR_APPLICATION_STATUSES),
 })
 
+/** Three foreign keys link both tables, so the embed names the one that means "claimed listing". */
 const LIST_COLUMNS =
-  'id, stall_number, merchant_name, business_name, whatsapp, presence_plan, authorized_at, authorization_text, status, source, notified_at, created_at, vendor_id'
+  'id, stall_number, merchant_name, business_name, whatsapp, presence_plan, authorized_at, authorization_text, status, source, notified_at, created_at, vendor_id, claim_vendor_id, claimed_listing:mercado_vendors!mercado_vendor_applications_claim_vendor_id_fkey(id, name, slug, status, is_unclaimed)'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET' && req.method !== 'PATCH') {
@@ -58,7 +59,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const { id, status } = parsed.data
     if (status === 'approved') {
       return res.status(400).json({
-        error: 'Aprobá creando la ficha desde «Crear ficha».',
+        error: 'Para aprobar usa «Crear ficha» o, si es un reclamo, «Revisar y aprobar».',
       })
     }
 

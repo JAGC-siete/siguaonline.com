@@ -11,13 +11,27 @@ import { opsFetch } from '../../../../../lib/auth/client-session'
 import { requireSuperAdminPage } from '../../../../../lib/mercado/page-auth'
 import { isVendorCategory } from '../../../../../lib/mercado/categories'
 import {
+  CLAIM_REFUSAL_MESSAGE,
+  CLAIM_REVIEW_QUERY,
+  claimRefusal,
+  listedDataSources,
+  vendorUpdateBody,
+  type OperatorApplication,
+} from '../../../../../lib/mercado/claims'
+import { mercadoPresencePlanAdminLabel } from '../../../../../lib/mercado/inscription-schema'
+import { vendorLocationLine } from '../../../../../lib/mercado/location'
+import {
+  MERCADO_APPLICATIONS_ADMIN_API_PATH,
   MERCADO_VENDORS_API_PATH,
   MERCADO_VENDORS_INVITE_API_PATH,
+  mercadoAdminEditPath,
   mercadoAdminListPath,
+  mercadoApplicationsAdminPath,
 } from '../../../../../lib/mercado/paths'
 import { type CreateVendorPayload, type VendorPaymentMethod, type VendorStatus } from '../../../../../lib/mercado/schema'
 import { toDateInputValue } from '../../../../../lib/mercado/vip'
 import type { VendorRow } from '../../../../../lib/mercado/vendors-db'
+import { formatDateTimeForHonduras } from '../../../../../lib/timezone'
 
 function rowToFormValues(row: VendorRow): VendorFormValues {
   const gallery = Array.isArray(row.gallery) ? row.gallery : []
@@ -33,18 +47,138 @@ function rowToFormValues(row: VendorRow): VendorFormValues {
     category: isVendorCategory(row.category) ? row.category : '',
     description: row.description,
     whatsapp: row.whatsapp ?? '',
+    phone: row.phone ?? '',
     contactEmail: row.contact_email || '',
     logoUrl: row.logo_url || '',
     facadeUrl: facade,
     stallLocation: row.stall_location || '',
+    address: row.address ?? '',
+    latitude: row.latitude === null ? '' : String(row.latitude),
+    longitude: row.longitude === null ? '' : String(row.longitude),
     hoursNote: row.hours_note || '',
     products,
     paymentMethods: methods,
     status: row.status as VendorStatus,
     featured: Boolean(row.featured),
+    isUnclaimed: row.is_unclaimed,
     vipExpiresAt: toDateInputValue(row.vip_expires_at),
     vipNotes: row.vip_notes || '',
   }
+}
+
+async function fetchJson<T>(path: string): Promise<T> {
+  const res = await opsFetch(path, { credentials: 'include' })
+  const body = (await res.json().catch(() => ({}))) as T & { error?: string }
+  if (!res.ok) throw new Error(body.error || 'No se pudo cargar')
+  return body
+}
+
+function ClaimReviewRow({
+  label,
+  sent,
+  today,
+  current,
+  onCopy,
+}: {
+  label: string
+  sent: string
+  today: string
+  /** Value in the form right now; only for data the listing can store. */
+  current?: string
+  onCopy?: () => void
+}) {
+  return (
+    <div className="border-t border-white/10 py-3">
+      <p className="text-xs font-medium text-white/60">{label}</p>
+      <div className="mt-1 grid gap-2 sm:grid-cols-[1fr_1fr_9.5rem] sm:items-center">
+        <p className="break-words text-sm text-white">
+          <span className="text-xs text-white/60">Envió: </span>
+          {sent}
+        </p>
+        <p className="break-words text-sm text-gray-200">
+          <span className="text-xs text-white/60">Ficha hoy: </span>
+          {today}
+        </p>
+        {onCopy ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-label={`Usar este dato: ${label}`}
+            disabled={current === sent}
+            onClick={onCopy}
+          >
+            {current === sent ? 'Ya en el formulario' : 'Usar este dato'}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+function ClaimReview({
+  application,
+  vendor,
+  values,
+  copy,
+}: {
+  application: OperatorApplication
+  vendor: VendorRow
+  values: VendorFormValues
+  copy: (patch: Partial<VendorFormValues>) => void
+}) {
+  const location = vendorLocationLine({ address: vendor.address, stallLocation: vendor.stall_location })
+  return (
+    <section
+      aria-labelledby="claim-review-title"
+      className="rounded-xl border border-violet-400/30 bg-violet-500/10 p-4"
+    >
+      <h2 id="claim-review-title" className="text-sm font-semibold text-white">
+        Lo que envió quien reclama la ficha
+      </h2>
+      <p className="mb-3 mt-1 text-xs text-white/70">
+        Enviado: {formatDateTimeForHonduras(application.created_at)}
+        <br />
+        Copia lo que aplique y revísalo en el formulario: nada cambia hasta que guardes.
+      </p>
+      <ClaimReviewRow
+        label="Nombre del negocio"
+        sent={application.business_name}
+        today={vendor.name}
+        current={values.name}
+        onCopy={() => copy({ name: application.business_name })}
+      />
+      <ClaimReviewRow
+        label="Dueño"
+        sent={application.merchant_name}
+        today="no guarda el nombre del dueño"
+      />
+      <ClaimReviewRow
+        label="WhatsApp"
+        sent={application.whatsapp}
+        today={vendor.whatsapp ?? 'sin WhatsApp'}
+        current={values.whatsapp}
+        onCopy={() => copy({ whatsapp: application.whatsapp })}
+      />
+      <ClaimReviewRow
+        label="Dirección o ubicación"
+        sent={application.stall_number}
+        today={location ?? 'sin dirección'}
+        current={values.address}
+        onCopy={() => copy({ address: application.stall_number })}
+      />
+      <ClaimReviewRow
+        label="Plan"
+        sent={mercadoPresencePlanAdminLabel(application.presence_plan)}
+        today={vendor.featured ? 'Destacado' : 'Básico'}
+      />
+      {application.presence_plan === 'featured_vip' && !vendor.featured ? (
+        <p className="text-xs text-amber-200">
+          Pidió Destacado. No se activa solo: márcalo abajo cuando hayan coordinado el pago.
+        </p>
+      ) : null}
+    </section>
+  )
 }
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
@@ -56,57 +190,75 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
 export default function MercadoFichaEditPage({ operatorEmail }: { operatorEmail: string }) {
   const router = useRouter()
   const id = typeof router.query.id === 'string' ? router.query.id : ''
+  const claimId =
+    typeof router.query[CLAIM_REVIEW_QUERY] === 'string' ? router.query[CLAIM_REVIEW_QUERY] : ''
   const [busy, setBusy] = useState(false)
   const [inviting, setInviting] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [inviteMsg, setInviteMsg] = useState<string | null>(null)
-  const [initial, setInitial] = useState<VendorFormValues | null>(null)
-  const [claimed, setClaimed] = useState(false)
+  const [vendor, setVendor] = useState<VendorRow | null>(null)
+  const [claim, setClaim] = useState<OperatorApplication | null>(null)
+  const [claimProblem, setClaimProblem] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (!id) return
     setLoading(true)
     setError(null)
+    setSaveError(null)
     try {
-      const res = await opsFetch(MERCADO_VENDORS_API_PATH, { credentials: 'include' })
-      const body = (await res.json().catch(() => ({}))) as {
-        vendors?: VendorRow[]
-        error?: string
-      }
-      if (!res.ok) throw new Error(body.error || 'No se pudo cargar')
-      const vendor = body.vendors?.find((row) => row.id === id)
-      if (!vendor) throw new Error('Ficha no encontrada')
-      setInitial(rowToFormValues(vendor))
-      setClaimed(Boolean(vendor.auth_user_id))
+      const [{ vendors }, { applications }] = await Promise.all([
+        fetchJson<{ vendors?: VendorRow[] }>(MERCADO_VENDORS_API_PATH),
+        claimId
+          ? fetchJson<{ applications?: OperatorApplication[] }>(MERCADO_APPLICATIONS_ADMIN_API_PATH)
+          : { applications: [] },
+      ])
+      const found = vendors?.find((row) => row.id === id)
+      if (!found) throw new Error('Ficha no encontrada')
+      const application = applications?.find((row) => row.id === claimId) ?? null
+      const refusal = claimId
+        ? claimRefusal(
+            application,
+            found,
+            Boolean(applications?.some((row) => row.vendor_id === found.id))
+          )
+        : null
+      setVendor(found)
+      setClaim(refusal ? null : application)
+      setClaimProblem(refusal ? CLAIM_REFUSAL_MESSAGE[refusal] : null)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error')
-      setInitial(null)
+      setVendor(null)
     } finally {
       setLoading(false)
     }
-  }, [id])
+  }, [id, claimId])
 
   useEffect(() => {
     void load()
   }, [load])
 
   async function onValid(payload: CreateVendorPayload) {
-    if (!id) return
+    if (!vendor) return
     setBusy(true)
-    setError(null)
+    setSaveError(null)
     try {
       const res = await opsFetch(MERCADO_VENDORS_API_PATH, {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, ...payload }),
+        body: JSON.stringify({
+          id: vendor.id,
+          ...vendorUpdateBody(payload, vendor.is_unclaimed),
+          ...(claim ? { claimApplicationId: claim.id } : {}),
+        }),
       })
       const json = (await res.json().catch(() => ({}))) as { error?: string }
       if (!res.ok) throw new Error(json.error || 'No se pudo guardar')
-      void router.push(mercadoAdminListPath())
+      void router.push(claim ? mercadoApplicationsAdminPath() : mercadoAdminListPath())
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar')
+      setSaveError(err instanceof Error ? err.message : 'No se pudo guardar')
     } finally {
       setBusy(false)
     }
@@ -134,6 +286,9 @@ export default function MercadoFichaEditPage({ operatorEmail }: { operatorEmail:
     }
   }
 
+  const linked = Boolean(vendor?.auth_user_id)
+  const sources = listedDataSources(vendor?.data_sources)
+
   return (
     <MercadoAdminShell operatorEmail={operatorEmail}>
       <Head>
@@ -141,47 +296,107 @@ export default function MercadoFichaEditPage({ operatorEmail }: { operatorEmail:
         <meta name="robots" content="noindex, nofollow" />
       </Head>
       <div className="mx-auto w-full max-w-2xl space-y-6 p-6">
-        <Link href={mercadoAdminListPath()} className="text-sm text-amber-200 underline">
-          Volver al listado
+        <Link
+          href={claimId ? mercadoApplicationsAdminPath() : mercadoAdminListPath()}
+          className="text-sm text-amber-200 underline"
+        >
+          {claimId ? 'Volver a solicitudes' : 'Volver al listado'}
         </Link>
         <Card variant="glass">
           <CardHeader>
-            <CardTitle className="text-lg text-white">Editar ficha</CardTitle>
+            <CardTitle className="text-lg text-white">
+              {claimId ? `Revisar reclamo${vendor ? ` de ${vendor.name}` : ''}` : 'Editar ficha'}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             {loading ? <p className="text-sm text-gray-300">Cargando…</p> : null}
             {error ? <p className="mb-4 text-sm text-red-400">{error}</p> : null}
             {inviteMsg ? <p className="mb-4 text-sm text-emerald-400">{inviteMsg}</p> : null}
-            {!loading && initial ? (
+            {!loading && vendor && claimProblem ? (
+              <div role="alert" className="space-y-3">
+                <p className="text-sm text-amber-200">{claimProblem}</p>
+                <Button variant="outline" asChild>
+                  <Link href={mercadoAdminEditPath(vendor.id)}>Editar la ficha sin aprobar</Link>
+                </Button>
+              </div>
+            ) : null}
+            {!loading && vendor && !claimProblem ? (
               <>
-                <div className="mb-4 flex flex-wrap items-center gap-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={inviting || !initial.contactEmail || claimed}
-                    onClick={() => void inviteLocatario()}
-                  >
-                    {claimed
-                      ? 'Locatario ya vinculado'
-                      : inviting
-                        ? 'Enviando invitación…'
-                        : 'Invitar locatario'}
-                  </Button>
-                  {!initial.contactEmail ? (
-                    <p className="text-xs text-white/50">Guardá un correo de login para poder invitar.</p>
-                  ) : null}
-                </div>
+                {claim ? null : (
+                  <div className="mb-4 flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={inviting || !vendor.contact_email || linked}
+                      onClick={() => void inviteLocatario()}
+                    >
+                      {linked
+                        ? 'Locatario ya vinculado'
+                        : inviting
+                          ? 'Enviando invitación…'
+                          : 'Invitar locatario'}
+                    </Button>
+                    {!vendor.contact_email ? (
+                      <p className="text-xs text-white/60">
+                        Guarda un correo de login para poder invitar.
+                      </p>
+                    ) : null}
+                  </div>
+                )}
                 <VendorForm
-                  key={id}
-                  initialValues={initial}
-                  submitLabel="Guardar cambios"
+                  key={`${vendor.id}-${claimId}`}
+                  initialValues={rowToFormValues(vendor)}
+                  submitLabel={claim ? 'Guardar y aprobar reclamo' : 'Guardar cambios'}
                   busy={busy}
+                  submitError={saveError}
+                  approvingClaim={Boolean(claim)}
+                  renderReview={
+                    claim
+                      ? (values, copy) => (
+                          <ClaimReview application={claim} vendor={vendor} values={values} copy={copy} />
+                        )
+                      : undefined
+                  }
                   onValid={onValid}
                 />
               </>
             ) : null}
           </CardContent>
         </Card>
+        {!loading && vendor && sources.length > 0 ? (
+          <Card variant="glass">
+            <CardHeader>
+              <CardTitle className="text-lg text-white">De dónde salieron los datos</CardTitle>
+              <p className="text-xs text-white/60">
+                Solo lo ves tú. Es lo que se revisó al crear la ficha; no cambia al editarla.
+              </p>
+            </CardHeader>
+            <CardContent>
+              <ul className="divide-y divide-white/10 text-sm">
+                {sources.map((source, index) => (
+                  <li key={index} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2">
+                    <span className="w-40 text-gray-200">{source.field}</span>
+                    {source.url ? (
+                      <a
+                        href={source.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="break-all text-amber-200 underline-offset-2 hover:underline"
+                      >
+                        {new URL(source.url).hostname}
+                      </a>
+                    ) : (
+                      <span className="text-white/60">Sin enlace</span>
+                    )}
+                    {source.checkedOn ? (
+                      <span className="text-xs text-white/60">Revisado el {source.checkedOn}</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        ) : null}
       </div>
     </MercadoAdminShell>
   )
