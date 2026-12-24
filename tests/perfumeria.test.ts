@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   isPerfumeriaContent,
+  isSoldOutPriceLabel,
   perfumeriaItemsForOccasion,
   perfumeriaOccasions,
   perfumeriaOrderMessage,
@@ -54,6 +55,13 @@ describe('plantilla perfumería', () => {
       'Hola Esencia, me interesa: Decant 10 ml (L. 350). ¿Está disponible?'
     )
     assert.match(perfumeriaOrderMessage(business, 'Oud', undefined, true), /avísenme/)
+  })
+
+  it('reconoce «Agotado» escrito a mano como precio', () => {
+    assert.equal(isSoldOutPriceLabel('Agotado'), true)
+    assert.equal(isSoldOutPriceLabel(' agotado '), true)
+    assert.equal(isSoldOutPriceLabel('5 ml L. 125 · 10 ml L. 235'), false)
+    assert.equal(isSoldOutPriceLabel(undefined), false)
   })
 
   it('el rubro público perfumería publica la vitrina y es retail', () => {

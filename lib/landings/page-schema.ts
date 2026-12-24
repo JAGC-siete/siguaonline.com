@@ -255,13 +255,23 @@ export const testimonialsBlockSchema = blockBase.extend({
     .max(9),
 })
 
+export const MAX_FAQ_ITEMS = 15
+
 export const faqBlockSchema = blockBase.extend({
   kind: z.literal('faq'),
+  /** Etiqueta corta sobre el título ("Ayuda"). */
+  eyebrow: z.string().trim().max(30).optional(),
   title: shortText(90),
+  subtitle: z.string().trim().max(240).optional(),
   items: z
-    .array(z.object({ question: shortText(140), answer: shortText(600) }))
+    /** Un salto de línea en la respuesta separa párrafos. */
+    .array(z.object({ question: shortText(140), answer: shortText(900) }))
     .min(1)
-    .max(12),
+    .max(MAX_FAQ_ITEMS),
+  /** Cierre "¿No encontraste tu respuesta?". Abre WhatsApp; sin texto de botón no se pinta. */
+  closingText: z.string().trim().max(120).optional(),
+  closingCtaLabel: z.string().trim().max(40).optional(),
+  closingMessage: z.string().trim().max(160).optional(),
 })
 
 export const leadFormBlockSchema = blockBase.extend({

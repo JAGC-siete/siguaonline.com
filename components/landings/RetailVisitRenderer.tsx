@@ -13,6 +13,7 @@ import {
 import { PRIVACY_PUBLIC_PATH, TERMS_PUBLIC_PATH } from '../../lib/marketing/legal-paths'
 import type { LandingBlock, LandingPageBusiness, PublicLandingPage } from '../../types/landing'
 import styles from '../mercado/mercado.module.css'
+import FaqAccordion from './FaqAccordion'
 
 interface RetailVisitRendererProps {
   page: PublicLandingPage
@@ -28,6 +29,7 @@ export default function RetailVisitRenderer({ page }: RetailVisitRendererProps) 
   const hours = visible.find((block): block is BlockOf<'hours'> => block.kind === 'hours')
   const benefits = visible.find((block): block is BlockOf<'benefits'> => block.kind === 'benefits')
   const areasBlock = visible.find((block): block is BlockOf<'areas'> => block.kind === 'areas')
+  const faq = visible.find((block): block is BlockOf<'faq'> => block.kind === 'faq')
 
   const [query, setQuery] = useState('')
   const areas = areasBlock?.items ?? []
@@ -234,6 +236,27 @@ export default function RetailVisitRenderer({ page }: RetailVisitRendererProps) 
 
         {areasBlock ? (
           <AreasSection block={areasBlock} areas={matched} />
+        ) : null}
+
+        {faq ? (
+          <section
+            id={faq.id}
+            className={`${styles.v2Section} mx-auto max-w-6xl px-4 py-12`}
+            style={
+              {
+                '--faq-accent': 'var(--mercado-chile)',
+                '--faq-line': 'var(--mercado-line)',
+                '--faq-muted': 'var(--mercado-muted)',
+              } as CSSProperties
+            }
+          >
+            <FaqAccordion
+              block={faq}
+              business={business}
+              titleClassName={styles.sectionTitle}
+              leadClassName="mt-3 max-w-3xl"
+            />
+          </section>
         ) : null}
       </main>
 

@@ -12,6 +12,7 @@ import { Card } from '../ui/card'
 import { resolveCta } from '../../lib/landings/cta'
 import { heroCopyClass, heroLayoutClass, landingThemeCssVars } from '../../lib/landings/theme-css'
 import { cn } from '../../lib/utils'
+import FaqAccordion from './FaqAccordion'
 import LandingLeadForm from './LandingLeadForm'
 import CartDialog from './cart/CartDialog'
 import { CartFloatingButton, CartItemControl } from './cart/CartControls'
@@ -114,7 +115,7 @@ function BlockSwitch({
     case 'testimonials':
       return <TestimonialsBlock block={block} dark={dark} />
     case 'faq':
-      return <FaqBlock block={block} dark={dark} />
+      return <FaqBlock block={block} context={context} />
     case 'leadForm':
       return <LeadFormBlock block={block} context={context} />
     case 'contact':
@@ -364,21 +365,15 @@ function TestimonialsBlock({ block, dark }: { block: BlockOf<'testimonials'>; da
   )
 }
 
-function FaqBlock({ block, dark }: { block: BlockOf<'faq'>; dark: boolean }) {
+function FaqBlock({ block, context }: { block: BlockOf<'faq'>; context: BlockContext }) {
   return (
     <Section id={block.id}>
-      <SectionTitle title={block.title} />
-      <div className="max-w-3xl space-y-3">
-        {block.items.map((item, index) => (
-          <details
-            key={`${block.id}-${index}`}
-            className={`rounded-lp border p-4 ${dark ? 'border-white/10 bg-white/5' : 'border-slate-200 bg-white'}`}
-          >
-            <summary className="cursor-pointer text-sm font-semibold">{item.question}</summary>
-            <p className="mt-2 text-sm opacity-80">{item.answer}</p>
-          </details>
-        ))}
-      </div>
+      <FaqAccordion
+        block={block}
+        business={context.business}
+        titleClassName="text-2xl font-bold tracking-tight sm:text-3xl"
+        leadClassName="mt-2 max-w-2xl text-sm opacity-80 sm:text-base"
+      />
     </Section>
   )
 }

@@ -1,0 +1,172 @@
+/* Cada plantilla puede fijar --faq-* en su contenedor; si no, salen de currentColor y --lp-accent. */
+.root {
+  --_accent: var(--faq-accent, var(--lp-accent, #3b82f6));
+  --_line: var(--faq-line, color-mix(in srgb, currentColor 14%, transparent));
+  --_card: var(--faq-card, color-mix(in srgb, currentColor 4%, transparent));
+  --_muted: var(--faq-muted, color-mix(in srgb, currentColor 78%, transparent));
+  --_radius: var(--faq-radius, 1rem);
+}
+
+.header {
+  margin-bottom: 1.75rem;
+}
+
+.centered .header {
+  text-align: center;
+}
+
+.eyebrow {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--_accent) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--_accent) 12%, transparent);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.list {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 46rem;
+}
+
+.centered .list {
+  margin-inline: auto;
+  text-align: left;
+}
+
+.item {
+  overflow: hidden;
+  border: 1px solid var(--_line);
+  border-radius: var(--_radius);
+  background: var(--_card);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.item:hover {
+  border-color: color-mix(in srgb, currentColor 28%, transparent);
+}
+
+.item[open] {
+  border-color: color-mix(in srgb, var(--_accent) 60%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--_accent) 14%, transparent);
+}
+
+.question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.4;
+  list-style: none;
+}
+
+.question::-webkit-details-marker {
+  display: none;
+}
+
+.question:focus-visible {
+  outline: 2px solid var(--_accent);
+  outline-offset: -2px;
+  border-radius: var(--_radius);
+}
+
+.icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--_line);
+  border-radius: 999px;
+  transition:
+    transform 0.25s,
+    background-color 0.25s,
+    border-color 0.25s;
+}
+
+.icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.item[open] .icon {
+  transform: rotate(180deg);
+  border-color: color-mix(in srgb, var(--_accent) 55%, transparent);
+  background: color-mix(in srgb, var(--_accent) 20%, transparent);
+}
+
+.answer {
+  padding: 0.9rem 1.25rem 1.15rem;
+  border-top: 1px solid var(--_line);
+  color: var(--_muted);
+  font-family: var(--faq-answer-font, inherit);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.answer p {
+  margin: 0;
+}
+
+.answer p + p {
+  margin-top: 0.6rem;
+}
+
+.closing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  max-width: 46rem;
+  margin-top: 1.75rem;
+}
+
+.centered .closing {
+  justify-content: center;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.closingText {
+  margin: 0;
+  color: var(--_muted);
+}
+
+/* Borde de acento y texto del tema: legible aunque el acento sea claro u oscuro. */
+.closingCta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.4rem;
+  border: 1px solid var(--_accent);
+  border-radius: 999px;
+  color: inherit;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+
+.closingCta:hover {
+  background: color-mix(in srgb, var(--_accent) 16%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .icon,
+  .closingCta {
+    transition: none;
+  }
+}

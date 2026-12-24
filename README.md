@@ -13,7 +13,7 @@ No hay `company_id`, companies, planilla ni SuperAdmin de RRHH. `humanosisu.net`
 | --- | --- | --- |
 | `webycitas.humanosisu.net` (y el dominio de Railway, `localhost`) | Webycitas | Magnet en `/`, operador en `/admin`, dueño en `/app` |
 | `sigua-online.humanosisu.net` | Directorio | Host canónico hoy (`NEXT_PUBLIC_MERCADO_SITE_URL=https://sigua-online.humanosisu.net`). Cuando el canónico pase a `sigua-online.com`, 301 allá salvo `/api/*` |
-| `mercado.humanosisu.net` | Directorio | Host viejo: 301 al canónico salvo `/api/*`. El 23 de diciembre de 2026 respondía con certificado de `*.up.railway.app` y 404 porque el dominio falta en Railway: hay que agregarlo de nuevo para que redirija |
+| `mercado.humanosisu.net` | Directorio | Host viejo: 301 al canónico salvo `/api/*`. Al 24 de diciembre de 2026 no tiene registro DNS: hay que crear el CNAME y agregar el dominio en Railway para que redirija |
 | `sigua-online.com`, `www.sigua-online.com` | Directorio | Todavía sin DNS. `sigua-online.com` será el canónico; `www.` hace 301 |
 | `sigua.localhost` | Directorio en local | `http://sigua.localhost:3000` |
 
@@ -78,6 +78,10 @@ Un solo login (`lib/auth/*`) para los dos hosts: misma tabla `site_user_profiles
 | `/app/reservas/equipo` | Staff, horarios y servicios |
 | `/app/sitio` | Mini CMS: servicios, negocio, galería, publicar |
 | `/app/clientes` | Mini CRM + export CSV |
+| `/app/inventario` | Productos y saldo. El saldo cambia con movimientos, no editando la celda |
+| `/app/ventas` | Ventas del día (descuenta inventario; anular devuelve). Módulo `inventario` |
+| `/app/contabilidad` | Plan de cuentas, asientos (`/asientos`, `/asientos/[id]`), `/cuentas` y `/reportes` |
+| `/app/landings` | Editor de páginas (`/[id]/edit`). Solo `super_admin` |
 | `/admin/login` | 301 → `/app/login?redirect=/admin` |
 | `/admin` | Leads + métricas (`received` / `reviewed` / `rejected`). Solo `super_admin` |
 | `/admin/sites` | Sites y enlace a `/p/[slug]` |
@@ -85,6 +89,19 @@ Un solo login (`lib/auth/*`) para los dos hosts: misma tabla `site_user_profiles
 | `/admin/users` | Operadores `super_admin` (activar/desactivar) |
 
 301: `/webycitas` y `/demo-local` → `/`.
+
+### Módulos del dueño
+
+Lo que ve cada dueño sale de `leads.services` (`lib/suite/modules.ts`): el sidebar, el guard del servidor y la UI leen de ahí.
+
+| Servicio | Módulo | Pack que lo incluye (`WEBYCITAS_PRICING_PACKS`) |
+| --- | --- | --- |
+| `landing` | `/app/sitio` | Presencia, Reservas, Negocio |
+| `booking` | `/app/reservas` | Reservas, Negocio |
+| `inventory` | `/app/inventario`, `/app/ventas` | Negocio |
+| `accounting` | `/app/contabilidad` | Ninguno todavía |
+
+No hay cobro dentro de la app. Para activar un módulo, el dueño escribe por WhatsApp (`lib/suite/upgrade.ts`) y un operador actualiza `leads.services`.
 
 ## Contrato: host del directorio
 
@@ -186,4 +203,4 @@ El servicio `mercado-sigua` (project `comfortable-possibility`) quedó sin despl
 
 ## Fuera de este MVP
 
-Constructor `/app/sitio`, reservas e inventario. `/app` es stub del owner.
+Cobro self-serve: planes y activación de módulos siguen siendo manuales (WhatsApp + operador).

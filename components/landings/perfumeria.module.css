@@ -747,50 +747,14 @@ button.dockCta {
   }
 }
 
-.faq {
-  max-width: 46rem;
-  margin: 2rem auto 0;
-  border-top: 1px solid var(--pf-line);
-  text-align: left;
-}
-
-.faq details {
-  border-bottom: 1px solid var(--pf-line);
-}
-
-.faq summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.1rem 0;
-  font-size: 1.05rem;
-  cursor: pointer;
-  list-style: none;
-}
-
-.faq summary::-webkit-details-marker {
-  display: none;
-}
-
-.faq summary::after {
-  content: '+';
-  color: var(--pf-gold);
-  font-size: 1.4rem;
-  line-height: 1;
-  transition: transform 0.2s;
-}
-
-.faq details[open] summary::after {
-  transform: rotate(45deg);
-}
-
-.faq details p {
-  margin: 0 0 1.1rem;
-  color: var(--pf-muted);
-  font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.92rem;
-  line-height: 1.6;
+/* Preguntas: el acordeón compartido toma el dorado y el gris de la vitrina. */
+.faqTheme {
+  --faq-accent: var(--pf-gold);
+  --faq-line: var(--pf-line);
+  --faq-card: var(--pf-card);
+  --faq-muted: var(--pf-muted);
+  --faq-radius: 0.5rem;
+  --faq-answer-font: ui-sans-serif, system-ui, sans-serif;
 }
 
 /* --------------------------- filas / contacto ------------------------- */

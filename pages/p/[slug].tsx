@@ -8,7 +8,7 @@ import {
   withoutSoldOutItems,
 } from '../../lib/landings/inventory'
 import { readPublishedInventory } from '../../lib/landings/inventory-public'
-import { landingLocalBusinessJsonLd } from '../../lib/landings/jsonld'
+import { landingFaqJsonLd, landingLocalBusinessJsonLd } from '../../lib/landings/jsonld'
 import { landingPublicUrl } from '../../lib/landings/paths'
 import { createPublicClient } from '../../lib/supabase/public'
 import { siteAbsoluteUrl } from '../../lib/site'
@@ -27,6 +27,7 @@ export default function PublicLandingPageView({ page, stockByProductId }: Public
   const { meta } = page.content
   const canonical = landingPublicUrl(page.slug)
   const jsonLd = landingLocalBusinessJsonLd(page)
+  const faqJsonLd = landingFaqJsonLd(page)
 
   return (
     <>
@@ -54,6 +55,12 @@ export default function PublicLandingPageView({ page, stockByProductId }: Public
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+          />
+        ) : null}
+        {faqJsonLd ? (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
           />
         ) : null}
       </Head>

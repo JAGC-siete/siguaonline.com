@@ -278,6 +278,11 @@ export function perfumeriaItemsForOccasion(
   return items.filter((item) => item.category?.trim() === occasion)
 }
 
+/** El dueño sin inventario marca un agotado escribiendo «Agotado» como precio. */
+export function isSoldOutPriceLabel(priceLabel?: string): boolean {
+  return priceLabel?.trim().toLowerCase() === 'agotado'
+}
+
 /** Pedido prellenado para WhatsApp. El precio va solo si se conoce. */
 export function perfumeriaOrderMessage(
   business: Pick<LandingPageBusiness, 'name'>,

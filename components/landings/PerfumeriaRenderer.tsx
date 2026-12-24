@@ -9,6 +9,7 @@ import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { callHref, mapsHref, resolveCta, whatsappHref } from '../../lib/landings/cta'
 import { offerPriceText, offerSoldOut, type PublicInventoryOffer } from '../../lib/landings/inventory'
 import {
+  isSoldOutPriceLabel,
   perfumeriaItemsForOccasion,
   perfumeriaOccasions,
   perfumeriaOrderMessage,
@@ -17,6 +18,7 @@ import {
 import { landingThemeCssVars } from '../../lib/landings/theme-css'
 import { cn } from '../../lib/utils'
 import type { LandingBlock, LandingPageBusiness, PublicLandingPage } from '../../types/landing'
+import FaqAccordion from './FaqAccordion'
 import LandingLeadForm from './LandingLeadForm'
 import CartDialog from './cart/CartDialog'
 import { CartItemControl, cartCountLabel } from './cart/CartControls'
@@ -129,7 +131,7 @@ export default function PerfumeriaRenderer({ page, stockByProductId }: Perfumeri
             case 'testimonials':
               return <TestimonialsBlock key={block.id} block={block} />
             case 'faq':
-              return <FaqBlock key={block.id} block={block} />
+              return <FaqBlock key={block.id} block={block} business={business} />
             case 'hours':
               return <HoursBlock key={block.id} block={block} />
             case 'leadForm':
@@ -349,17 +351,20 @@ function ProductCard({ blockId, item, context }: { blockId: string; item: Perfum
   const offer = item.inventoryProductId ? context.stockByProductId?.[item.inventoryProductId] : undefined
   const priceText = offer ? offerPriceText(offer) : item.priceLabel
   const soldOut = Boolean(item.soldOut || (offer && offerSoldOut(offer)))
+  // Owners without inventory mark a product sold out by writing "Agotado" as its price.
+  const markedSoldOut = !offer && isSoldOutPriceLabel(item.priceLabel)
   // The size buttons already show each price.
   const sizedOrder =
     inCart &&
     !soldOut &&
+    !markedSoldOut &&
     (Boolean(item.variants?.length) || (offer?.unit === 'ml' && Object.keys(offer.decantPrices ?? {}).length > 0))
   const orderHref = whatsappHref(
     context.business,
     perfumeriaOrderMessage(context.business, item.name, priceText, soldOut)
   )
   const fallbackHref = context.leadFormAnchor ? `#${context.leadFormAnchor}` : null
-  const href = orderHref ?? fallbackHref
+  const href = markedSoldOut ? null : orderHref ?? fallbackHref
 
   return (
     <article className={styles.card}>
@@ -379,7 +384,7 @@ function ProductCard({ blockId, item, context }: { blockId: string; item: Perfum
         {item.detail ? <p className={styles.cardDetail}>{item.detail}</p> : null}
         <div className={styles.cardFoot}>
           {sizedOrder ? null : priceText ? <span className={styles.cardPrice}>{priceText}</span> : <span />}
-          {inCart && !soldOut ? (
+          {inCart && !soldOut && !markedSoldOut ? (
             <CartItemControl
               blockId={blockId}
               item={item}
@@ -449,18 +454,17 @@ function TestimonialsBlock({ block }: { block: BlockOf<'testimonials'> }) {
   )
 }
 
-function FaqBlock({ block }: { block: BlockOf<'faq'> }) {
+function FaqBlock({ block, business }: { block: BlockOf<'faq'>; business: LandingPageBusiness }) {
   return (
-    <Section id={block.id} title={block.title} centered>
-      <div className={styles.faq}>
-        {block.items.map((item) => (
-          <details key={item.question}>
-            <summary>{item.question}</summary>
-            <p>{item.answer}</p>
-          </details>
-        ))}
-      </div>
-    </Section>
+    <section id={block.id} className={cn(styles.section, styles.sectionCentered, styles.faqTheme)}>
+      <FaqAccordion
+        block={block}
+        business={business}
+        centered
+        titleClassName={styles.sectionTitle}
+        leadClassName={styles.sectionLead}
+      />
+    </section>
   )
 }
 
