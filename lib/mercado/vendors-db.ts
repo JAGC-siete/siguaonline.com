@@ -133,6 +133,17 @@ export async function countActiveVendorsFromDb(): Promise<number> {
   }
 }
 
+/**
+ * A failed read must not look like "no businesses": once online, throwing makes Next keep the last
+ * good page (ISR), while an empty list or a 404 would tell Google that the listings are gone.
+ * During `next build` there is no page to keep, and the build must work without a database.
+ */
+function handlePublicReadError(where: string, error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error)
+  logger.error(`mercado: ${where}`, { error: message })
+  if (process.env.NEXT_PHASE !== 'phase-production-build') throw new Error(`mercado: ${where}: ${message}`)
+}
+
 export async function listActiveVendorsFromDb(): Promise<PublicVendorCard[]> {
   try {
     const supabase = createPublicMercadoClient()
@@ -143,10 +154,7 @@ export async function listActiveVendorsFromDb(): Promise<PublicVendorCard[]> {
       .order('featured', { ascending: false })
       .order('name', { ascending: true })
 
-    if (error) {
-      logger.error('mercado: listActiveVendorsFromDb', { error: error.message })
-      return []
-    }
+    if (error) throw new Error(error.message)
 
     return sortVendorsForDirectory(
       (data as VendorRow[] | null ?? [])
@@ -154,9 +162,7 @@ export async function listActiveVendorsFromDb(): Promise<PublicVendorCard[]> {
         .filter((v): v is PublicVendorCard => Boolean(v))
     )
   } catch (error) {
-    logger.error('mercado: listActiveVendorsFromDb crash', {
-      error: error instanceof Error ? error.message : 'unknown',
-    })
+    handlePublicReadError('listActiveVendorsFromDb', error)
     return []
   }
 }
@@ -211,16 +217,10 @@ export async function findActiveVendorFromDb(slug: string): Promise<PublicVendor
       .eq('status', 'active')
       .maybeSingle()
 
-    if (error) {
-      logger.error('mercado: findActiveVendorFromDb', { slug, error: error.message })
-      return null
-    }
-    if (!data) return null
-    return vendorRowToPublicCard(data as VendorRow)
+    if (error) throw new Error(error.message)
+    return data ? vendorRowToPublicCard(data as VendorRow) : null
   } catch (error) {
-    logger.error('mercado: findActiveVendorFromDb crash', {
-      error: error instanceof Error ? error.message : 'unknown',
-    })
+    handlePublicReadError('findActiveVendorFromDb', error)
     return null
   }
 }

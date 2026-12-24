@@ -1,7 +1,9 @@
-import { describe, it } from 'node:test'
+import { describe, it, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   VENDOR_ANON_COLUMNS,
+  findActiveVendorFromDb,
+  listActiveVendorsFromDb,
   sortVendorsForDirectory,
   vendorRowToPublicCard,
   type VendorRow,
@@ -72,6 +74,29 @@ describe('mercado: vendors-db mapping', () => {
     const b = vendorRowToPublicCard({ ...baseRow, featured: true, name: 'Alfa', slug: 'alfa' })!
     const sorted = sortVendorsForDirectory([a, b])
     assert.equal(sorted[0]?.name, 'Alfa')
+  })
+})
+
+describe('mercado: lectura pública con la base caída', () => {
+  const failingDatabase = (t: TestContext) => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'http://supabase.test'
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-test'
+    t.mock.method(console, 'error', () => {})
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ message: 'base caída' }, { status: 400 }))
+  }
+
+  it('lanza el error para que la última página buena siga publicada', async (t) => {
+    failingDatabase(t)
+    await assert.rejects(listActiveVendorsFromDb(), /base caída/)
+    await assert.rejects(findActiveVendorFromDb('carniceria-la-esquina'), /base caída/)
+  })
+
+  it('durante el build no falla: todavía no hay página que conservar', async (t) => {
+    failingDatabase(t)
+    process.env.NEXT_PHASE = 'phase-production-build'
+    t.after(() => delete process.env.NEXT_PHASE)
+    assert.deepEqual(await listActiveVendorsFromDb(), [])
+    assert.equal(await findActiveVendorFromDb('carniceria-la-esquina'), null)
   })
 })
 

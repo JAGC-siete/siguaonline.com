@@ -30,6 +30,7 @@ type ClaimState =
   | { kind: 'claim'; slug: string; name: string }
   | { kind: 'already_claimed'; name: string }
   | { kind: 'not_found' }
+  | { kind: 'unavailable' }
 
 interface InscriptionPageProps {
   claimState: ClaimState
@@ -44,6 +45,14 @@ function ClaimNotice({ claimState }: { claimState: ClaimState }) {
       <p className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-stone-800">
         No encontramos en el directorio el negocio de ese enlace. Puedes registrarlo con este
         formulario.
+      </p>
+    )
+  }
+  if (claimState.kind === 'unavailable') {
+    return (
+      <p className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-stone-800">
+        No pudimos abrir los datos de ese negocio en este momento. Vuelve a cargar esta página en unos
+        minutos. Este formulario es para registrar un negocio nuevo.
       </p>
     )
   }
@@ -136,10 +145,14 @@ async function resolveClaimState(raw: string | string[] | undefined): Promise<Cl
   if (!value) return { kind: 'none' }
   const slug = vendorSlugSchema.safeParse(value)
   if (!slug.success) return { kind: 'not_found' }
-  const { vendor } = await resolvePublicVendor(slug.data)
-  if (!vendor) return { kind: 'not_found' }
-  if (!vendor.isUnclaimed) return { kind: 'already_claimed', name: vendor.name }
-  return { kind: 'claim', slug: vendor.slug, name: vendor.name }
+  try {
+    const { vendor } = await resolvePublicVendor(slug.data)
+    if (!vendor) return { kind: 'not_found' }
+    if (!vendor.isUnclaimed) return { kind: 'already_claimed', name: vendor.name }
+    return { kind: 'claim', slug: vendor.slug, name: vendor.name }
+  } catch {
+    return { kind: 'unavailable' }
+  }
 }
 
 export const getServerSideProps: GetServerSideProps<InscriptionPageProps> = async (ctx) => ({
