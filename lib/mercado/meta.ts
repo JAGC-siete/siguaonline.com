@@ -1,5 +1,5 @@
 import { MERCADO_SEO } from './home'
-import { VENDOR_CATEGORY_LABEL, type VendorCategory } from './categories'
+import type { VendorCategory } from './categories'
 import { vendorLocationLine } from './location'
 import type { PublicVendorCard } from './schema'
 import { mercadoAbsoluteUrl } from './public-url'
@@ -42,10 +42,6 @@ export function mercadoHomeTitle() {
 
 export function mercadoHomeDescription() {
   return clampMetaDescription(MERCADO_SEO.description)
-}
-
-export function mercadoCategoryTitle(category: VendorCategory) {
-  return `${VENDOR_CATEGORY_LABEL[category]} en Siguatepeque | ${MERCADO_SEO.name}`
 }
 
 /** Whole-word match that ignores accents and case. */

@@ -92,6 +92,7 @@ Rutas públicas (el archivo vive en `pages/sigua/<ruta>`, la API en `pages/api/s
 | --- | --- |
 | `/` | Directorio de negocios |
 | `/inscripcion` | Inscripción → `mercado_vendor_applications` |
+| `/categoria/[slug]` | Negocios de una categoría (`/categoria/restaurantes`). Sin negocios responde 200 con `noindex`. `/?categoria=x` lleva aquí |
 | `/negocios/[slug]` | Ficha de negocio |
 | `/mercado-san-pablo` | Página del Mercado Municipal San Pablo (visita física) |
 | `/app/login` | Login del directorio (super_admin + vendor) |

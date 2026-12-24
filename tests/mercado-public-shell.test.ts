@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { MERCADO_GEO, MERCADO_HOME_COPY, MERCADO_SEO, SAN_PABLO_MARKET } from '../lib/mercado/home'
 import { vendorBuySteps } from '../lib/mercado/buy-flow'
 import { isPublicMercadoRoute, mercadoHomePath, mercadoVendorPath } from '../lib/mercado/paths'
-import { MERCADO_DIRECTORY_WHATSAPP, vendorReservationHref, vendorWhatsAppHref } from '../lib/mercado/whatsapp'
+import { vendorReservationHref, vendorWhatsAppHref } from '../lib/mercado/whatsapp'
 import { mercadoStaticSrc } from '../lib/mercado/assets'
 import { CARNICERIA_FIXTURE } from './fixtures/vendors'
 
@@ -108,9 +108,9 @@ describe('mercado: marca y WhatsApp', () => {
     assert.match(href, /sigua-online\.com/)
   })
 
-  it('reserva por el WhatsApp del directorio y nombra productos y local', () => {
-    const href = vendorReservationHref(CARNICERIA_FIXTURE)
-    assert.match(href, new RegExp(`wa\\.me/${MERCADO_DIRECTORY_WHATSAPP}\\?text=`))
+  it('reserva por el WhatsApp del negocio y nombra productos y local', () => {
+    const href = vendorReservationHref({ ...CARNICERIA_FIXTURE, whatsapp: '9999-0000' }) ?? ''
+    assert.match(href, /wa\.me\/50499990000\?text=/)
     assert.match(href, /vengo%20de%20sigua-online\.com/)
     assert.match(href, /Lomo/)
     assert.match(href, /local%202/)

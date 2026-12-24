@@ -37,9 +37,6 @@ interface CategoryPageProps {
   otherCategories: VendorCategoryWithPage[]
 }
 
-// Darker than --mercado-muted, which falls under 4.5:1 on the page background.
-const TEXT_COLOR = '#57534e'
-
 export default function MercadoCategoryPage({ category, vendors, otherCategories }: CategoryPageProps) {
   const { title, h1, description, intro } = MERCADO_CATEGORY_META[category]
   const canonical = mercadoCategoryCanonical(category)
@@ -73,7 +70,7 @@ export default function MercadoCategoryPage({ category, vendors, otherCategories
       </Head>
       <MercadoPublicShell>
         <div className="mx-auto max-w-6xl px-4 pb-12 pt-8">
-          <nav aria-label="Ruta" className="text-sm" style={{ color: TEXT_COLOR }}>
+          <nav aria-label="Ruta" className="text-sm" style={{ color: 'var(--mercado-muted)' }}>
             <Link href={mercadoHomePath()} className="font-semibold underline">
               Negocios
             </Link>
@@ -81,12 +78,12 @@ export default function MercadoCategoryPage({ category, vendors, otherCategories
             <span aria-current="page">{VENDOR_CATEGORY_LABEL[category]}</span>
           </nav>
           <h1 className={`${styles.sectionTitle} mt-4`}>{h1}</h1>
-          <p className="mb-8 mt-3 max-w-3xl" style={{ color: TEXT_COLOR }}>
+          <p className="mb-8 mt-3 max-w-3xl" style={{ color: 'var(--mercado-muted)' }}>
             {intro}
           </p>
 
           {vendors.length === 0 ? (
-            <div className={`${styles.panelLocal} text-center`} style={{ color: TEXT_COLOR }}>
+            <div className={`${styles.panelLocal} text-center`} style={{ color: 'var(--mercado-muted)' }}>
               <p>
                 Todavía no hay negocios publicados en esta categoría. Si tienes uno, puede ser el
                 primero: regístralo aquí abajo.
