@@ -35,6 +35,7 @@ import {
   mercadoInscriptionPath,
   mercadoV2HomePath,
 } from '../../lib/mercado/paths'
+import { vendorLocationLine } from '../../lib/mercado/location'
 import { mercadoStaticSrc } from '../../lib/mercado/assets'
 import type { PublicVendorCard } from '../../lib/mercado/schema'
 import {
@@ -77,7 +78,7 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
         vendor.name,
         vendor.description,
         VENDOR_CATEGORY_LABEL[vendor.category],
-        vendor.stallLocation ?? '',
+        vendorLocationLine(vendor) ?? '',
         ...vendor.products,
       ]
         .join(' ')

@@ -8,7 +8,7 @@ import { createClient } from '@supabase/supabase-js'
 import { VENDOR_APPLICATIONS_TABLE } from '../lib/mercado/inscription-schema'
 import { VENDORS_TABLE, parseCreateVendor } from '../lib/mercado/schema'
 import { publicCardToInsert } from '../lib/mercado/vendors-db'
-import { SAMPLE_VENDORS, SAMPLE_VENDORS_TAG } from './data/sample-vendors'
+import { SAMPLE_VENDORS, sampleVendorKey } from './data/sample-vendors'
 
 function requiredEnv(name: string): string {
   const value = (process.env[name] || '').trim()
@@ -31,12 +31,13 @@ async function main() {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   })
   say(`Base: ${host}`)
+  const keys = SAMPLE_VENDORS.map(({ vendor }) => sampleVendorKey(vendor.slug))
 
   if (args.has('--delete')) {
     const { data: mine, error } = await db
       .from(VENDORS_TABLE)
       .select('id, slug')
-      .eq('created_by', SAMPLE_VENDORS_TAG)
+      .in('created_by', keys)
       .eq('is_unclaimed', true)
     if (error) throw error
 
@@ -57,7 +58,7 @@ async function main() {
       .from(VENDORS_TABLE)
       .delete()
       .in('id', removable)
-      .eq('created_by', SAMPLE_VENDORS_TAG)
+      .in('created_by', keys)
       .eq('is_unclaimed', true)
       .select('slug')
     if (deleteError) throw deleteError
@@ -68,22 +69,21 @@ async function main() {
 
   const { data: existing, error } = await db
     .from(VENDORS_TABLE)
-    .select('slug')
-    .in('slug', SAMPLE_VENDORS.map(({ vendor }) => vendor.slug))
+    .select('slug, created_by')
   if (error) throw error
-  const taken = new Set((existing ?? []).map((row) => row.slug as string))
+  const taken = new Set((existing ?? []).flatMap((row) => [row.slug as string, row.created_by as string]))
 
   let added = 0
   for (const { vendor, sources } of SAMPLE_VENDORS) {
     // Never overwrite: the operator or the owner may have corrected it since.
-    if (taken.has(vendor.slug)) {
+    if (taken.has(vendor.slug) || taken.has(sampleVendorKey(vendor.slug))) {
       say(`ya existe  ${vendor.slug}`)
       continue
     }
     const parsed = parseCreateVendor({ ...vendor, isUnclaimed: true })
     if (!parsed.success) throw new Error(`${vendor.slug}: ${parsed.error.issues[0]?.message}`)
     const { error: insertError } = await db.from(VENDORS_TABLE).insert({
-      ...publicCardToInsert({ ...parsed.data, userId: SAMPLE_VENDORS_TAG }),
+      ...publicCardToInsert({ ...parsed.data, userId: sampleVendorKey(vendor.slug) }),
       data_sources: sources,
     })
     if (insertError) throw insertError

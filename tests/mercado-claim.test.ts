@@ -111,13 +111,17 @@ describe('mercado: guardar una ficha', () => {
     assert.deepEqual(ownerConfirmationColumns(false, false), {})
   })
 
-  it('confirmar pone la fecha y quitar la confirmación la borra', () => {
+  it('confirmar pone la fecha; quitar la confirmación la borra y desliga el acceso', () => {
     const now = new Date('2026-12-24T15:00:00.000Z')
     assert.deepEqual(ownerConfirmationColumns(true, false, now), {
       is_unclaimed: false,
       claimed_at: '2026-12-24T15:00:00.000Z',
     })
-    assert.deepEqual(ownerConfirmationColumns(false, true, now), { is_unclaimed: true, claimed_at: null })
+    assert.deepEqual(ownerConfirmationColumns(false, true, now), {
+      is_unclaimed: true,
+      claimed_at: null,
+      auth_user_id: null,
+    })
   })
 })
 

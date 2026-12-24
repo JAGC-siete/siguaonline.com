@@ -59,7 +59,7 @@ export const CLAIM_REFUSAL_MESSAGE: Record<ClaimRefusal, string> = {
   rejected: 'Esta solicitud está descartada. Para aprobarla, primero márcala como «Recibida» en Solicitudes.',
   listing_taken: 'Esta ficha ya tiene un dueño confirmado, así que este reclamo no se puede aprobar.',
   listing_linked:
-    'Esta ficha ya está ligada a otra solicitud aprobada. Si cambió de dueño, edítala a mano, marca que el dueño confirmó los datos y descarta este reclamo.',
+    'Esta ficha todavía está ligada a otra solicitud aprobada. Ábrela en Fichas, guárdala otra vez y vuelve a aprobar este reclamo.',
 }
 
 /**
@@ -155,14 +155,18 @@ export function vendorUpdateColumns(update: UpdateVendorInput): Record<string, u
   return columns
 }
 
-/** Empty unless the operator really flips it, so saving a listing never touches its ownership. */
+/**
+ * Empty unless the operator really flips it, so saving a listing never touches its ownership.
+ * Without a confirmed owner nobody keeps a login on it, or the next owner could not be invited.
+ */
 export function ownerConfirmationColumns(
   wasUnclaimed: boolean,
   isUnclaimed: boolean | undefined,
   now = new Date()
-): { is_unclaimed?: boolean; claimed_at?: string | null } {
+): { is_unclaimed?: boolean; claimed_at?: string | null; auth_user_id?: null } {
   if (isUnclaimed === undefined || isUnclaimed === wasUnclaimed) return {}
-  return { is_unclaimed: isUnclaimed, claimed_at: isUnclaimed ? null : now.toISOString() }
+  if (isUnclaimed) return { is_unclaimed: true, claimed_at: null, auth_user_id: null }
+  return { is_unclaimed: false, claimed_at: now.toISOString() }
 }
 
 export interface ListedDataSource {

@@ -91,9 +91,17 @@ describe('mercado: lectura pública con la base caída', () => {
     await assert.rejects(findActiveVendorFromDb('carniceria-la-esquina'), /base caída/)
   })
 
-  it('durante el build no falla: todavía no hay página que conservar', async (t) => {
+  it('un build con base caída falla, para no publicar el directorio vacío', async (t) => {
     failingDatabase(t)
     process.env.NEXT_PHASE = 'phase-production-build'
+    t.after(() => delete process.env.NEXT_PHASE)
+    await assert.rejects(listActiveVendorsFromDb(), /base caída/)
+  })
+
+  it('un build sin base configurada sí termina', async (t) => {
+    failingDatabase(t)
+    process.env.NEXT_PHASE = 'phase-production-build'
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL
     t.after(() => delete process.env.NEXT_PHASE)
     assert.deepEqual(await listActiveVendorsFromDb(), [])
     assert.equal(await findActiveVendorFromDb('carniceria-la-esquina'), null)

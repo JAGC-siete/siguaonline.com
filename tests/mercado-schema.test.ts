@@ -95,6 +95,12 @@ describe('mercado: alta de vendedor', () => {
     assert.equal(parseCreateVendor({ ...noContact, phone: '2773-2429' }).success, true)
     assert.equal(parseCreateVendor({ ...noContact, whatsapp: '', phone: '' }).success, false)
     assert.equal(parseCreateVendor({ ...noContact, phone: '2773' }).success, false)
+    assert.equal(parseCreateVendor({ ...noContact, phone: '+504 2773-2429' }).success, true)
+    assert.equal(parseCreateVendor({ ...noContact, phone: '2773-2429 / 2773-2430' }).success, false)
+    assert.equal(parseCreateVendor({ ...noContact, phone: '2773-2429 ext. 12' }).success, false)
+    assert.equal(parseCreateVendor({ ...noContact, whatsapp: '99990-0001' }).success, false)
+    assert.equal(parseCreateVendor({ ...noContact, whatsapp: '+504 9999-000' }).success, false)
+    assert.equal(parseCreateVendor({ ...noContact, whatsapp: '+1 305 555 0100' }).success, true)
   })
 
   it('pide latitud y longitud juntas', () => {

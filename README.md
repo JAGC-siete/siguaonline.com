@@ -36,6 +36,8 @@ Para pasar a `sigua-online.com`:
 
 Negocios de muestra: `npm run seed:directory` agrega cinco fichas y `npm run seed:directory -- --delete` las borra. Fuera de localhost exige además `-- --remote`.
 
+Orden en producción: migración, deploy y al final las fichas de muestra. El código anterior no entiende una ficha sin WhatsApp (mostraría el número de soporte), así que bórralas antes de volver a un deploy viejo.
+
 ### GTM: dos productos, un solo puente
 
 | Producto | Host | Funnel | Precio |

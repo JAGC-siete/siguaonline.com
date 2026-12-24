@@ -9,11 +9,15 @@ export interface OpeningWindow {
 }
 
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 0]
-const DAY = '(lun(?:es)?|mar(?:tes)?|mi[eé](?:rcoles)?|jue(?:ves)?|vie(?:rnes)?|s[aá]b(?:ado)?|dom(?:ingo)?)\\.?(?![a-záéíóúñ])'
+const DAY = '(lun(?:es)?|mar(?:tes)?|mi[eé](?:rcoles)?|jue(?:ves)?|vie(?:rnes)?|s[aá]b(?:ados?)?|dom(?:ingos?)?)\\.?(?![a-záéíóúñ])'
 const DAY_RANGE = new RegExp(`(?<![a-záéíóúñ])${DAY}(?:\\s*(?:–|-|—|a|al)\\s*${DAY})?`, 'gi')
 const TIME = '(\\d{1,2}):(\\d{2})\\s*([ap]\\.?\\s?m\\.?)?'
 const TIME_RANGE = new RegExp(`${TIME}\\s*(?:–|-|—|a)\\s*${TIME}`, 'gi')
 const ALL_DAY = /24\s*(?:horas|hrs?|h)\b/i
+/** Words that change the meaning of the days around them in ways we do not try to read. */
+const UNREADABLE = /excepto|menos|salvo|hasta|emergencia|domicilio/i
+/** Without "am/pm", a start this early is almost always the afternoon ("1:00–5:00"). */
+const EARLIEST_BARE_START = 5 * 60
 
 function dayIndex(token: string): number {
   const key = token.slice(0, 3).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -48,19 +52,37 @@ function minutesOf(hour: string, minute: string, meridiem: string | undefined): 
   return h * 60 + m <= 1440 ? h * 60 + m : null
 }
 
+/** Days named in a part that says "cerrado". */
+function closedDays(note: string): number[] {
+  return note
+    .replace(TIME_RANGE, ',')
+    .split(/[,;·|()]/)
+    .filter((part) => /cerrado/i.test(part))
+    .flatMap((part) => daysIn(part.replace(/cerrado/gi, ' ')))
+}
+
+/** Text around the ranges we did read that still talks about days or times: the note says more than we understood. */
+function hasUnreadHours(text: string): boolean {
+  const rest = text.split(/[,;·|()]/).filter((part) => !/cerrado/i.test(part)).join(',')
+  return /\d|fin(?:es)? de semana/i.test(rest)
+}
+
 /**
  * Reads the free-text hours note ("Lun–Vie 7:30–18:00, Sáb 7:30–16:00") into one entry per time
  * range. null when the days or the times are not clear: we would rather publish no structured
  * hours than wrong ones. The note itself is still shown as the owner wrote it.
  */
 export function parseOpeningWindows(hoursNote: string | null): OpeningWindow[] | null {
-  if (!hoursNote) return null
+  if (!hoursNote || UNREADABLE.test(hoursNote)) return null
+  const closed = closedDays(hoursNote)
+  const agrees = (windows: OpeningWindow[]) =>
+    windows.some((window) => window.days.some((day) => closed.includes(day))) ? null : windows
 
   const ranges = [...hoursNote.matchAll(TIME_RANGE)]
   if (ranges.length === 0) {
-    if (!ALL_DAY.test(hoursNote)) return null
+    if (!ALL_DAY.test(hoursNote) || /\d/.test(hoursNote.replace(ALL_DAY, ''))) return null
     const days = daysIn(hoursNote)
-    return [{ days: days.length > 0 ? days : EVERY_DAY, startMin: 0, endMin: 1440 }]
+    return agrees([{ days: days.length > 0 ? days : EVERY_DAY, startMin: 0, endMin: 1440 }])
   }
 
   const windows: OpeningWindow[] = []
@@ -69,6 +91,7 @@ export function parseOpeningWindows(hoursNote: string | null): OpeningWindow[] |
   for (const match of ranges) {
     const label = hoursNote.slice(cursor, match.index)
     cursor = match.index + match[0].length
+    if (hasUnreadHours(label)) return null
 
     const found = daysIn(label)
     // "Lun–Vie 8:00–12:00 y 13:00–17:00": a second range with no day of its own keeps the last ones.
@@ -81,14 +104,19 @@ export function parseOpeningWindows(hoursNote: string | null): OpeningWindow[] |
       startMin === null ||
       endMin === null ||
       Boolean(startMeridiem) !== Boolean(endMeridiem) ||
-      endMin <= startMin
+      endMin <= startMin ||
+      (!startMeridiem && startMin < EARLIEST_BARE_START) ||
+      windows.some((earlier) => startMin < earlier.endMin && earlier.days.some((day) => days.includes(day)))
     ) {
       return null
     }
     windows.push({ days, startMin, endMin })
     previousDays = days
   }
-  return windows
+
+  const tail = hoursNote.slice(cursor)
+  if (hasUnreadHours(tail) || daysIn(tail).length > 0) return null
+  return agrees(windows)
 }
 
 function hondurasClock(now: Date) {

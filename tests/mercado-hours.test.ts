@@ -41,6 +41,43 @@ describe('mercado: horario de texto a tramos', () => {
   })
 })
 
+describe('mercado: horario como lo escribe un dueño', () => {
+  it('acepta los días en plural', () => {
+    assert.deepEqual(parseOpeningWindows('Lunes a sábados 7:00 am – 5:00 pm'), [
+      { days: [1, 2, 3, 4, 5, 6], startMin: 420, endMin: 1020 },
+    ])
+    assert.deepEqual(parseOpeningWindows('Lunes a domingos 8:00–17:00')?.[0]?.days, EVERY_DAY)
+    assert.deepEqual(parseOpeningWindows('Lunes a viernes y domingos 8:00–17:00')?.[0]?.days, [1, 2, 3, 4, 5, 0])
+    assert.deepEqual(parseOpeningWindows('Lun–Vie 8:00–17:00, sábados 8:00–12:00')?.[1]?.days, [6])
+  })
+
+  it('respeta los días cerrados que no contradicen el horario', () => {
+    for (const note of ['Lun–Sáb 8:00–17:00, domingo cerrado', 'Lun–Sáb 8:00–17:00 (domingos cerrado)', 'Cerrado domingo, Lun–Sáb 8:00–17:00']) {
+      assert.deepEqual(parseOpeningWindows(note)?.map((window) => window.days), [[1, 2, 3, 4, 5, 6]], note)
+    }
+  })
+
+  it('no publica nada si una parte del texto no se entiende', () => {
+    for (const note of [
+      'Todos los días excepto domingo 8:00–17:00',
+      'Todos los días menos lunes 8:00–17:00',
+      'Todos los días 8:00–17:00, domingo cerrado',
+      'Abierto 24 horas, domingos cerrado',
+      'Lun–Vie 8am–5pm, emergencias 24 horas',
+      'Lun–Vie 8am–5pm, atención 24 horas',
+      'Lun–Vie 8:00–17:00, Sáb 9am–12m',
+      'Lun–Vie 8:00–17:00, Sáb 9am–12m, Dom 8:00–12:00',
+      'Lun–Vie 8:00–17:00, sábados medio día',
+      'Lun–Vie 8:00–17:00 y fines de semana con cita',
+      'Lun–Vie 8:00–12:00 y 1:00–5:00',
+      'Lun–Vie 1:00–5:00',
+      'Lunes hasta viernes 8:00–17:00',
+    ]) {
+      assert.equal(parseOpeningWindows(note), null, note)
+    }
+  })
+})
+
 describe('mercado: abierto ahora', () => {
   const note = 'Lun–Vie 7:30–18:00, Sáb 7:30–16:00'
 

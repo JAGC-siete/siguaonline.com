@@ -205,6 +205,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         updated_by: operatorEmail,
       }
       if (u.contactEmail) update.contact_email = normalizeEmail(u.contactEmail)
+      // The next login with that email would take the listing back (see resolveOrClaimVendor).
+      if (update.is_unclaimed === true && update.contact_email === previous.contact_email) {
+        update.contact_email = null
+      }
       applyVipToUpdate(update, {
         featured: u.featured,
         vipExpiresAt: u.vipExpiresAt,
@@ -240,6 +244,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       let approvalError: string | null = null
+      if (data.is_unclaimed) {
+        // Back to a pending claim, so another person's claim can be approved. It runs on every save
+        // of an unconfirmed listing: saving again repairs a release that failed.
+        const { error: releaseErr } = await adminClient
+          .from(VENDOR_APPLICATIONS_TABLE)
+          .update({ vendor_id: null, claim_vendor_id: data.id, status: 'reviewed' })
+          .eq('vendor_id', data.id)
+        if (releaseErr) {
+          logger.error('mercado claim release', { vendorId: data.id, error: releaseErr.message })
+          approvalError =
+            'La ficha quedó guardada, pero sigue ligada a la solicitud anterior. Guárdala otra vez para desligarla.'
+        }
+      }
       if (claimId.success) {
         const { data: approved, error: approveErr } = await adminClient
           .from(VENDOR_APPLICATIONS_TABLE)

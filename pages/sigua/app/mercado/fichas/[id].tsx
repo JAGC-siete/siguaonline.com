@@ -127,6 +127,8 @@ function ClaimReview({
   values: VendorFormValues
   copy: (patch: Partial<VendorFormValues>) => void
 }) {
+  // The public page of a market stall shows the stall, never the address.
+  const locationField = values.stallLocation.trim() ? 'stallLocation' : 'address'
   const location = vendorLocationLine({ address: vendor.address, stallLocation: vendor.stall_location })
   return (
     <section
@@ -164,8 +166,8 @@ function ClaimReview({
         label="Dirección o ubicación"
         sent={application.stall_number}
         today={location ?? 'sin dirección'}
-        current={values.address}
-        onCopy={() => copy({ address: application.stall_number })}
+        current={values[locationField]}
+        onCopy={() => copy({ [locationField]: application.stall_number })}
       />
       <ClaimReviewRow
         label="Plan"
@@ -241,6 +243,15 @@ export default function MercadoFichaEditPage({ operatorEmail }: { operatorEmail:
 
   async function onValid(payload: CreateVendorPayload) {
     if (!vendor) return
+    const losesAccess = payload.isUnclaimed && !vendor.is_unclaimed && !claim && vendor.contact_email
+    if (
+      losesAccess &&
+      !window.confirm(
+        `¿Quitar la confirmación del dueño de «${vendor.name}»? El correo ${vendor.contact_email} se borra de la ficha y ya no podrá entrar con ella.`
+      )
+    ) {
+      return
+    }
     setBusy(true)
     setSaveError(null)
     try {

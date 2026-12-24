@@ -5,8 +5,10 @@
  */
 import type { CreateVendorInput } from '../../lib/mercado/schema'
 
-/** Written to created_by. It is how the seed finds its own rows to delete them. */
-export const SAMPLE_VENDORS_TAG = 'seed:siguatepeque-2026-12'
+/** Written to created_by. It is how the seed finds its own rows, even after the operator changes a slug. */
+export function sampleVendorKey(slug: string): string {
+  return `seed:siguatepeque-2026-12:${slug}`
+}
 
 const CHECKED_ON = '2026-12-23'
 

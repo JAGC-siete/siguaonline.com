@@ -51,21 +51,27 @@ export const vendorSlugSchema = z
     message: 'Ese slug está reservado. Elige otro.',
   })
 
+/** The buttons dial every digit, so two numbers, an extension or a typo would call nobody. */
+function isOneNumber(value: string): boolean {
+  const digits = value.replace(/\D/g, '')
+  return /^(504)?\d{8}$/.test(digits) || (value.startsWith('+') && /^(?!504)\d{10,15}$/.test(digits))
+}
+
 export const vendorWhatsappSchema = z
   .string()
   .trim()
   .min(8, 'Incluye un número de WhatsApp.')
   .max(30, 'El WhatsApp no puede pasar de 30 caracteres.')
-  .refine((value) => (value.match(/\d/g) || []).length >= 8, {
-    message: 'Escribe el WhatsApp con sus 8 dígitos.',
+  .refine(isOneNumber, {
+    message: 'Escribe un solo WhatsApp con sus 8 dígitos. Si no es de Honduras, empieza con + y el código del país.',
   })
 
 export const vendorPhoneSchema = z
   .string()
   .trim()
   .max(30, 'El teléfono no puede pasar de 30 caracteres.')
-  .refine((value) => (value.match(/\d/g) || []).length >= 8, {
-    message: 'Escribe el teléfono con sus 8 dígitos.',
+  .refine(isOneNumber, {
+    message: 'Escribe un solo teléfono con sus 8 dígitos, sin extensión.',
   })
 
 export const VENDOR_CONTACT_REQUIRED_MESSAGE = 'Escribe al menos un WhatsApp o un teléfono.'

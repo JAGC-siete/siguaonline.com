@@ -136,12 +136,14 @@ export async function countActiveVendorsFromDb(): Promise<number> {
 /**
  * A failed read must not look like "no businesses": once online, throwing makes Next keep the last
  * good page (ISR), while an empty list or a 404 would tell Google that the listings are gone.
- * During `next build` there is no page to keep, and the build must work without a database.
+ * A build with a database fails too, so the previous deploy stays up; one without it (no env) goes on.
  */
 function handlePublicReadError(where: string, error: unknown): void {
   const message = error instanceof Error ? error.message : String(error)
   logger.error(`mercado: ${where}`, { error: message })
-  if (process.env.NEXT_PHASE !== 'phase-production-build') throw new Error(`mercado: ${where}: ${message}`)
+  const buildsWithoutDatabase =
+    process.env.NEXT_PHASE === 'phase-production-build' && !process.env.NEXT_PUBLIC_SUPABASE_URL
+  if (!buildsWithoutDatabase) throw new Error(`mercado: ${where}: ${message}`)
 }
 
 export async function listActiveVendorsFromDb(): Promise<PublicVendorCard[]> {
