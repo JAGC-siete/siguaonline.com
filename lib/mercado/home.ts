@@ -6,12 +6,12 @@ export const MERCADO_SEO = {
   domain: 'sigua-online.com',
   title: 'Negocios en Siguatepeque | Mercado Digital de Siguatepeque',
   description:
-    'Encuentra negocios de Siguatepeque y escríbeles directo por WhatsApp: comida, mercado, ropa, servicios y más. Sin intermediarios.',
+    'Encuentra negocios de Siguatepeque y contáctalos directo por WhatsApp o teléfono: comida, ferreterías, salud, hoteles y más. Sin intermediarios.',
   city: 'Siguatepeque',
   region: 'Comayagua',
   country: 'HN',
   tagline:
-    'Los negocios de Siguatepeque, directo a tu WhatsApp. Busca lo que necesitas y escríbele al dueño, sin intermediarios.',
+    'Busca lo que necesitas y contacta directo al negocio, por WhatsApp o por teléfono, sin intermediarios.',
   heroImage: '/mercado/pasillo-san-pablo.png',
 } as const
 
@@ -36,18 +36,18 @@ export const MERCADO_GEO = {
 } as const
 
 export const MERCADO_HOME_COPY = {
-  h1: 'Mercado Digital de Siguatepeque: los negocios de la ciudad, directo en tu WhatsApp',
+  h1: 'Negocios en Siguatepeque: encuéntralos y contáctalos directo',
   introTitle: 'Compra local en el "Cerro de las Mujeres"',
   introBody:
     'Siguatepeque vive de su comercio: el mercado, las tiendas del centro, los comedores y los servicios de cada barrio. Aquí los encuentras en un solo lugar.',
   directoryTitle: 'Negocios de Siguatepeque',
   directoryBody:
-    'Cada mensaje por WhatsApp le llega directo al negocio, no a un intermediario. El pedido, el pago y la entrega los acuerdas con el dueño.',
+    'Tu mensaje o tu llamada le llega directo al negocio, no a un intermediario. El pedido, el pago y la entrega los acuerdas con el dueño.',
   emptyDirectory:
     'Todavía estamos sumando negocios al directorio. Si tienes uno en Siguatepeque, inscríbelo gratis y aparece aquí.',
   howToBuyTitle: '¿Cómo comprar sin hacer fila?',
   howToBuyBody:
-    'Escríbele al negocio por WhatsApp, confirma tu pedido y pasa a recogerlo cuando te avisen que está listo.',
+    'Escríbele o llámale al negocio, confirma tu pedido y pasa a recogerlo cuando te avisen que está listo.',
   sanPabloTitle: 'Mercado Municipal San Pablo',
   sanPabloBody:
     'El corazón comercial de Siguatepeque, a pasos de la Plaza la Amistad. Conoce sus áreas, horarios y cómo llegar.',
