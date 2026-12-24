@@ -14,6 +14,7 @@ import {
 import { landingThemeCssVars } from '../../lib/landings/theme-css'
 import { cn } from '../../lib/utils'
 import type { LandingBlock, LandingPageBusiness, PublicLandingPage } from '../../types/landing'
+import FaqAccordion from './FaqAccordion'
 import LandingLeadForm from './LandingLeadForm'
 import styles from './service-booking.module.css'
 
@@ -211,16 +212,9 @@ export default function ServiceBookingRenderer({ page }: ServiceBookingRendererP
         ) : null}
 
         {faq ? (
-          <Section id={faq.id} title={faq.title}>
-            <div className={styles.faq}>
-              {faq.items.map((item) => (
-                <details key={item.question}>
-                  <summary>{item.question}</summary>
-                  <p>{item.answer}</p>
-                </details>
-              ))}
-            </div>
-          </Section>
+          <section id={faq.id} className={cn(styles.section, styles.faqTheme)}>
+            <FaqAccordion block={faq} business={business} leadClassName={styles.sectionLead} />
+          </section>
         ) : null}
 
         {hours ? (
