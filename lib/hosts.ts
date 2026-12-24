@@ -21,11 +21,14 @@ import {
 } from './mercado/paths'
 
 export const SIGUA_API_PREFIX = '/api/sigua'
-/** robots.txt for the directory host; the Webycitas one stays at public/robots.txt. */
-export const SIGUA_ROBOTS_PATH = '/sigua-robots.txt'
 
 const SIGUA_DEFAULT_HOSTS = ['sigua-online.com', 'sigua.localhost']
-const SIGUA_LEGACY_DEFAULT_HOSTS = ['mercado.humanosisu.net', 'www.sigua-online.com']
+// sigua-online.humanosisu.net is canonical until NEXT_PUBLIC_MERCADO_SITE_URL moves to sigua-online.com.
+const SIGUA_LEGACY_DEFAULT_HOSTS = [
+  'mercado.humanosisu.net',
+  'sigua-online.humanosisu.net',
+  'www.sigua-online.com',
+]
 
 function hostSet(envName: string, defaults: readonly string[]): Set<string> {
   const extra = (process.env[envName] || '')
@@ -109,6 +112,8 @@ export type HostRoute =
   /** origin null = same host. */
   | { kind: 'redirect'; origin: string | null; pathname: string }
   | { kind: 'not_found' }
+  /** The directory's robots.txt; the body comes from directoryRobots(). */
+  | { kind: 'robots' }
 
 function siguaRoute(host: string, pathname: string, siteUrl: string | undefined): HostRoute {
   const canonical = canonicalHostname(siteUrl)
@@ -138,9 +143,30 @@ function siguaRoute(host: string, pathname: string, siteUrl: string | undefined)
   if (pathname.startsWith('/api/')) {
     return { kind: 'rewrite', pathname: `${SIGUA_API_PREFIX}${pathname.slice('/api'.length)}` }
   }
-  if (pathname === '/robots.txt') return { kind: 'rewrite', pathname: SIGUA_ROBOTS_PATH }
+  if (pathname === '/robots.txt') return { kind: 'robots' }
+  if (pathname === '/sitemap.xml') return { kind: 'rewrite', pathname: `${SIGUA_PAGES_PREFIX}${pathname}` }
   if (isStaticFilePath(pathname)) return { kind: 'next' }
   return { kind: 'rewrite', pathname: pathname === '/' ? SIGUA_PAGES_PREFIX : `${SIGUA_PAGES_PREFIX}${pathname}` }
+}
+
+/**
+ * The Sitemap line must be absolute. It points at the canonical origin, or at the visited one
+ * locally and while no canonical host is configured.
+ */
+export function directoryRobots(visitedOrigin: string, siteUrl = process.env.NEXT_PUBLIC_MERCADO_SITE_URL): string {
+  const origin = siteUrl && canonicalHostname(siteUrl) ? new URL(siteUrl).origin : visitedOrigin
+  // /app stays crawlable: Google only honors its noindex header if it may fetch the page.
+  return `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${origin}/sitemap.xml\n`
+}
+
+/** Private screens of the directory, which must answer with a noindex header. */
+export function isDirectoryNoindexPath(
+  hostHeader: string,
+  pathname: string,
+  siteUrl = process.env.NEXT_PUBLIC_MERCADO_SITE_URL
+): boolean {
+  if (!isSiguaHost(hostHeader, siteUrl)) return false
+  return matchesPrefix(pathname, '/app') || matchesPrefix(pathname, '/auth')
 }
 
 function webycitasRoute(pathname: string, siteUrl: string | undefined): HostRoute {

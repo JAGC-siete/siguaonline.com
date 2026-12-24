@@ -2,12 +2,27 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { NextRequest } from 'next/server'
+import { middleware } from '../middleware'
 import { MERCADO_ADMIN_COOKIE } from '../lib/mercado/admin-auth'
 import { stripSiguaPrefix } from '../lib/mercado/paths'
-import { canonicalHostname, currentPathForLegacy, isSiguaHost, routeForHost } from '../lib/hosts'
+import {
+  canonicalHostname,
+  currentPathForLegacy,
+  directoryRobots,
+  isDirectoryNoindexPath,
+  isSiguaHost,
+  routeForHost,
+} from '../lib/hosts'
 
 const PROD = 'https://sigua-online.com'
 const OLD = 'https://mercado.humanosisu.net'
+const INTERIM_HOST = 'sigua-online.humanosisu.net'
+const INTERIM = `https://${INTERIM_HOST}`
+
+function visit(host: string, path: string) {
+  return middleware(new NextRequest(`http://${host}${path}`, { headers: { host } }))
+}
 
 describe('hosts: rutas de la marca anterior', () => {
   it('manda cada ruta vieja a su ruta nueva', () => {
@@ -57,9 +72,10 @@ describe('hosts: qué producto atiende cada dominio', () => {
       kind: 'rewrite',
       pathname: '/api/sigua/auth/login',
     })
-    assert.deepEqual(routeForHost('sigua-online.com', '/robots.txt', PROD), {
+    assert.deepEqual(routeForHost('sigua-online.com', '/robots.txt', PROD), { kind: 'robots' })
+    assert.deepEqual(routeForHost('sigua-online.com', '/sitemap.xml', PROD), {
       kind: 'rewrite',
-      pathname: '/sigua-robots.txt',
+      pathname: '/sigua/sitemap.xml',
     })
   })
 
@@ -161,5 +177,91 @@ describe('hosts: cambio de dominio', () => {
 
   it('usa cookie propia del operador', () => {
     assert.equal(MERCADO_ADMIN_COOKIE, 'mercado_op')
+  })
+})
+
+describe('hosts: paso de sigua-online.humanosisu.net a sigua-online.com', () => {
+  const served = { kind: 'rewrite', pathname: '/sigua/negocios/x' }
+
+  it('mientras la variable apunte al dominio de hoy, ese host responde y no redirige', () => {
+    assert.deepEqual(routeForHost(INTERIM_HOST, '/negocios/x', INTERIM), served)
+    assert.deepEqual(routeForHost('mercado.humanosisu.net', '/negocios/x', INTERIM), {
+      kind: 'redirect',
+      origin: INTERIM,
+      pathname: '/negocios/x',
+    })
+  })
+
+  it('al cambiar la variable a sigua-online.com, el dominio de hoy redirige', () => {
+    assert.deepEqual(routeForHost(INTERIM_HOST, '/negocios/x', PROD), {
+      kind: 'redirect',
+      origin: PROD,
+      pathname: '/negocios/x',
+    })
+    assert.deepEqual(routeForHost(INTERIM_HOST, '/robots.txt', PROD), {
+      kind: 'redirect',
+      origin: PROD,
+      pathname: '/robots.txt',
+    })
+    assert.deepEqual(routeForHost('sigua-online.com', '/negocios/x', PROD), served)
+  })
+
+  it('sin la variable, el dominio de hoy sirve el directorio sin redirigir', () => {
+    assert.deepEqual(routeForHost(INTERIM_HOST, '/negocios/x', undefined), served)
+  })
+
+  it('las APIs y los assets de Next nunca cambian de dominio', () => {
+    for (const host of [INTERIM_HOST, 'mercado.humanosisu.net', 'www.sigua-online.com']) {
+      assert.equal(routeForHost(host, '/api/mercado/inscriptions', PROD).kind, 'rewrite')
+      assert.equal(routeForHost(host, '/api/health', PROD).kind, 'next')
+      assert.equal(routeForHost(host, '/_next/data/x.json', PROD).kind, 'next')
+    }
+  })
+})
+
+describe('hosts: indexación del directorio', () => {
+  it('robots.txt anuncia el sitemap con URL absoluta del dominio canónico', () => {
+    const robots = directoryRobots('http://internal:8080', `${PROD}/`)
+    assert.match(robots, /^Sitemap: https:\/\/sigua-online\.com\/sitemap\.xml$/m)
+    assert.match(robots, /^Disallow: \/api\/$/m)
+    assert.equal(robots.includes('/app'), false)
+  })
+
+  it('sin dominio canónico, el sitemap usa el host visitado', () => {
+    for (const siteUrl of [undefined, 'http://localhost:3000']) {
+      assert.match(
+        directoryRobots('http://sigua.localhost:3000', siteUrl),
+        /^Sitemap: http:\/\/sigua\.localhost:3000\/sitemap\.xml$/m
+      )
+    }
+  })
+
+  it('marca noindex solo /app y /auth del directorio', () => {
+    for (const path of ['/app', '/app/login', '/app/mercado/fichas', '/auth/update-password']) {
+      assert.equal(isDirectoryNoindexPath('sigua-online.com', path, PROD), true, path)
+      assert.equal(isDirectoryNoindexPath('webycitas.humanosisu.net', path, PROD), false, path)
+      assert.equal(isDirectoryNoindexPath('tienda.com', path, PROD), false, path)
+    }
+    for (const path of ['/', '/negocios/x', '/apps', '/inscripcion']) {
+      assert.equal(isDirectoryNoindexPath('sigua-online.com', path, PROD), false, path)
+    }
+  })
+
+  it('el middleware pone la cabecera en la reescritura y en la 301', () => {
+    const tag = (host: string, path: string) => visit(host, path).headers.get('x-robots-tag')
+    assert.equal(tag('sigua.localhost', '/app/login'), 'noindex, nofollow')
+    assert.equal(tag('sigua.localhost', '/app/mercado'), 'noindex, nofollow')
+    assert.equal(tag('sigua.localhost', '/auth/update-password'), 'noindex, nofollow')
+    assert.equal(tag('sigua.localhost', '/app/mercado/login'), 'noindex, nofollow')
+    assert.equal(tag('sigua.localhost', '/'), null)
+    assert.equal(tag('sigua.localhost', '/negocios/ferreteria-el-carmen'), null)
+    assert.equal(tag('webycitas.humanosisu.net', '/app/login'), null)
+    assert.equal(tag('webycitas.humanosisu.net', '/auth/update-password'), null)
+  })
+
+  it('Webycitas sirve su robots.txt y su sitemap.xml como antes', () => {
+    for (const path of ['/robots.txt', '/sitemap.xml']) {
+      assert.deepEqual(routeForHost('webycitas.humanosisu.net', path, PROD), { kind: 'next' })
+    }
   })
 })

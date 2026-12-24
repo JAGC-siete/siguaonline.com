@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 import { customDomainRoute, type CustomDomainRoute } from './lib/custom-domains'
-import { routeForHost } from './lib/hosts'
+import { directoryRobots, isDirectoryNoindexPath, routeForHost, type HostRoute } from './lib/hosts'
 
 function customDomainResponse(req: NextRequest, route: CustomDomainRoute): NextResponse {
   switch (route.type) {
@@ -26,14 +26,7 @@ function customDomainResponse(req: NextRequest, route: CustomDomainRoute): NextR
   }
 }
 
-export function middleware(req: NextRequest) {
-  const host = req.headers.get('host') || ''
-  // Client domains first: on them nothing from Webycitas or the directory may answer.
-  const custom = customDomainRoute(host, req.nextUrl.pathname)
-  if (custom) return customDomainResponse(req, custom)
-
-  const route = routeForHost(host, req.nextUrl.pathname)
-
+function hostResponse(req: NextRequest, host: string, route: HostRoute): NextResponse {
   if (route.kind === 'next') return NextResponse.next()
 
   if (route.kind === 'not_found') {
@@ -48,8 +41,24 @@ export function middleware(req: NextRequest) {
 
   // Behind Railway's proxy nextUrl may carry the internal origin; build it from the Host header.
   const proto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() || req.nextUrl.protocol.replace(':', '')
-  const origin = route.origin ?? `${proto}://${host}`
-  return NextResponse.redirect(new URL(`${route.pathname}${req.nextUrl.search}`, origin), 301)
+  const visited = `${proto}://${host}`
+
+  if (route.kind === 'robots') {
+    return new NextResponse(directoryRobots(visited), { headers: { 'content-type': 'text/plain; charset=utf-8' } })
+  }
+
+  return NextResponse.redirect(new URL(`${route.pathname}${req.nextUrl.search}`, route.origin ?? visited), 301)
+}
+
+export function middleware(req: NextRequest) {
+  const host = req.headers.get('host') || ''
+  // Client domains first: on them nothing from Webycitas or the directory may answer.
+  const custom = customDomainRoute(host, req.nextUrl.pathname)
+  if (custom) return customDomainResponse(req, custom)
+
+  const response = hostResponse(req, host, routeForHost(host, req.nextUrl.pathname))
+  if (isDirectoryNoindexPath(host, req.nextUrl.pathname)) response.headers.set('x-robots-tag', 'noindex, nofollow')
+  return response
 }
 
 export const config = {
