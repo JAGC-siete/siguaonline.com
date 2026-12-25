@@ -6,7 +6,8 @@ import { createSuiteServerClient } from '../suite/supabase-server'
 import { loadProfile } from './profile'
 import { isSuperAdmin, loginPath, type UserProfileRow } from './role-access'
 import { bearerToken, clientIp, clientUserAgent, hashSecret } from './request'
-import { SESSION_HEADER, touchAppSession } from './session-manager'
+import { SESSION_HEADER } from './session-constants'
+import { touchAppSession } from './session-manager'
 
 export interface AuthActor {
   user: User
@@ -16,7 +17,7 @@ export interface AuthActor {
 
 export const INVALID_CREDENTIALS = 'Credenciales inválidas'
 export { loadProfile } from './profile'
-export { SESSION_HEADER } from './session-manager'
+export { SESSION_HEADER } from './session-constants'
 
 async function userFromCookies(req: NextApiRequest | GetServerSidePropsContext['req'], res: NextApiResponse | GetServerSidePropsContext['res']): Promise<User | null> {
   const supabase = createSuiteServerClient(req, res)

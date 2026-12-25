@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import { readSessionToken, signOutClient } from '../../lib/auth/client-session'
 import { loginPath } from '../../lib/auth/role-access'
-import { SESSION_WARN_MS } from '../../lib/auth/session-manager'
+import { SESSION_WARN_MS } from '../../lib/auth/session-constants'
 
 function shouldWatch(pathname: string): boolean {
   if (pathname.startsWith('/app/mercado')) return false

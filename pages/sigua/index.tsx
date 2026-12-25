@@ -21,7 +21,7 @@ import {
 } from '../../lib/mercado/categories'
 import { categoriesWithListings, categoryFromQuery } from '../../lib/mercado/category-meta'
 import { VENDOR_CATEGORY_ICON } from '../../lib/mercado/category-icons'
-import { MERCADO_HOME_COPY, MERCADO_SEO } from '../../lib/mercado/home'
+import { MERCADO_HERO_PHOTO, MERCADO_HOME_COPY, MERCADO_SEO } from '../../lib/mercado/home'
 import { mercadoDirectoryJsonLd, serializeJsonLd } from '../../lib/mercado/jsonld'
 import {
   mercadoAssetUrl,
@@ -43,6 +43,8 @@ import {
   MERCADO_ISR_REVALIDATE_SECONDS,
   resolvePublicVendors,
 } from '../../lib/mercado/vendors-db'
+
+const PHONE = '(max-width: 430px)'
 
 interface MercadoHomeProps {
   vendors: PublicVendorCard[]
@@ -128,12 +130,20 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
         />
       </Head>
       <MercadoPublicShell>
-        <section
-          className={styles.hero}
-          style={{
-            backgroundImage: `url(${mercadoStaticSrc(MERCADO_SEO.heroImage)})`,
-          }}
-        >
+        <section className={styles.hero}>
+          <picture>
+            <source media={PHONE} type="image/avif" srcSet={mercadoStaticSrc(MERCADO_HERO_PHOTO.phoneAvif)} />
+            <source media={PHONE} type="image/webp" srcSet={mercadoStaticSrc(MERCADO_HERO_PHOTO.phoneWebp)} />
+            <source type="image/avif" srcSet={mercadoStaticSrc(MERCADO_HERO_PHOTO.avif)} />
+            <img
+              className={styles.heroPhoto}
+              src={mercadoStaticSrc(MERCADO_HERO_PHOTO.webp)}
+              alt=""
+              width={1280}
+              height={720}
+              fetchPriority="high"
+            />
+          </picture>
           <div className={styles.heroInner}>
             <p className={styles.heroEyebrow}>Siguatepeque, Comayagua</p>
             <h1 className={styles.heroTitle}>{MERCADO_HOME_COPY.h1}</h1>

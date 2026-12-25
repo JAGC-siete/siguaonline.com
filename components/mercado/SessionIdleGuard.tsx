@@ -6,7 +6,7 @@ import {
   stripSiguaPrefix,
 } from '../../lib/mercado/paths'
 import { readSessionToken, signOutClient } from '../../lib/auth/client-session'
-import { SESSION_IDLE_MINUTES } from '../../lib/auth/session-manager'
+import { SESSION_IDLE_MINUTES } from '../../lib/auth/session-constants'
 
 const HEARTBEAT_MS = 2 * 60 * 1000
 const WARN_BEFORE_MS = 5 * 60 * 1000
