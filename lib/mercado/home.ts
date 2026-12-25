@@ -15,6 +15,17 @@ export const MERCADO_SEO = {
   heroImage: '/mercado/pasillo-san-pablo.png',
 } as const
 
+/**
+ * Light copies of heroImage for the home; the full size one stays for previews when it is shared.
+ * The phone ones keep only the square center, which is all a phone shows.
+ */
+export const MERCADO_HERO_PHOTO = {
+  phoneAvif: '/mercado/portada-telefono.avif',
+  phoneWebp: '/mercado/portada-telefono.webp',
+  avif: '/mercado/portada.avif',
+  webp: '/mercado/portada.webp',
+} as const
+
 /** El Mercado Municipal San Pablo: un lugar dentro del directorio, con su propia página. */
 export const SAN_PABLO_MARKET = {
   name: 'Mercado Municipal San Pablo',

@@ -398,6 +398,16 @@
   background-position: center 35%;
 }
 
+.heroPhoto {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+}
+
 .homeSection {
   scroll-margin-top: calc(var(--mercado-chrome-h) + var(--mercado-hero-h) + 0.75rem);
 }

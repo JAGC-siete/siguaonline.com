@@ -1,4 +1,4 @@
-import { LOCAL_SESSION_TOKEN_KEY, LOCAL_USER_KEY, SESSION_HEADER } from './session-manager'
+import { LOCAL_SESSION_TOKEN_KEY, LOCAL_USER_KEY, SESSION_HEADER } from './session-constants'
 import { SUPER_ADMIN_ROLE, type AppRole } from './role-access'
 
 export interface StoredUser {
