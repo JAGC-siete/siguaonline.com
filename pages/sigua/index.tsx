@@ -10,27 +10,32 @@ import type { GetStaticProps } from 'next'
 import { useRouter } from 'next/router'
 import { Search } from 'lucide-react'
 import MercadoPublicShell from '../../components/mercado/MercadoPublicShell'
-import { MercadoInscriptionBanner } from '../../components/mercado/InscriptionCta'
+import { MERCADO_REGISTER_LABEL, MercadoInscriptionBanner } from '../../components/mercado/InscriptionCta'
 import VendorCard from '../../components/mercado/VendorCard'
 import styles from '../../components/mercado/mercado.module.css'
 import {
-  VENDOR_CATEGORIES,
   VENDOR_CATEGORY_LABEL,
+  hasCategoryPage,
   isVendorCategory,
-  type VendorCategory,
 } from '../../lib/mercado/categories'
+import { categoriesWithListings, categoryFromQuery } from '../../lib/mercado/category-meta'
 import { VENDOR_CATEGORY_ICON } from '../../lib/mercado/category-icons'
 import { MERCADO_HOME_COPY, MERCADO_SEO } from '../../lib/mercado/home'
 import { mercadoDirectoryJsonLd, serializeJsonLd } from '../../lib/mercado/jsonld'
 import {
   mercadoAssetUrl,
-  mercadoCategoryTitle,
   mercadoHomeCanonical,
   mercadoHomeDescription,
   mercadoHomeTitle,
 } from '../../lib/mercado/meta'
 import { MERCADO_HOW_IT_WORKS_STEPS } from '../../lib/mercado/how-it-works'
-import { mercadoHomePath, mercadoInscriptionPath, mercadoV2HomePath } from '../../lib/mercado/paths'
+import {
+  mercadoCategoryPath,
+  mercadoHomePath,
+  mercadoInscriptionPath,
+  mercadoV2HomePath,
+} from '../../lib/mercado/paths'
+import { vendorLocationLine } from '../../lib/mercado/location'
 import { mercadoStaticSrc } from '../../lib/mercado/assets'
 import type { PublicVendorCard } from '../../lib/mercado/schema'
 import {
@@ -45,8 +50,16 @@ interface MercadoHomeProps {
 export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
   const router = useRouter()
   const rawCategory = typeof router.query.categoria === 'string' ? router.query.categoria : ''
-  const category: VendorCategory | null = isVendorCategory(rawCategory) ? rawCategory : null
+  // Only "otros" has no page of its own, so it is the one category still filtered here.
+  const category = isVendorCategory(rawCategory) && !hasCategoryPage(rawCategory) ? rawCategory : null
+  const stripCategories = useMemo(() => categoriesWithListings(vendors), [vendors])
   const [search, setSearch] = useState('')
+
+  // Old filter links. The page is static, so only the browser sees the query.
+  useEffect(() => {
+    const target = categoryFromQuery(router.query.categoria)
+    if (target) void router.replace(mercadoCategoryPath(target))
+  }, [router, router.query.categoria])
 
   useEffect(() => {
     if (typeof router.query.q === 'string') setSearch(router.query.q)
@@ -65,7 +78,7 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
         vendor.name,
         vendor.description,
         VENDOR_CATEGORY_LABEL[vendor.category],
-        vendor.stallLocation ?? '',
+        vendorLocationLine(vendor) ?? '',
         ...vendor.products,
       ]
         .join(' ')
@@ -82,7 +95,7 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
     void router.push({ pathname: mercadoHomePath(), query: nextQuery }, undefined, { shallow: true })
   }
 
-  const title = category ? mercadoCategoryTitle(category) : mercadoHomeTitle()
+  const title = mercadoHomeTitle()
   const description = mercadoHomeDescription()
   const canonical = mercadoHomeCanonical()
   const ogImage = mercadoAssetUrl(MERCADO_SEO.heroImage)
@@ -177,7 +190,7 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
             >
               <p>{MERCADO_HOME_COPY.emptyDirectory}</p>
               <Link href={mercadoInscriptionPath()} className={`${styles.ctaSolid} mt-4`}>
-                Inscribir mi negocio
+                {MERCADO_REGISTER_LABEL}
               </Link>
             </div>
           ) : visible.length === 0 ? (
@@ -228,24 +241,34 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
               </Link>
             )}
           </div>
-          <div className={styles.categoryStrip}>
-            {VENDOR_CATEGORIES.map((key) => {
-              const active = category === key
-              const Icon = VENDOR_CATEGORY_ICON[key]
-              return (
-                <Link
-                  key={key}
-                  href={{ pathname: mercadoHomePath(), query: { categoria: key } }}
-                  className={`${styles.categoryCard} ${active ? styles.categoryCardActive : ''}`}
-                >
-                  <span className={styles.categoryIcon} aria-hidden>
-                    <Icon className="h-9 w-9" strokeWidth={1.75} />
-                  </span>
-                  <p>{VENDOR_CATEGORY_LABEL[key]}</p>
-                </Link>
-              )
-            })}
-          </div>
+          {stripCategories.length === 0 ? (
+            <p style={{ color: 'var(--mercado-muted)' }}>
+              Las categorías aparecen aquí cuando se publican los primeros negocios.
+            </p>
+          ) : (
+            <div className={styles.categoryStrip}>
+              {stripCategories.map((key) => {
+                const active = category === key
+                const Icon = VENDOR_CATEGORY_ICON[key]
+                return (
+                  <Link
+                    key={key}
+                    href={
+                      hasCategoryPage(key)
+                        ? mercadoCategoryPath(key)
+                        : { pathname: mercadoHomePath(), query: { categoria: key } }
+                    }
+                    className={`${styles.categoryCard} ${active ? styles.categoryCardActive : ''}`}
+                  >
+                    <span className={styles.categoryIcon} aria-hidden>
+                      <Icon className="h-9 w-9" strokeWidth={1.75} />
+                    </span>
+                    <p>{VENDOR_CATEGORY_LABEL[key]}</p>
+                  </Link>
+                )
+              })}
+            </div>
+          )}
         </section>
 
         <MercadoInscriptionBanner />
@@ -260,8 +283,8 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
               <li>
                 <strong style={{ color: 'var(--mercado-cacao)' }}>1. Solicitud</strong>
                 <p className="mt-1">
-                  Envías el nombre, el WhatsApp y el plan. El registro básico es gratis; la
-                  inscripción destacada cuesta L. 1,500 al año.
+                  Envías los datos de tu negocio y eliges el plan. El Básico es gratis; el
+                  Destacado cuesta L. 1,500 al año.
                 </p>
               </li>
               <li>
@@ -270,7 +293,7 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
               </li>
               <li>
                 <strong style={{ color: 'var(--mercado-cacao)' }}>3. Publicación</strong>
-                <p className="mt-1">Tu negocio queda visible para que te escriban por WhatsApp.</p>
+                <p className="mt-1">Tu negocio queda visible para que te contacten por WhatsApp o teléfono.</p>
               </li>
             </ol>
           </div>

@@ -8,10 +8,21 @@ import { z } from 'zod'
 import { requireSuperAdmin } from '../../../../../lib/auth/api-auth'
 import { normalizeEmail } from '../../../../../lib/auth/credentials'
 import { logger } from '../../../../../lib/logger'
-import { VENDOR_APPLICATIONS_TABLE } from '../../../../../lib/mercado/inscription-schema'
 import {
-  DEFAULT_VENDOR_PAYMENT_METHODS,
+  CLAIM_REFUSAL_MESSAGE,
+  applicationToVendorDraft,
+  claimRefusal,
+  ownerConfirmationColumns,
+  vendorUpdateColumns,
+  type ClaimApplication,
+} from '../../../../../lib/mercado/claims'
+import {
+  VENDOR_APPLICATIONS_TABLE,
+  type VendorApplicationStatus,
+} from '../../../../../lib/mercado/inscription-schema'
+import {
   VENDORS_TABLE,
+  VENDOR_CONTACT_REQUIRED_MESSAGE,
   parseCreateVendor,
   parseUpdateVendor,
   vendorStatusSchema,
@@ -23,12 +34,15 @@ import {
   type VendorRow,
   vendorRowToPublicCard,
 } from '../../../../../lib/mercado/vendors-db'
-import { defaultVipExpiresAt, resolveVipFields } from '../../../../../lib/mercado/vip'
+import { resolveVipFields } from '../../../../../lib/mercado/vip'
 import { revalidateMercadoPages } from '../../../../../lib/mercado/revalidate'
 
+const uuidSchema = z.string().uuid()
+
+/** strict: a body with any other field must go through the full update, not lose it here. */
 const patchFlagsSchema = z
-  .object({
-    id: z.string().uuid(),
+  .strictObject({
+    id: uuidSchema,
     status: vendorStatusSchema.optional(),
     featured: z.boolean().optional(),
     vipExpiresAt: z.string().datetime({ offset: true }).nullable().optional(),
@@ -40,30 +54,22 @@ const patchFlagsSchema = z
       v.featured !== undefined ||
       v.vipExpiresAt !== undefined ||
       v.vipNotes !== undefined,
-    { message: 'Indicá status, featured o VIP.' }
+    { message: 'Indica qué quieres cambiar.' }
   )
 
-const promoteSchema = z.object({
-  applicationId: z.string().uuid(),
-  name: z.string().optional(),
-  slug: z.string().optional(),
-  category: z.string().optional(),
-  description: z.string().optional(),
-  whatsapp: z.string(),
-  stallLocation: z.string().optional(),
-  hoursNote: z.string().optional(),
-  contactEmail: z.string().optional(),
-  products: z.array(z.string()).optional(),
-  paymentMethods: z.array(z.string()).optional(),
-  logoUrl: z.string().optional(),
-  gallery: z
-    .array(z.object({ src: z.string(), alt: z.string() }))
-    .optional(),
-  status: vendorStatusSchema.optional(),
-  featured: z.boolean().optional(),
-  vipExpiresAt: z.string().datetime({ offset: true }).nullable().optional(),
-  vipNotes: z.string().optional(),
-})
+const OPEN_APPLICATION_STATUSES: VendorApplicationStatus[] = ['received', 'reviewed']
+
+const UNIQUE_VIOLATION = '23505'
+
+/** Unique indexes of mercado_vendors, in words the operator can act on. */
+function duplicateMessage(error: { code?: string; message?: string } | null): string | null {
+  if (error?.code !== UNIQUE_VIOLATION) return null
+  const detail = error.message ?? ''
+  if (detail.includes('slug')) return 'Ya hay otra ficha con ese slug. Escribe uno distinto.'
+  if (detail.includes('contact_email')) return 'Ese correo ya está en otra ficha. Usa otro o quítalo.'
+  if (detail.includes('application_id')) return 'Esa solicitud ya tiene ficha.'
+  return null
+}
 
 function applyVipToUpdate(
   update: Record<string, unknown>,
@@ -112,7 +118,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (req.method === 'PATCH') {
       const flags = patchFlagsSchema.safeParse(req.body)
-      if (flags.success && !('name' in (req.body ?? {})) && !('slug' in (req.body ?? {}))) {
+      if (flags.success) {
         const { data: previous } = await adminClient
           .from(VENDORS_TABLE)
           .select('featured, vip_expires_at')
@@ -141,115 +147,173 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           return res.status(500).json({ error: 'No se pudo actualizar' })
         }
         if (!data) return res.status(404).json({ error: 'Ficha no encontrada' })
-        await revalidateMercadoPages(res, (data as VendorRow).slug)
+        await revalidateMercadoPages(res, [data as VendorRow])
         return res.status(200).json({ vendor: data })
       }
 
-      const parsed = parseUpdateVendor(req.body)
+      const id = uuidSchema.safeParse(req.body?.id)
+      if (!id.success) return res.status(400).json({ error: 'Falta la ficha que quieres cambiar.' })
+
+      const isClaim = req.body?.claimApplicationId !== undefined
+      const claimId = uuidSchema.safeParse(req.body?.claimApplicationId)
+      if (isClaim && !claimId.success) {
+        return res.status(400).json({ error: CLAIM_REFUSAL_MESSAGE.missing })
+      }
+
+      // Approving a claim is what confirms the owner, whatever the form says about it.
+      const parsed = parseUpdateVendor(isClaim ? { ...req.body, isUnclaimed: false } : req.body)
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Datos inválidos' })
       }
-      const id = typeof req.body?.id === 'string' ? req.body.id : null
-      if (!id) return res.status(400).json({ error: 'Falta id de la ficha.' })
 
-      const { data: previous } = await adminClient
+      const { data: previous, error: previousErr } = await adminClient
         .from(VENDORS_TABLE)
-        .select('featured, vip_expires_at')
-        .eq('id', id)
-        .maybeSingle()
+        .select(VENDOR_ADMIN_COLUMNS)
+        .eq('id', id.data)
+        .maybeSingle<VendorRow>()
+
+      if (previousErr) {
+        logger.error('mercado vendor read', { error: previousErr.message })
+        return res.status(500).json({ error: 'No se pudo guardar la ficha' })
+      }
+      if (!previous) return res.status(404).json({ error: 'Ficha no encontrada' })
+
+      if (claimId.success) {
+        const [claim, linked] = await Promise.all([
+          adminClient
+            .from(VENDOR_APPLICATIONS_TABLE)
+            .select('claim_vendor_id, vendor_id, status')
+            .eq('id', claimId.data)
+            .maybeSingle<ClaimApplication>(),
+          adminClient
+            .from(VENDOR_APPLICATIONS_TABLE)
+            .select('id', { count: 'exact', head: true })
+            .eq('vendor_id', previous.id),
+        ])
+        if (claim.error || linked.error) {
+          logger.error('mercado claim read', { error: (claim.error ?? linked.error)?.message })
+          return res.status(500).json({ error: 'No se pudo revisar el reclamo. No se guardó nada.' })
+        }
+        const refusal = claimRefusal(claim.data, previous, Boolean(linked.count))
+        if (refusal) return res.status(409).json({ error: CLAIM_REFUSAL_MESSAGE[refusal], refusal })
+      }
 
       const u = parsed.data
-      const update: Record<string, unknown> = { updated_by: operatorEmail }
-      if (u.name !== undefined) update.name = u.name
-      if (u.slug !== undefined) update.slug = u.slug
-      if (u.category !== undefined) update.category = u.category
-      if (u.description !== undefined) update.description = u.description
-      if (u.whatsapp !== undefined) update.whatsapp = u.whatsapp
-      if (u.logoUrl !== undefined) update.logo_url = u.logoUrl
-      if (u.stallLocation !== undefined) update.stall_location = u.stallLocation
-      if (u.hoursNote !== undefined) update.hours_note = u.hoursNote
-      if (u.contactEmail !== undefined) {
-        update.contact_email = u.contactEmail
-          ? normalizeEmail(u.contactEmail)
-          : null
+      const update: Record<string, unknown> = {
+        ...vendorUpdateColumns(u),
+        ...ownerConfirmationColumns(previous.is_unclaimed, u.isUnclaimed),
+        updated_by: operatorEmail,
       }
-      if (u.products !== undefined) update.products = u.products
-      if (u.paymentMethods !== undefined) update.payment_methods = u.paymentMethods
-      if (u.gallery !== undefined) update.gallery = u.gallery
-      if (u.status !== undefined) update.status = u.status
+      if (u.contactEmail) update.contact_email = normalizeEmail(u.contactEmail)
+      // The next login with that email would take the listing back (see resolveOrClaimVendor).
+      if (
+        update.is_unclaimed === true &&
+        (update.contact_email ?? previous.contact_email) === previous.contact_email
+      ) {
+        update.contact_email = null
+      }
       applyVipToUpdate(update, {
         featured: u.featured,
         vipExpiresAt: u.vipExpiresAt,
         vipNotes: u.vipNotes,
-        previousFeatured: Boolean(previous?.featured),
-        previousExpiresAt: (previous?.vip_expires_at as string | null) ?? null,
+        previousFeatured: Boolean(previous.featured),
+        previousExpiresAt: previous.vip_expires_at ?? null,
       })
 
-      const { data, error } = await adminClient
-        .from(VENDORS_TABLE)
-        .update(update)
-        .eq('id', id)
-        .select(VENDOR_ADMIN_COLUMNS)
-        .maybeSingle()
+      // A partial body is only valid together with what the listing already has.
+      const next = { ...previous, ...update } as VendorRow
+      if (!next.whatsapp && !next.phone) {
+        return res.status(400).json({ error: VENDOR_CONTACT_REQUIRED_MESSAGE })
+      }
+      if ((next.latitude === null) !== (next.longitude === null)) {
+        return res.status(400).json({ error: 'Escribe la latitud y la longitud, o borra las dos.' })
+      }
+
+      let write = adminClient.from(VENDORS_TABLE).update(update).eq('id', previous.id)
+      // Two claims approved at the same time: only the first one finds the listing unclaimed.
+      if (isClaim) write = write.eq('is_unclaimed', true)
+      const { data, error } = await write.select(VENDOR_ADMIN_COLUMNS).maybeSingle<VendorRow>()
 
       if (error) {
+        const duplicate = duplicateMessage(error)
+        if (duplicate) return res.status(409).json({ error: duplicate })
         logger.error('mercado vendor update', { error: error.message })
         return res.status(500).json({ error: 'No se pudo guardar la ficha' })
       }
-      if (!data) return res.status(404).json({ error: 'Ficha no encontrada' })
-      await revalidateMercadoPages(res, (data as VendorRow).slug)
+      if (!data) {
+        return isClaim
+          ? res.status(409).json({ error: CLAIM_REFUSAL_MESSAGE.listing_taken, refusal: 'listing_taken' })
+          : res.status(404).json({ error: 'Ficha no encontrada' })
+      }
+
+      let approvalError: string | null = null
+      if (data.is_unclaimed) {
+        // Back to a pending claim, so another person's claim can be approved. It runs on every save
+        // of an unconfirmed listing: saving again repairs a release that failed.
+        const { error: releaseErr } = await adminClient
+          .from(VENDOR_APPLICATIONS_TABLE)
+          .update({ vendor_id: null, claim_vendor_id: data.id, status: 'reviewed' })
+          .eq('vendor_id', data.id)
+        if (releaseErr) {
+          logger.error('mercado claim release', { vendorId: data.id, error: releaseErr.message })
+          approvalError =
+            'La ficha quedó guardada, pero sigue ligada a la solicitud anterior. Guárdala otra vez para desligarla.'
+        }
+      }
+      if (claimId.success) {
+        const { data: approved, error: approveErr } = await adminClient
+          .from(VENDOR_APPLICATIONS_TABLE)
+          .update({ status: 'approved', vendor_id: data.id })
+          .eq('id', claimId.data)
+          .eq('claim_vendor_id', data.id)
+          .in('status', OPEN_APPLICATION_STATUSES)
+          .is('vendor_id', null)
+          .select('id')
+          .maybeSingle()
+
+        if (approveErr || !approved) {
+          logger.error('mercado claim approve', { vendorId: data.id, error: approveErr?.message })
+          approvalError =
+            approveErr?.code === UNIQUE_VIOLATION
+              ? 'La ficha quedó guardada y con dueño confirmado, pero ya está ligada a otra solicitud aprobada. Este reclamo sigue sin aprobar: revísalo en Solicitudes.'
+              : 'La ficha quedó guardada y con dueño confirmado, pero la solicitud no quedó aprobada. Edita la ficha, quita la marca «El dueño ya confirmó estos datos», guarda y vuelve a aprobar el reclamo.'
+        }
+      }
+
+      // After both writes: rebuilding pages is slow and must not sit between them.
+      await revalidateMercadoPages(res, [previous, data])
+      if (approvalError) return res.status(500).json({ error: approvalError, vendor: data })
       return res.status(200).json({ vendor: data })
     }
 
-    if (req.body?.applicationId) {
-      const promoted = promoteSchema.safeParse(req.body)
-      if (!promoted.success) {
-        return res.status(400).json({
-          error: promoted.error.issues[0]?.message ?? 'Datos de promoción inválidos',
-        })
-      }
+    if (req.body?.applicationId !== undefined) {
+      const applicationId = uuidSchema.safeParse(req.body.applicationId)
+      if (!applicationId.success) return res.status(404).json({ error: 'Solicitud no encontrada' })
 
       const { data: application, error: appErr } = await adminClient
         .from(VENDOR_APPLICATIONS_TABLE)
-        .select('id, stall_number, merchant_name, business_name, status, vendor_id, presence_plan')
-        .eq('id', promoted.data.applicationId)
+        .select('id, stall_number, business_name, whatsapp, vendor_id, claim_vendor_id')
+        .eq('id', applicationId.data)
         .maybeSingle()
 
-      if (appErr || !application) {
+      if (appErr) {
+        logger.error('mercado promote read', { error: appErr.message })
+        return res.status(500).json({ error: 'No se pudo leer la solicitud' })
+      }
+      if (!application) {
         return res.status(404).json({ error: 'Solicitud no encontrada' })
       }
       if (application.vendor_id) {
         return res.status(409).json({ error: 'Esa solicitud ya tiene ficha.' })
       }
-
-      const name = (promoted.data.name ?? application.business_name).trim()
-      const featuredFromPlan = application.presence_plan === 'featured_vip'
-      const featured = promoted.data.featured ?? featuredFromPlan
-      const vipExpiresAt =
-        promoted.data.vipExpiresAt ?? (featured ? defaultVipExpiresAt() : null)
-
-      const createBody = {
-        name,
-        slug: promoted.data.slug,
-        category: promoted.data.category ?? 'otros',
-        description:
-          promoted.data.description ??
-          `${name} en Siguatepeque. Pide por WhatsApp y recoge sin hacer fila.`,
-        whatsapp: promoted.data.whatsapp,
-        stallLocation: promoted.data.stallLocation ?? application.stall_number,
-        hoursNote: promoted.data.hoursNote ?? 'Lun–Sáb 6:00–15:00',
-        contactEmail: promoted.data.contactEmail,
-        products: promoted.data.products ?? ['Consultar por WhatsApp'],
-        paymentMethods: promoted.data.paymentMethods ?? [...DEFAULT_VENDOR_PAYMENT_METHODS],
-        logoUrl: promoted.data.logoUrl,
-        gallery: promoted.data.gallery ?? [],
-        status: promoted.data.status ?? 'active',
-        featured,
-        vipExpiresAt,
-        vipNotes: promoted.data.vipNotes,
+      if (application.claim_vendor_id) {
+        return res.status(409).json({
+          error:
+            'Esa solicitud reclama una ficha que ya existe. Apruébala desde Solicitudes con «Revisar y aprobar» para no crear una ficha repetida.',
+        })
       }
 
-      const parsed = parseCreateVendor(createBody)
+      const parsed = parseCreateVendor({ ...applicationToVendorDraft(application), ...req.body })
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Datos inválidos' })
       }
@@ -260,38 +324,42 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         vipNotes: parsed.data.vipNotes ?? null,
       })
 
-      const insert = {
-        ...publicCardToInsert({
-          ...parsed.data,
-          logoUrl: parsed.data.logoUrl ?? null,
-          stallLocation: parsed.data.stallLocation ?? null,
-          hoursNote: parsed.data.hoursNote ?? null,
-          contactEmail: parsed.data.contactEmail ?? null,
-          gallery: parsed.data.gallery ?? [],
-          vipExpiresAt: vip.vip_expires_at ?? null,
-          vipNotes: vip.vip_notes ?? null,
-          applicationId: application.id,
-          userId: operatorEmail,
-        }),
-      }
-
       const { data: vendor, error: insertErr } = await adminClient
         .from(VENDORS_TABLE)
-        .insert(insert)
+        .insert(
+          publicCardToInsert({
+            ...parsed.data,
+            vipExpiresAt: vip.vip_expires_at ?? null,
+            vipNotes: vip.vip_notes ?? null,
+            applicationId: application.id,
+            userId: operatorEmail,
+          })
+        )
         .select(VENDOR_ADMIN_COLUMNS)
         .single()
 
       if (insertErr || !vendor) {
+        const duplicate = duplicateMessage(insertErr)
+        if (duplicate) return res.status(409).json({ error: duplicate })
         logger.error('mercado promote insert', { error: insertErr?.message })
         return res.status(500).json({ error: 'No se pudo crear la ficha' })
       }
 
-      await adminClient
+      const { error: approveErr } = await adminClient
         .from(VENDOR_APPLICATIONS_TABLE)
         .update({ status: 'approved', vendor_id: vendor.id })
         .eq('id', application.id)
 
-      await revalidateMercadoPages(res, (vendor as VendorRow).slug)
+      await revalidateMercadoPages(res, [vendor as VendorRow])
+
+      if (approveErr) {
+        logger.error('mercado promote approve', { vendorId: vendor.id, error: approveErr.message })
+        return res.status(500).json({
+          error:
+            'La ficha se creó, pero la solicitud no quedó aprobada. No la crees otra vez: búscala en Fichas.',
+          vendor,
+        })
+      }
 
       return res.status(201).json({
         vendor,
@@ -313,11 +381,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const insert = publicCardToInsert({
       ...parsed.data,
       featured: vip.featured ?? parsed.data.featured,
-      logoUrl: parsed.data.logoUrl ?? null,
-      stallLocation: parsed.data.stallLocation ?? null,
-      hoursNote: parsed.data.hoursNote ?? null,
-      contactEmail: parsed.data.contactEmail ?? null,
-      gallery: parsed.data.gallery ?? [],
       vipExpiresAt: vip.vip_expires_at ?? null,
       vipNotes: vip.vip_notes ?? null,
       userId: operatorEmail,
@@ -330,11 +393,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .single()
 
     if (error || !vendor) {
+      const duplicate = duplicateMessage(error)
+      if (duplicate) return res.status(409).json({ error: duplicate })
       logger.error('mercado vendor create', { error: error?.message })
       return res.status(500).json({ error: 'No se pudo crear la ficha' })
     }
 
-    await revalidateMercadoPages(res, (vendor as VendorRow).slug)
+    await revalidateMercadoPages(res, [vendor as VendorRow])
     return res.status(201).json({ vendor })
   } catch (error: unknown) {
     if (res.headersSent) return

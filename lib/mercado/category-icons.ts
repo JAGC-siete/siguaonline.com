@@ -1,11 +1,15 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   Apple,
+  BedDouble,
   Drumstick,
   Footprints,
+  Hammer,
+  HeartPulse,
   Leaf,
   MoreHorizontal,
   Palette,
+  Scissors,
   Shirt,
   ShoppingBag,
   Soup,
@@ -25,6 +29,10 @@ export const VENDOR_CATEGORY_ICON: Record<VendorCategory, LucideIcon> = {
   ropa: Shirt,
   calzado: Footprints,
   artesanias: Palette,
+  ferreteria: Hammer,
+  salud: HeartPulse,
+  belleza: Scissors,
+  hospedaje: BedDouble,
   servicios: Wrench,
   otros: MoreHorizontal,
 }

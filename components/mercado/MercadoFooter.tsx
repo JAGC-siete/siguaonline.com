@@ -1,7 +1,7 @@
 import Link from 'next/link'
-import { MercadoInscriptionHeaderLink } from './InscriptionCta'
+import { MERCADO_REGISTER_LABEL } from './InscriptionCta'
 import {
-  VENDOR_CATEGORIES,
+  VENDOR_CATEGORIES_WITH_PAGE,
   VENDOR_CATEGORY_LABEL,
 } from '../../lib/mercado/categories'
 import { MERCADO_GEO, MERCADO_SEO, SAN_PABLO_MARKET } from '../../lib/mercado/home'
@@ -59,7 +59,7 @@ export default function MercadoFooter({
         <section>
           <h2 className={styles.footerHeading}>Categorías</h2>
           <ul className={styles.footerCats}>
-            {VENDOR_CATEGORIES.map((key) => (
+            {VENDOR_CATEGORIES_WITH_PAGE.map((key) => (
               <li key={key}>
                 <Link href={mercadoCategoryPath(key)}>{VENDOR_CATEGORY_LABEL[key]}</Link>
               </li>
@@ -71,7 +71,7 @@ export default function MercadoFooter({
           <h2 className={styles.footerHeading}>Negocios</h2>
           <ul className={styles.footerList}>
             <li>
-              <Link href={mercadoInscriptionPath()}>Inscribir mi negocio</Link>
+              <Link href={mercadoInscriptionPath()}>{MERCADO_REGISTER_LABEL}</Link>
             </li>
             <li>
               <a href={adminHelpHref} target="_blank" rel="noopener noreferrer">
@@ -85,19 +85,16 @@ export default function MercadoFooter({
             </li>
           </ul>
           <p className={styles.footerMuted}>
-            El registro básico es gratis. La inscripción destacada cuesta L. 1,500 al año.
+            El plan Básico es gratis. El plan Destacado cuesta L. 1,500 al año.
             Revisamos cada solicitud a mano y publicamos tu ficha cuando esté lista.
           </p>
-          <div className="mt-3">
-            <MercadoInscriptionHeaderLink />
-          </div>
         </section>
       </div>
 
       <div className={styles.footerTrust}>
         <p>
-          {MERCADO_SEO.name} es un directorio: te pone en contacto por WhatsApp con negocios de
-          Siguatepeque. Los pedidos, pagos y entregas se acuerdan directamente con cada negocio; no
+          {MERCADO_SEO.name} es un directorio: te pone en contacto por WhatsApp o teléfono con
+          negocios de Siguatepeque. Los pedidos, pagos y entregas se acuerdan directamente con cada negocio; no
           somos intermediarios de la compra.
         </p>
         <p className={styles.footerLegal}>

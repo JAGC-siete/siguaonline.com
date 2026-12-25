@@ -37,14 +37,16 @@ export async function resolveOrClaimVendor(
     .select('id, status, contact_email, auth_user_id')
     .eq('status', 'active')
     .is('auth_user_id', null)
-    .ilike('contact_email', email)
+    // ilike only to ignore case: "_" and "%" in an email must not match other people's.
+    .ilike('contact_email', email.replace(/[\\%_]/g, '\\$&'))
     .maybeSingle()
 
-  if (!byEmail) return null
+  // PostgREST also reads "*" as a wildcard and has no escape for it.
+  if (!byEmail || normalizeEmail(byEmail.contact_email) !== email) return null
 
   const { data: claimed, error } = await admin
     .from(VENDORS_TABLE)
-    .update({ auth_user_id: input.userId, claimed_at: new Date().toISOString() })
+    .update({ auth_user_id: input.userId, claimed_at: new Date().toISOString(), is_unclaimed: false })
     .eq('id', byEmail.id)
     .is('auth_user_id', null)
     .select('id, status, contact_email, auth_user_id')

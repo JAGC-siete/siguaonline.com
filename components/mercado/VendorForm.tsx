@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Textarea } from '../ui/textarea'
@@ -7,7 +7,6 @@ import { VENDOR_PAYMENT_METHOD_LABEL } from '../../lib/mercado/payments'
 import { opsFetch } from '../../lib/auth/client-session'
 import { MERCADO_VENDORS_UPLOAD_API_PATH } from '../../lib/mercado/paths'
 import {
-  DEFAULT_VENDOR_PAYMENT_METHODS,
   parseCreateVendor,
   type CreateVendorPayload,
   type VendorPaymentMethod,
@@ -28,15 +27,20 @@ export interface VendorFormValues {
   category: VendorCategory | ''
   description: string
   whatsapp: string
+  phone: string
   contactEmail: string
   logoUrl: string
   facadeUrl: string
   stallLocation: string
+  address: string
+  latitude: string
+  longitude: string
   hoursNote: string
   products: string[]
   paymentMethods: VendorPaymentMethod[]
   status: VendorStatus
   featured: boolean
+  isUnclaimed: boolean
   vipExpiresAt: string
   vipNotes: string
 }
@@ -47,17 +51,28 @@ const EMPTY_VALUES: VendorFormValues = {
   category: '',
   description: '',
   whatsapp: '',
+  phone: '',
   contactEmail: '',
   logoUrl: '',
   facadeUrl: '',
   stallLocation: '',
+  address: '',
+  latitude: '',
+  longitude: '',
   hoursNote: '',
   products: ['', '', '', '', ''],
-  paymentMethods: [...DEFAULT_VENDOR_PAYMENT_METHODS],
+  paymentMethods: [],
   status: 'active',
   featured: false,
+  // Nobody has confirmed a listing the operator is typing in; ticking the box says otherwise.
+  isUnclaimed: true,
   vipExpiresAt: '',
   vipNotes: '',
+}
+
+/** '' = no coordinate. Anything that is not a number becomes NaN, which the schema refuses. */
+function coordinateValue(text: string): number | null {
+  return text.trim() === '' ? null : Number(text)
 }
 
 async function fileToBase64(file: File): Promise<string> {
@@ -90,17 +105,29 @@ export default function VendorForm({
   submitLabel,
   onValid,
   busy,
+  submitError,
+  approvingClaim,
+  renderReview,
 }: {
   initialValues?: Partial<VendorFormValues>
   submitLabel: string
   onValid: (payload: CreateVendorPayload) => void | Promise<void>
   busy?: boolean
+  /** What the server answered; shown by the button, where the operator is looking. */
+  submitError?: string | null
+  /** Approving already confirms the owner, so the checkbox for it would only contradict it. */
+  approvingClaim?: boolean
+  /** Panel above the fields that can read them and copy a value into them. */
+  renderReview?: (
+    values: VendorFormValues,
+    copy: (patch: Partial<VendorFormValues>) => void
+  ) => ReactNode
 }) {
   const [values, setValues] = useState<VendorFormValues>(() => ({
     ...EMPTY_VALUES,
     ...initialValues,
     products: [...(initialValues?.products ?? EMPTY_VALUES.products), '', '', '', '', ''].slice(0, 5),
-    paymentMethods: initialValues?.paymentMethods ?? [...DEFAULT_VENDOR_PAYMENT_METHODS],
+    paymentMethods: initialValues?.paymentMethods ?? [],
   }))
   const [slugTouched, setSlugTouched] = useState(Boolean(initialValues?.slug))
   const [error, setError] = useState<string | null>(null)
@@ -111,7 +138,7 @@ export default function VendorForm({
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const gallery = values.facadeUrl
-      ? [{ src: values.facadeUrl, alt: `Fachada de ${values.name || 'el puesto'}` }]
+      ? [{ src: values.facadeUrl, alt: `Fachada de ${values.name || 'el negocio'}` }]
       : []
     const vipExpiresIso = values.featured
       ? dateInputToIsoEndOfDay(values.vipExpiresAt) || defaultVipExpiresAt()
@@ -122,15 +149,20 @@ export default function VendorForm({
       category: values.category,
       description: values.description,
       whatsapp: values.whatsapp,
+      phone: values.phone,
       contactEmail: values.contactEmail,
       logoUrl: values.logoUrl,
       stallLocation: values.stallLocation,
+      address: values.address,
+      latitude: coordinateValue(values.latitude),
+      longitude: coordinateValue(values.longitude),
       hoursNote: values.hoursNote,
       products: values.products,
       paymentMethods: values.paymentMethods,
       gallery,
       status: values.status,
       featured: values.featured,
+      isUnclaimed: values.isUnclaimed,
       vipExpiresAt: vipExpiresIso,
       vipNotes: values.vipNotes || undefined,
     })
@@ -162,6 +194,8 @@ export default function VendorForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
+      {renderReview?.(values, (patch) => setValues((current) => ({ ...current, ...patch })))}
+
       <div>
         <label htmlFor="vendor-name" className="mb-1 block text-sm font-medium text-gray-200">
           Nombre del negocio
@@ -203,7 +237,7 @@ export default function VendorForm({
           }
           className={`h-10 w-full rounded-lg border border-white/20 px-3 ${fieldClass}`}
         >
-          <option value="">Elegí una categoría</option>
+          <option value="">Elige una categoría</option>
           {VENDOR_CATEGORIES.map((key) => (
             <option key={key} value={key}>
               {VENDOR_CATEGORY_LABEL[key]}
@@ -220,14 +254,14 @@ export default function VendorForm({
           id="vendor-description"
           value={values.description}
           onChange={(event) => setValues((current) => ({ ...current, description: event.target.value }))}
-          placeholder="Qué vende el puesto y en qué pasillo está."
+          placeholder="Qué ofrece el negocio, en una o dos frases."
           className={fieldClass}
           rows={4}
         />
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium text-gray-200">5 productos principales</legend>
+        <legend className="mb-2 text-sm font-medium text-gray-200">Productos o servicios principales (de 1 a 5)</legend>
         <div className="grid gap-2">
           {values.products.map((product, index) => (
             <Input
@@ -241,7 +275,8 @@ export default function VendorForm({
                   return { ...current, products }
                 })
               }
-              placeholder={index === 0 ? 'Lomo de res' : `Producto ${index + 1}`}
+              aria-label={`Producto o servicio ${index + 1}`}
+              placeholder={`Producto o servicio ${index + 1}`}
               className={fieldClass}
             />
           ))}
@@ -249,17 +284,37 @@ export default function VendorForm({
       </fieldset>
 
       <div>
-        <label htmlFor="vendor-whatsapp" className="mb-1 block text-sm font-medium text-gray-200">
-          WhatsApp del puesto
-        </label>
-        <Input
-          id="vendor-whatsapp"
-          value={values.whatsapp}
-          onChange={(event) => setValues((current) => ({ ...current, whatsapp: event.target.value }))}
-          placeholder="9999-0000"
-          inputMode="tel"
-          className={fieldClass}
-        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="vendor-whatsapp" className="mb-1 block text-sm font-medium text-gray-200">
+              WhatsApp
+            </label>
+            <Input
+              id="vendor-whatsapp"
+              value={values.whatsapp}
+              onChange={(event) =>
+                setValues((current) => ({ ...current, whatsapp: event.target.value }))
+              }
+              placeholder="9999-0000"
+              inputMode="tel"
+              className={fieldClass}
+            />
+          </div>
+          <div>
+            <label htmlFor="vendor-phone" className="mb-1 block text-sm font-medium text-gray-200">
+              Teléfono para llamar
+            </label>
+            <Input
+              id="vendor-phone"
+              value={values.phone}
+              onChange={(event) => setValues((current) => ({ ...current, phone: event.target.value }))}
+              placeholder="2773-0000"
+              inputMode="tel"
+              className={fieldClass}
+            />
+          </div>
+        </div>
+        <p className="mt-1 text-xs text-white/60">Hace falta al menos uno de los dos.</p>
       </div>
 
       <div>
@@ -277,13 +332,16 @@ export default function VendorForm({
           autoComplete="email"
           className={fieldClass}
         />
-        <p className="mt-1 text-xs text-white/50">
+        <p className="mt-1 text-xs text-white/60">
           Con este correo invita al locatario a crear su contraseña.
         </p>
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium text-gray-200">Métodos de pago</legend>
+        <legend className="mb-2 text-sm font-medium text-gray-200">Formas de pago</legend>
+        <p className="mb-2 text-xs text-white/60">
+          Marca solo las que el negocio confirmó. Sin ninguna, la ficha no muestra esa sección.
+        </p>
         <div className="grid gap-2 sm:grid-cols-2">
           {(['efectivo', 'transferencia_bac'] as VendorPaymentMethod[]).map((method) => {
             const checked = values.paymentMethods.includes(method)
@@ -313,15 +371,19 @@ export default function VendorForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-200">Logo / retrato</label>
+          <label htmlFor="vendor-logo" className="mb-1 block text-sm font-medium text-gray-200">
+            Logo / retrato
+          </label>
           <Input
+            id="vendor-logo"
             value={values.logoUrl}
             onChange={(event) => setValues((current) => ({ ...current, logoUrl: event.target.value }))}
-            placeholder="URL o subí archivo"
+            placeholder="Enlace o sube un archivo"
             className={fieldClass}
           />
           <input
             type="file"
+            aria-label="Subir logo o retrato"
             accept="image/jpeg,image/png,image/webp"
             className="mt-2 block w-full text-xs text-gray-300"
             onChange={(event) => void onUpload('logo', event.target.files?.[0])}
@@ -329,19 +391,21 @@ export default function VendorForm({
           {uploading === 'logo' ? <p className="mt-1 text-xs text-amber-200">Subiendo…</p> : null}
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-200">
-            Foto de fachada (pickup)
+          <label htmlFor="vendor-facade" className="mb-1 block text-sm font-medium text-gray-200">
+            Foto de la fachada
           </label>
           <Input
+            id="vendor-facade"
             value={values.facadeUrl}
             onChange={(event) =>
               setValues((current) => ({ ...current, facadeUrl: event.target.value }))
             }
-            placeholder="URL o subí archivo"
+            placeholder="Enlace o sube un archivo"
             className={fieldClass}
           />
           <input
             type="file"
+            aria-label="Subir foto de la fachada"
             accept="image/jpeg,image/png,image/webp"
             className="mt-2 block w-full text-xs text-gray-300"
             onChange={(event) => void onUpload('facade', event.target.files?.[0])}
@@ -350,10 +414,60 @@ export default function VendorForm({
         </div>
       </div>
 
+      <div>
+        <label htmlFor="vendor-address" className="mb-1 block text-sm font-medium text-gray-200">
+          Dirección o ubicación
+        </label>
+        <Input
+          id="vendor-address"
+          value={values.address}
+          onChange={(event) => setValues((current) => ({ ...current, address: event.target.value }))}
+          placeholder="Barrio El Centro, frente al parque"
+          className={fieldClass}
+        />
+        <p className="mt-1 text-xs text-white/60">
+          Si es un puesto del Mercado San Pablo, escríbelo abajo y deja esto vacío.
+        </p>
+      </div>
+
+      <div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="vendor-latitude" className="mb-1 block text-sm font-medium text-gray-200">
+              Latitud
+            </label>
+            <Input
+              id="vendor-latitude"
+              value={values.latitude}
+              onChange={(event) =>
+                setValues((current) => ({ ...current, latitude: event.target.value }))
+              }
+              placeholder="14.5978"
+              className={fieldClass}
+            />
+          </div>
+          <div>
+            <label htmlFor="vendor-longitude" className="mb-1 block text-sm font-medium text-gray-200">
+              Longitud
+            </label>
+            <Input
+              id="vendor-longitude"
+              value={values.longitude}
+              onChange={(event) =>
+                setValues((current) => ({ ...current, longitude: event.target.value }))
+              }
+              placeholder="-87.8311"
+              className={fieldClass}
+            />
+          </div>
+        </div>
+        <p className="mt-1 text-xs text-white/60">Van las dos o ninguna.</p>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="vendor-stall" className="mb-1 block text-sm font-medium text-gray-200">
-            Ubicación en el mercado
+            Puesto en el Mercado San Pablo
           </label>
           <Input
             id="vendor-stall"
@@ -376,13 +490,17 @@ export default function VendorForm({
             placeholder="Lun–Sáb 6:00–15:00"
             className={fieldClass}
           />
+          <p className="mt-1 text-xs text-white/60">Si no lo sabes, déjalo vacío.</p>
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-200">Visibilidad</label>
+          <label htmlFor="vendor-status" className="mb-1 block text-sm font-medium text-gray-200">
+            Visibilidad
+          </label>
           <select
+            id="vendor-status"
             value={values.status}
             onChange={(event) =>
               setValues((current) => ({ ...current, status: event.target.value as VendorStatus }))
@@ -411,7 +529,7 @@ export default function VendorForm({
               }))
             }}
           />
-          VIP / aportación anual (destacado en directorio)
+          Destacado (L. 1,500 al año): sale antes que los Básicos
         </label>
       </div>
 
@@ -419,7 +537,7 @@ export default function VendorForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="vendor-vip-expires" className="mb-1 block text-sm font-medium text-gray-200">
-              Vencimiento VIP
+              Destacado hasta
             </label>
             <Input
               id="vendor-vip-expires"
@@ -433,7 +551,7 @@ export default function VendorForm({
           </div>
           <div>
             <label htmlFor="vendor-vip-notes" className="mb-1 block text-sm font-medium text-gray-200">
-              Notas de aportación
+              Notas del pago
             </label>
             <Input
               id="vendor-vip-notes"
@@ -448,7 +566,32 @@ export default function VendorForm({
         </div>
       ) : null}
 
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {approvingClaim ? null : (
+        <label className="flex items-start gap-2 text-sm text-gray-200">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={!values.isUnclaimed}
+            onChange={(event) => {
+              const isUnclaimed = !event.target.checked
+              setValues((current) => ({ ...current, isUnclaimed }))
+            }}
+          />
+          <span>
+            El dueño ya confirmó estos datos
+            <span className="block text-xs text-white/60">
+              Sin marcar, la ficha pública dice que nadie la ha reclamado y le ofrece al dueño
+              actualizarla.
+            </span>
+          </span>
+        </label>
+      )}
+
+      {error || submitError ? (
+        <p role="alert" className="text-sm text-red-300">
+          {error || submitError}
+        </p>
+      ) : null}
 
       <Button type="submit" disabled={busy || Boolean(uploading)}>
         {busy ? 'Guardando…' : submitLabel}

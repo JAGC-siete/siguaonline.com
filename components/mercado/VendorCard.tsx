@@ -1,12 +1,14 @@
 import Link from 'next/link'
 import { MapPin } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Badge } from '../ui/badge'
 import { Card, CardContent } from '../ui/card'
-import VendorWhatsAppButton from './VendorWhatsAppButton'
+import VendorContactButtons from './VendorWhatsAppButton'
 import { VENDOR_CATEGORY_LABEL, type VendorCategory } from '../../lib/mercado/categories'
+import { vendorLocationLine } from '../../lib/mercado/location'
 import { mercadoVendorPath } from '../../lib/mercado/paths'
 import { mercadoStaticSrc } from '../../lib/mercado/assets'
-import { stallStatusLabel } from '../../lib/mercado/stall-status'
+import { isOpenNow } from '../../lib/mercado/stall-status'
 import type { PublicVendorCard } from '../../lib/mercado/schema'
 import styles from './mercado.module.css'
 
@@ -19,6 +21,32 @@ function initials(name: string) {
     .toUpperCase()
 }
 
+/** The business logo, or a circle with its initials when it has none. */
+export function VendorAvatar({
+  vendor,
+  size = 'card',
+}: {
+  vendor: Pick<PublicVendorCard, 'name' | 'logoUrl'>
+  size?: 'card' | 'hero'
+}) {
+  const pixels = size === 'hero' ? 112 : 80
+  const box = `${size === 'hero' ? 'h-28 w-28 text-2xl' : 'h-20 w-20 text-lg'} shrink-0 rounded-full ring-2 ring-[#c4a574] ring-offset-2`
+
+  return vendor.logoUrl ? (
+    <img
+      src={mercadoStaticSrc(vendor.logoUrl)}
+      alt={vendor.name}
+      width={pixels}
+      height={pixels}
+      className={`${box} object-cover`}
+    />
+  ) : (
+    <div aria-hidden className={`${box} flex items-center justify-center bg-[#efe6d8] font-bold text-[#2a1810]`}>
+      {initials(vendor.name)}
+    </div>
+  )
+}
+
 export default function VendorCard({
   vendor,
   titleAs = 'h3',
@@ -27,42 +55,31 @@ export default function VendorCard({
   titleAs?: 'h3' | 'p'
 }) {
   const category = vendor.category as VendorCategory
-  const status = stallStatusLabel({ category, hoursNote: vendor.hoursNote })
-  const live = status.startsWith('Abierto') || status.startsWith('Recibiendo')
+  // After mount: the page is cached (ISR), so the server's answer can be hours old.
+  const [open, setOpen] = useState<boolean | null>(null)
+  useEffect(() => setOpen(isOpenNow(vendor.hoursNote)), [vendor.hoursNote])
   const TitleTag = titleAs
+  const location = vendorLocationLine(vendor)
 
   return (
     <Card className={`${styles.vendorCard} group flex h-full flex-col`}>
       <CardContent className="flex h-full flex-col gap-4 p-5">
         <div className="flex items-start gap-4">
-          {vendor.logoUrl ? (
-            <img
-              src={mercadoStaticSrc(vendor.logoUrl)}
-              alt={vendor.name}
-              width={80}
-              height={80}
-              className="h-20 w-20 shrink-0 rounded-full object-cover ring-2 ring-[#c4a574] ring-offset-2"
-            />
-          ) : (
-            <div
-              aria-hidden
-              className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#efe6d8] text-lg font-bold text-[#2a1810] ring-2 ring-[#c4a574] ring-offset-2"
-            >
-              {initials(vendor.name)}
-            </div>
-          )}
+          <VendorAvatar vendor={vendor} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap gap-2">
               <Badge className="w-fit border border-[#e7e0d4] bg-[#efe6d8] text-[#2a1810]">
                 {VENDOR_CATEGORY_LABEL[category]}
               </Badge>
-              <span
-                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                  live ? 'bg-green-100 text-green-800' : 'bg-stone-100 text-stone-600'
-                }`}
-              >
-                {status}
-              </span>
+              {open !== null && (
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                    open ? 'bg-green-100 text-green-800' : 'bg-stone-100 text-stone-600'
+                  }`}
+                >
+                  {open ? 'Abierto ahora' : 'Cerrado ahora'}
+                </span>
+              )}
             </div>
             <Link href={mercadoVendorPath(vendor.slug)} className="mt-2 block">
               <TitleTag className="text-xl font-bold text-[#2a1810] group-hover:underline">{vendor.name}</TitleTag>
@@ -82,13 +99,13 @@ export default function VendorCard({
             ))}
           </ul>
         )}
-        {vendor.stallLocation && (
+        {location && (
           <p className="flex items-center gap-2 text-sm text-stone-500">
             <MapPin className="h-4 w-4 shrink-0" aria-hidden />
-            {vendor.stallLocation}
+            {location}
           </p>
         )}
-        <VendorWhatsAppButton vendor={vendor} />
+        <VendorContactButtons vendor={vendor} />
       </CardContent>
     </Card>
   )

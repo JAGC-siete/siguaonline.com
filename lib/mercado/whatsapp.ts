@@ -3,11 +3,12 @@
  * Sin carrito ni checkout.
  */
 
+import { sellsGoods } from './buy-flow'
 import type { VendorCategory } from './categories'
 import { MERCADO_SEO } from './home'
 import type { PublicVendorCard } from './schema'
 
-/** Canal de reserva del directorio mientras el negocio no publica su propio número. */
+/** Soporte de Sigua Online. Nunca es el contacto de un negocio. */
 export const MERCADO_DIRECTORY_WHATSAPP = '50432226773'
 
 export function vendorWhatsAppDigits(whatsapp: string): string {
@@ -31,10 +32,23 @@ function perishableHint(category: VendorCategory): string {
   }
 }
 
+/** `tel:` link with the country code, so it also dials from a foreign line. */
+export function vendorPhoneHref(phone: string): string {
+  return `tel:+${vendorWhatsAppDigits(phone)}`
+}
+
+export function vendorWhatsAppLabel(category: VendorCategory, size: 'card' | 'hero' | 'bar'): string {
+  if (!sellsGoods(category)) return 'Escribir por WhatsApp'
+  return size === 'card' ? 'Pedir y Recoger' : 'Reservar por WhatsApp'
+}
+
 export function vendorReservationMessage(
   vendor: Pick<PublicVendorCard, 'name' | 'stallLocation' | 'products' | 'category'>,
   options?: { product?: string }
 ): string {
+  if (!sellsGoods(vendor.category)) {
+    return `Hola, vengo de ${MERCADO_SEO.domain} y vi ${vendor.name}. Quisiera más información.`
+  }
   const stall = vendor.stallLocation
     ? ` Quiero reservar para recoger en ${vendor.stallLocation}.`
     : ' Quiero reservar para recoger en el negocio.'
@@ -65,21 +79,32 @@ export function vendorWhatsAppHref(whatsapp: string, vendorName: string): string
   return `https://wa.me/${digits}?text=${text}`
 }
 
+/** null when the business has no WhatsApp: a customer is never sent to someone else's number. */
 export function vendorReservationHref(
   vendor: Pick<PublicVendorCard, 'name' | 'stallLocation' | 'products' | 'whatsapp' | 'category'>,
-  directoryWhatsApp = MERCADO_DIRECTORY_WHATSAPP,
   options?: { product?: string }
-): string {
-  const digits = vendorWhatsAppDigits(vendor.whatsapp ?? directoryWhatsApp)
+): string | null {
+  if (!vendor.whatsapp) return null
+  const digits = vendorWhatsAppDigits(vendor.whatsapp)
   return `https://wa.me/${digits}?text=${encodeURIComponent(
     vendorReservationMessage(vendor, options)
   )}`
 }
 
 export function vendorReadyHref(
-  vendor: Pick<PublicVendorCard, 'name' | 'stallLocation' | 'whatsapp'>,
-  directoryWhatsApp = MERCADO_DIRECTORY_WHATSAPP
-): string {
-  const digits = vendorWhatsAppDigits(vendor.whatsapp ?? directoryWhatsApp)
+  vendor: Pick<PublicVendorCard, 'name' | 'stallLocation' | 'whatsapp'>
+): string | null {
+  if (!vendor.whatsapp) return null
+  const digits = vendorWhatsAppDigits(vendor.whatsapp)
   return `https://wa.me/${digits}?text=${encodeURIComponent(vendorReadyForPickupMessage(vendor))}`
+}
+
+/** Writes to Sigua Online, not to the business: fix or remove a listing. */
+export function directoryCorrectionHref(
+  vendorName: string,
+  listingUrl: string,
+  supportWhatsApp = MERCADO_DIRECTORY_WHATSAPP
+): string {
+  const text = `Hola, ${MERCADO_SEO.shortName}. Quiero pedir que corrijan o quiten la ficha de ${vendorName}: ${listingUrl}`
+  return `https://wa.me/${vendorWhatsAppDigits(supportWhatsApp)}?text=${encodeURIComponent(text)}`
 }

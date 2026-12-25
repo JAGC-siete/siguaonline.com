@@ -13,6 +13,7 @@ import {
   VENDOR_CATEGORY_LABEL,
   type VendorCategory,
 } from '../../../../../lib/mercado/categories'
+import { vendorLocationLine } from '../../../../../lib/mercado/location'
 import {
   MERCADO_VENDORS_API_PATH,
   mercadoAdminNewPath,
@@ -131,8 +132,8 @@ export default function MercadoFichasAdminPage({ operatorEmail }: { operatorEmai
           <div>
             <h1 className="text-2xl font-bold text-white">Fichas del directorio</h1>
             <p className="mt-1 max-w-2xl text-sm text-white/60">
-              Alta y baja de puestos. VIP = aportación anual con vencimiento. El público solo ve
-              activos; el pickup es por WhatsApp.
+              Todos los negocios del directorio. El público solo ve los activos. Destacado se paga por
+              año y sale antes que los Básicos.
             </p>
             <Link
               href={mercadoApplicationsAdminPath()}
@@ -162,16 +163,18 @@ export default function MercadoFichasAdminPage({ operatorEmail }: { operatorEmai
             <CardTitle className="text-lg text-white">Listado</CardTitle>
             <div className="flex flex-wrap gap-2">
               <select
+                aria-label="Filtrar por Destacado"
                 value={vipFilter}
                 onChange={(event) => setVipFilter(event.target.value as VipListFilter)}
-                className="h-10 rounded-lg border border-white/20 bg-white/10 px-3 text-white"
+                className="h-10 max-w-full rounded-lg border border-white/20 bg-white/10 px-3 text-white"
               >
-                <option value="all">VIP: todos</option>
-                <option value="vip_active">VIP activos</option>
-                <option value="vip_expiring">VIP por vencer (30d)</option>
-                <option value="vip_expired">VIP vencidos</option>
+                <option value="all">Destacado: todos</option>
+                <option value="vip_active">Destacados activos</option>
+                <option value="vip_expiring">Destacados por vencer (30 días)</option>
+                <option value="vip_expired">Destacados vencidos</option>
               </select>
               <select
+                aria-label="Filtrar por categoría"
                 value={category}
                 onChange={(event) => setCategory(event.target.value as VendorCategory | 'all')}
                 className="h-10 w-48 rounded-lg border border-white/20 bg-white/10 px-3 text-white"
@@ -190,7 +193,7 @@ export default function MercadoFichasAdminPage({ operatorEmail }: { operatorEmai
               <p className="py-8 text-sm text-white/70">Cargando…</p>
             ) : visible.length === 0 ? (
               <p className="py-8 text-center text-sm text-gray-300">
-                No hay fichas. Creá una o aprobá una solicitud.
+                No hay fichas. Crea una o aprueba una solicitud.
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -200,8 +203,8 @@ export default function MercadoFichasAdminPage({ operatorEmail }: { operatorEmai
                       <th className="px-3 py-2">Negocio</th>
                       <th className="px-3 py-2">Categoría</th>
                       <th className="px-3 py-2">Visible</th>
-                      <th className="px-3 py-2">VIP</th>
-                      <th className="px-3 py-2">WhatsApp</th>
+                      <th className="px-3 py-2">Destacado</th>
+                      <th className="px-3 py-2">Contacto</th>
                       <th className="px-3 py-2">Acciones</th>
                     </tr>
                   </thead>
@@ -210,7 +213,17 @@ export default function MercadoFichasAdminPage({ operatorEmail }: { operatorEmai
                       <tr key={row.id}>
                         <td className="px-3 py-3">
                           <p className="font-medium text-white">{row.name}</p>
-                          <p className="text-xs text-white/40">{row.stall_location ?? '—'}</p>
+                          <p className="text-xs text-white/60">
+                            {vendorLocationLine({
+                              address: row.address,
+                              stallLocation: row.stall_location,
+                            }) ?? 'Sin dirección'}
+                          </p>
+                          {row.is_unclaimed ? (
+                            <Badge className="mt-1 whitespace-nowrap border-white/20 bg-white/10 text-gray-200">
+                              No reclamada
+                            </Badge>
+                          ) : null}
                         </td>
                         <td className="px-3 py-3">
                           {VENDOR_CATEGORY_LABEL[row.category as VendorCategory] ?? row.category}
@@ -240,11 +253,13 @@ export default function MercadoFichasAdminPage({ operatorEmail }: { operatorEmai
                             disabled={savingId === row.id}
                             onClick={() => void patchFlags(row.id, { featured: !row.featured })}
                           >
-                            {row.featured ? 'Quitar VIP' : 'Marcar VIP'}
+                            {row.featured ? 'Quitar Destacado' : 'Marcar Destacado'}
                           </Button>
                         </td>
-                        <td className="px-3 py-3">{row.whatsapp}</td>
-                        <td className="px-3 py-3">
+                        <td className="whitespace-nowrap px-3 py-3">
+                          {row.whatsapp ? `WhatsApp ${row.whatsapp}` : `Tel. ${row.phone ?? '—'}`}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3">
                           <div className="flex flex-col gap-1">
                             <Link
                               href={mercadoAdminEditPath(row.id)}
@@ -254,7 +269,7 @@ export default function MercadoFichasAdminPage({ operatorEmail }: { operatorEmai
                             </Link>
                             <Link
                               href={mercadoVendorPath(row.slug)}
-                              className="text-white/50 underline-offset-2 hover:underline"
+                              className="text-white/60 underline-offset-2 hover:underline"
                               target="_blank"
                             >
                               Ver pública

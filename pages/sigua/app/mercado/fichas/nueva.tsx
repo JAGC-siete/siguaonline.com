@@ -5,16 +5,73 @@ import { useRouter } from 'next/router'
 import type { GetServerSideProps } from 'next'
 import MercadoAdminShell from '../../../../../components/mercado/MercadoAdminShell'
 import VendorForm, { type VendorFormValues } from '../../../../../components/mercado/VendorForm'
+import { Button } from '../../../../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../../../components/ui/card'
 import { opsFetch } from '../../../../../lib/auth/client-session'
 import { requireSuperAdminPage } from '../../../../../lib/mercado/page-auth'
 import {
+  applicationToVendorDraft,
+  claimReviewPath,
+  type OperatorApplication,
+} from '../../../../../lib/mercado/claims'
+import { mercadoPresencePlanAdminLabel } from '../../../../../lib/mercado/inscription-schema'
+import {
   MERCADO_APPLICATIONS_ADMIN_API_PATH,
   MERCADO_VENDORS_API_PATH,
+  mercadoAdminEditPath,
   mercadoAdminListPath,
+  mercadoApplicationsAdminPath,
 } from '../../../../../lib/mercado/paths'
 import type { CreateVendorPayload } from '../../../../../lib/mercado/schema'
-import { defaultVipExpiresAt, toDateInputValue } from '../../../../../lib/mercado/vip'
+import { formatDateTimeForHonduras } from '../../../../../lib/timezone'
+
+/** Why this request cannot become a new listing, and where to go instead. */
+function blockedReason(application: OperatorApplication | null) {
+  if (!application) {
+    return {
+      message: 'No encontramos esa solicitud.',
+      href: mercadoApplicationsAdminPath(),
+      action: 'Volver a solicitudes',
+    }
+  }
+  if (application.vendor_id) {
+    return {
+      message: 'Esa solicitud ya tiene ficha.',
+      href: mercadoAdminEditPath(application.vendor_id),
+      action: 'Ver la ficha',
+    }
+  }
+  if (application.claim_vendor_id) {
+    return {
+      message:
+        'Esta solicitud reclama una ficha que ya existe. Si creas otra, el negocio saldría repetido.',
+      href: claimReviewPath(application.claim_vendor_id, application.id),
+      action: 'Revisar y aprobar el reclamo',
+    }
+  }
+  return null
+}
+
+function RequestSummary({ application }: { application: OperatorApplication }) {
+  return (
+    <div className="space-y-1 rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-gray-200">
+      <p>
+        La envió {application.merchant_name} · {formatDateTimeForHonduras(application.created_at)}
+        <br />
+        Plan {mercadoPresencePlanAdminLabel(application.presence_plan)}
+      </p>
+      <p className="text-xs text-white/60">
+        Copiamos el nombre, el WhatsApp y la ubicación tal como los escribió. Lo demás complétalo tú
+        con lo que el negocio te confirme.
+      </p>
+      {application.presence_plan === 'featured_vip' ? (
+        <p className="text-xs text-amber-200">
+          Pidió Destacado. No se activa solo: márcalo abajo cuando hayan coordinado el pago.
+        </p>
+      ) : null}
+    </div>
+  )
+}
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
   const auth = await requireSuperAdminPage(ctx)
@@ -26,75 +83,48 @@ export default function MercadoFichaNuevaPage({ operatorEmail }: { operatorEmail
   const router = useRouter()
   const fromId = typeof router.query.from === 'string' ? router.query.from : ''
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [initial, setInitial] = useState<Partial<VendorFormValues> | undefined>()
-  const [applicationId, setApplicationId] = useState<string | null>(null)
+  const [loading, setLoading] = useState(Boolean(fromId))
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [application, setApplication] = useState<OperatorApplication | null>(null)
 
   useEffect(() => {
     if (!fromId) return
     void (async () => {
+      setLoading(true)
+      setLoadError(null)
       try {
         const res = await opsFetch(MERCADO_APPLICATIONS_ADMIN_API_PATH, { credentials: 'include' })
         const body = (await res.json().catch(() => ({}))) as {
-          applications?: Array<{
-            id: string
-            business_name: string
-            merchant_name: string
-            stall_number: string
-            whatsapp?: string
-            presence_plan?: 'basic' | 'featured_vip'
-            vendor_id?: string | null
-          }>
+          applications?: OperatorApplication[]
+          error?: string
         }
-        const app = body.applications?.find((row) => row.id === fromId)
-        if (!app) {
-          setError('Solicitud no encontrada')
-          return
-        }
-        if (app.vendor_id) {
-          setError('Esa solicitud ya tiene ficha')
-          return
-        }
-        setApplicationId(app.id)
-        const isVip = app.presence_plan === 'featured_vip'
-        setInitial({
-          name: app.business_name,
-          stallLocation: app.stall_number,
-          whatsapp: app.whatsapp ?? '',
-          featured: isVip,
-          vipExpiresAt: isVip ? toDateInputValue(defaultVipExpiresAt()) : '',
-          description: `${app.business_name} de ${app.merchant_name} en Siguatepeque. Pide por WhatsApp y recoge sin hacer fila.`,
-          products: ['Consultar por WhatsApp', '', '', '', ''],
-          category: 'otros',
-        })
-      } catch {
-        setError('No se pudo cargar la solicitud')
+        if (!res.ok) throw new Error(body.error || 'No se pudo cargar la solicitud')
+        setApplication(body.applications?.find((row) => row.id === fromId) ?? null)
+      } catch (err: unknown) {
+        setLoadError(err instanceof Error ? err.message : 'No se pudo cargar la solicitud')
+      } finally {
+        setLoading(false)
       }
     })()
   }, [fromId])
 
+  const blocked = fromId ? blockedReason(application) : null
+  const draft: Partial<VendorFormValues> | undefined = application
+    ? { ...applicationToVendorDraft(application), isUnclaimed: false }
+    : undefined
+
   async function onValid(payload: CreateVendorPayload) {
     setBusy(true)
-    setError(null)
+    setSaveError(null)
     try {
-      const body = applicationId
+      // '' and not undefined: the API fills a missing WhatsApp or address from the application.
+      const body = application
         ? {
-            applicationId,
-            name: payload.name,
-            slug: payload.slug,
-            category: payload.category,
-            description: payload.description,
-            whatsapp: payload.whatsapp,
-            stallLocation: payload.stallLocation,
-            hoursNote: payload.hoursNote,
-            products: payload.products,
-            paymentMethods: payload.paymentMethods,
-            logoUrl: payload.logoUrl,
-            gallery: payload.gallery,
-            status: payload.status,
-            featured: payload.featured,
-            vipExpiresAt: payload.vipExpiresAt,
-            vipNotes: payload.vipNotes,
+            ...payload,
+            applicationId: application.id,
+            whatsapp: payload.whatsapp ?? '',
+            address: payload.address ?? '',
           }
         : payload
 
@@ -108,7 +138,7 @@ export default function MercadoFichaNuevaPage({ operatorEmail }: { operatorEmail
       if (!res.ok) throw new Error(json.error || 'No se pudo guardar')
       void router.push(mercadoAdminListPath())
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar')
+      setSaveError(err instanceof Error ? err.message : 'No se pudo guardar')
     } finally {
       setBusy(false)
     }
@@ -121,24 +151,44 @@ export default function MercadoFichaNuevaPage({ operatorEmail }: { operatorEmail
         <meta name="robots" content="noindex, nofollow" />
       </Head>
       <div className="mx-auto w-full max-w-2xl space-y-6 p-6">
-        <Link href={mercadoAdminListPath()} className="text-sm text-amber-200 underline">
-          Volver al listado
+        <Link
+          href={fromId ? mercadoApplicationsAdminPath() : mercadoAdminListPath()}
+          className="text-sm text-amber-200 underline"
+        >
+          {fromId ? 'Volver a solicitudes' : 'Volver al listado'}
         </Link>
         <Card variant="glass">
           <CardHeader>
             <CardTitle className="text-lg text-white">
-              {applicationId ? 'Crear ficha desde solicitud' : 'Alta de ficha'}
+              {fromId ? 'Crear ficha desde solicitud' : 'Alta de ficha'}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {error ? <p className="mb-4 text-sm text-red-400">{error}</p> : null}
-            <VendorForm
-              key={applicationId ?? 'blank'}
-              initialValues={initial}
-              submitLabel={applicationId ? 'Publicar ficha y aprobar solicitud' : 'Crear ficha'}
-              busy={busy}
-              onValid={onValid}
-            />
+            {loading ? <p className="text-sm text-gray-300">Cargando solicitud…</p> : null}
+            {loadError ? (
+              <p role="alert" className="text-sm text-red-400">
+                {loadError}
+              </p>
+            ) : null}
+            {!loading && !loadError && blocked ? (
+              <div role="alert" className="space-y-3">
+                <p className="text-sm text-amber-200">{blocked.message}</p>
+                <Button variant="outline" asChild>
+                  <Link href={blocked.href}>{blocked.action}</Link>
+                </Button>
+              </div>
+            ) : null}
+            {!loading && !loadError && !blocked ? (
+              <VendorForm
+                key={application?.id ?? 'blank'}
+                initialValues={draft}
+                submitLabel={application ? 'Publicar ficha y aprobar solicitud' : 'Crear ficha'}
+                busy={busy}
+                submitError={saveError}
+                renderReview={application ? () => <RequestSummary application={application} /> : undefined}
+                onValid={onValid}
+              />
+            ) : null}
           </CardContent>
         </Card>
       </div>

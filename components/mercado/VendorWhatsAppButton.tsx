@@ -1,14 +1,25 @@
+import { Phone } from 'lucide-react'
 import WhatsAppGlyph from './WhatsAppGlyph'
-import { vendorReservationHref } from '../../lib/mercado/whatsapp'
+import { vendorPhoneHref, vendorReservationHref, vendorWhatsAppLabel } from '../../lib/mercado/whatsapp'
 import { MERCADO_WA_CLICK_API_PATH } from '../../lib/mercado/paths'
 import type { PublicVendorCard } from '../../lib/mercado/schema'
 import styles from './mercado.module.css'
 
-const cardClass =
-  `${styles.waPulse} flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-3 text-base font-bold text-white shadow-md hover:bg-green-600`
+type ContactSize = 'card' | 'hero' | 'bar'
 
-const heroClass =
-  `${styles.heroWa} flex min-h-16 w-full items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-4 text-lg font-bold text-white shadow-md hover:bg-green-600`
+const WHATSAPP_CLASS: Record<ContactSize, string> = {
+  card: `${styles.waPulse} min-h-14 text-base shadow-md`,
+  hero: `${styles.heroWa} min-h-16 text-lg shadow-md`,
+  bar: `${styles.heroWa} min-h-14 text-base shadow-md`,
+}
+
+const CALL_CLASS: Record<ContactSize, string> = {
+  card: 'min-h-12 text-base',
+  hero: 'min-h-16 text-lg',
+  bar: 'min-h-14 text-base',
+}
+
+const buttonBase = 'flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-bold'
 
 function trackWaClick(vendorId: string | undefined) {
   if (!vendorId) return
@@ -30,26 +41,43 @@ function trackWaClick(vendorId: string | undefined) {
   }).catch(() => {})
 }
 
-export default function VendorWhatsAppButton({
+/** The business's own WhatsApp and phone. Renders nothing when it has neither. */
+export default function VendorContactButtons({
   vendor,
   size = 'card',
 }: {
   vendor: PublicVendorCard
-  size?: 'card' | 'hero'
+  size?: ContactSize
 }) {
-  const className = size === 'hero' ? heroClass : cardClass
-  const label = size === 'hero' ? 'Reservar por WhatsApp' : 'Pedir y Recoger'
+  const whatsappHref = vendorReservationHref(vendor)
+  const { phone } = vendor
+  if (!whatsappHref && !phone) return null
+
+  const layout = { card: 'flex-col', hero: 'flex-col sm:flex-row', bar: 'flex-row' }[size]
+  const callTone = whatsappHref
+    ? 'border-2 border-[#2a1810] bg-white text-[#2a1810] hover:bg-[#efe6d8]'
+    : 'flex-1 bg-[#2a1810] text-white shadow-md hover:bg-[#3d2618]'
 
   return (
-    <a
-      href={vendorReservationHref(vendor)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={className}
-      onClick={() => trackWaClick(vendor.id)}
-    >
-      <WhatsAppGlyph className="h-6 w-6" />
-      {label}
-    </a>
+    <div className={`flex gap-2 ${layout}`}>
+      {whatsappHref && (
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${buttonBase} flex-1 bg-green-500 text-white hover:bg-green-600 ${WHATSAPP_CLASS[size]}`}
+          onClick={() => trackWaClick(vendor.id)}
+        >
+          <WhatsAppGlyph className="h-6 w-6 shrink-0" />
+          {vendorWhatsAppLabel(vendor.category, size)}
+        </a>
+      )}
+      {phone && (
+        <a href={vendorPhoneHref(phone)} className={`${buttonBase} ${callTone} ${CALL_CLASS[size]}`}>
+          <Phone className="h-5 w-5 shrink-0" aria-hidden />
+          {size === 'hero' ? `Llamar al ${phone}` : 'Llamar'}
+        </a>
+      )}
+    </div>
   )
 }

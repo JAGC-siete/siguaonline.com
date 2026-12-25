@@ -2,10 +2,10 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { MERCADO_GEO, MERCADO_SEO, SAN_PABLO_MARKET } from '../lib/mercado/home'
+import { MERCADO_GEO, MERCADO_HOME_COPY, MERCADO_SEO, SAN_PABLO_MARKET } from '../lib/mercado/home'
 import { vendorBuySteps } from '../lib/mercado/buy-flow'
 import { isPublicMercadoRoute, mercadoHomePath, mercadoVendorPath } from '../lib/mercado/paths'
-import { MERCADO_DIRECTORY_WHATSAPP, vendorReservationHref, vendorWhatsAppHref } from '../lib/mercado/whatsapp'
+import { vendorReservationHref, vendorWhatsAppHref } from '../lib/mercado/whatsapp'
 import { mercadoStaticSrc } from '../lib/mercado/assets'
 import { CARNICERIA_FIXTURE } from './fixtures/vendors'
 
@@ -42,6 +42,19 @@ describe('mercado: shell público', () => {
     assert.equal(home.includes('mercado-header-search'), false)
     assert.equal(/PREVIEW|SearchHints|FEATURED_GROUPS/.test(home), false)
     assert.match(home, /styles\.categoryStrip/)
+    assert.match(home, /mercadoCategoryPath\(key\)/)
+    assert.match(MERCADO_HOME_COPY.h1, /Negocios en Siguatepeque/)
+  })
+
+  it('invita a registrarse con el mismo texto en header, pie y llamados', () => {
+    const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
+    const cta = read('components/mercado/InscriptionCta.tsx')
+    const footer = read('components/mercado/MercadoFooter.tsx')
+    assert.match(cta, /MERCADO_REGISTER_LABEL = 'Registra tu negocio gratis'/)
+    assert.equal(cta.match(/\{MERCADO_REGISTER_LABEL\}/g)?.length, 3)
+    assert.match(footer, /\{MERCADO_REGISTER_LABEL\}/)
+    assert.equal(footer.includes('MercadoInscriptionHeaderLink'), false)
+    assert.match(read('components/mercado/mercado.module.css'), /\.headerCta\s*\{[^}]*min-height:\s*2\.75rem/)
   })
 
   it('shell navega Negocios → Categorías → Mercado San Pablo', () => {
@@ -95,9 +108,9 @@ describe('mercado: marca y WhatsApp', () => {
     assert.match(href, /sigua-online\.com/)
   })
 
-  it('reserva por el WhatsApp del directorio y nombra productos y local', () => {
-    const href = vendorReservationHref(CARNICERIA_FIXTURE)
-    assert.match(href, new RegExp(`wa\\.me/${MERCADO_DIRECTORY_WHATSAPP}\\?text=`))
+  it('reserva por el WhatsApp del negocio y nombra productos y local', () => {
+    const href = vendorReservationHref({ ...CARNICERIA_FIXTURE, whatsapp: '9999-0000' }) ?? ''
+    assert.match(href, /wa\.me\/50499990000\?text=/)
     assert.match(href, /vengo%20de%20sigua-online\.com/)
     assert.match(href, /Lomo/)
     assert.match(href, /local%202/)

@@ -1,39 +1,92 @@
 /**
- * Formulario público: solicitud de registro de negocio.
+ * Formulario público: solicitud de registro de negocio o reclamo de una ficha (prop claim).
  * Validación Zod compartida con el endpoint. Sin cuenta, sin cobro en línea, sin publicación automática.
  */
 
-import { useId, useState, type FormEvent } from 'react'
-import { MERCADO_INSCRIPTION_API_PATH } from '../../lib/mercado/paths'
+import Link from 'next/link'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { MERCADO_SEO } from '../../lib/mercado/home'
+import { MERCADO_INSCRIPTION_API_PATH, mercadoHomePath } from '../../lib/mercado/paths'
 import {
+  MERCADO_CLAIM_AUTHORIZATION_TEXT,
   MERCADO_INSCRIPTION_AUTHORIZATION_TEXT,
   MERCADO_PRESENCE_PLAN_COPY,
   MERCADO_PRESENCE_PLANS,
   mercadoInscriptionFieldErrors,
+  mercadoInscriptionHelpHref,
   parseMercadoInscription,
+  type MercadoInscription,
   type MercadoPresencePlan,
 } from '../../lib/mercado/inscription-schema'
+import PlanComparison from './PlanComparison'
+import { useMercadoSitePublic } from './useMercadoSitePublic'
 import styles from './mercado.module.css'
 
 const fieldClass =
-  'mt-1 w-full rounded-lg border px-3 py-3 text-stone-900 shadow-none outline-none ring-0 placeholder:text-stone-500 focus:border-amber-700 focus:ring-2 focus:ring-amber-200'
-const fieldStyle = {
-  borderColor: 'var(--mercado-line)',
-  background: '#fff',
+  'mt-1 w-full rounded-lg border border-[color:var(--mercado-line)] bg-white px-3 py-3 text-stone-900 shadow-none outline-none ring-0 placeholder:text-stone-500 scroll-mt-32 focus:border-amber-700 focus:ring-2 focus:ring-amber-200'
+
+const VISIBLE_FIELDS = [
+  'businessName',
+  'stallNumber',
+  'merchantName',
+  'whatsapp',
+  'presencePlan',
+  'authorized',
+] as const
+
+const SEND_FAILED_MESSAGE =
+  'No pudimos enviar tu solicitud. Intenta de nuevo en unos minutos o escríbenos por WhatsApp.'
+
+interface InscriptionFormProps {
+  /** Listing the visitor says is theirs. null = a business that is not in the directory yet. */
+  claim: { slug: string; name: string } | null
 }
 
-export default function InscriptionForm() {
+export default function InscriptionForm({ claim }: InscriptionFormProps) {
   const formId = useId()
-  const [businessName, setBusinessName] = useState('')
+  const { supportWhatsapp } = useMercadoSitePublic()
+  const formRef = useRef<HTMLFormElement>(null)
+  const submitErrorRef = useRef<HTMLDivElement>(null)
+  const sentHeadingRef = useRef<HTMLHeadingElement>(null)
+  const [businessName, setBusinessName] = useState(claim?.name ?? '')
   const [stallNumber, setStallNumber] = useState('')
   const [merchantName, setMerchantName] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
-  const [presencePlan, setPresencePlan] = useState<MercadoPresencePlan | ''>('')
+  const [presencePlan, setPresencePlan] = useState<MercadoPresencePlan>('basic')
   const [authorized, setAuthorized] = useState(false)
   const [honeypot, setHoneypot] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [ready, setReady] = useState(false)
   const [sending, setSending] = useState(false)
-  const [sentPlan, setSentPlan] = useState<MercadoPresencePlan | null>(null)
+  const [sent, setSent] = useState<MercadoInscription | null>(null)
+
+  // On a slow phone people start before React is ready. Keep what they already filled in, and only
+  // then allow sending: a native submit would drop the request and put their phone in the URL.
+  useEffect(() => {
+    if (!formRef.current) return
+    const typed = new FormData(formRef.current)
+    setBusinessName(String(typed.get('businessName') ?? ''))
+    setStallNumber(String(typed.get('stallNumber') ?? ''))
+    setMerchantName(String(typed.get('merchantName') ?? ''))
+    setWhatsapp(String(typed.get('whatsapp') ?? ''))
+    setPresencePlan(typed.get('presencePlan') === 'featured_vip' ? 'featured_vip' : 'basic')
+    setAuthorized(typed.has('authorized'))
+    setReady(true)
+  }, [])
+
+  // errors only changes on submit, so typing never moves the focus.
+  useEffect(() => {
+    const firstInvalid = Array.from(formRef.current?.elements ?? []).find(
+      (element): element is HTMLInputElement =>
+        element instanceof HTMLInputElement && Boolean(errors[element.name])
+    )
+    if (firstInvalid) firstInvalid.focus()
+    else if (errors.submit) submitErrorRef.current?.focus()
+  }, [errors])
+
+  useEffect(() => {
+    if (sent) sentHeadingRef.current?.focus()
+  }, [sent])
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -46,6 +99,7 @@ export default function InscriptionForm() {
       whatsapp,
       presencePlan,
       authorized,
+      claimSlug: claim?.slug,
       website: honeypot,
     }
 
@@ -68,46 +122,78 @@ export default function InscriptionForm() {
           error?: string
           fields?: Record<string, string>
         }
-        setErrors(body.fields ?? { submit: body.error || 'No se pudo enviar. Intenta de nuevo.' })
+        const fields = body.fields
+        setErrors(
+          fields && VISIBLE_FIELDS.some((name) => fields[name])
+            ? fields
+            : { submit: body.error || SEND_FAILED_MESSAGE }
+        )
         return
       }
-      setSentPlan(parsed.data.presencePlan)
+      setSent(parsed.data)
     } catch {
-      setErrors({ submit: 'Sin conexión. Revisa tu internet e intenta de nuevo.' })
+      setErrors({
+        submit: 'No pudimos enviar tu solicitud. Revisa tu conexión a internet e intenta de nuevo.',
+      })
     } finally {
       setSending(false)
     }
   }
 
-  if (sentPlan) {
+  if (sent) {
+    const wrongNumberHref = mercadoInscriptionHelpHref(
+      `Hola, envié una solicitud para ${sent.businessName} en ${MERCADO_SEO.domain} y necesito corregir mi número de WhatsApp.`,
+      supportWhatsapp
+    )
     return (
-      <div className={styles.inscriptionSuccess} role="status">
-        <h2>Solicitud recibida</h2>
-        <p>
-          Recibimos tu solicitud. La revisamos a mano, así que tu negocio no aparece de inmediato
-          en el directorio.
-        </p>
-        {sentPlan === 'featured_vip' ? (
-          <p>
-            Elegiste la inscripción destacada (L. 1,500 al año). El pago lo coordinamos contigo
-            aparte; este formulario no cobra nada.
-          </p>
-        ) : (
-          <p>Elegiste el registro básico, que es gratis.</p>
-        )}
+      <div className={styles.inscriptionSuccess}>
+        <h2 ref={sentHeadingRef} tabIndex={-1} className="scroll-mt-32 outline-none">
+          Recibimos tu solicitud
+        </h2>
+        <p>Esto es lo que sigue:</p>
+        <ol className="mt-3 list-decimal space-y-3 pl-5 leading-relaxed text-stone-800">
+          <li>Una persona revisa tu solicitud.</li>
+          <li>
+            Te escribimos por WhatsApp al <strong className="break-words">{sent.whatsapp}</strong>{' '}
+            cuando la revisemos.{' '}
+            {sent.presencePlan === 'featured_vip'
+              ? 'En esa misma conversación coordinamos el pago del Destacado (L. 1,500 al año). Todavía no se te ha cobrado nada. '
+              : ''}
+            ¿El número está mal?{' '}
+            <a
+              href={wrongNumberHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-amber-900 underline"
+            >
+              Avísanos por WhatsApp
+            </a>
+            .
+          </li>
+          <li>
+            {claim
+              ? `Si todo está en orden, actualizamos la página de ${claim.name} con tus datos.`
+              : `Si todo está en orden, publicamos la página de ${sent.businessName} en el directorio.`}
+          </li>
+        </ol>
+        <Link href={mercadoHomePath()} className={`${styles.ctaSolid} mt-6`}>
+          Volver al directorio
+        </Link>
       </div>
     )
   }
 
+  const stallHintId = `${formId}-stall-hint`
   const stallErrorId = `${formId}-stall-error`
   const merchantErrorId = `${formId}-merchant-error`
   const businessErrorId = `${formId}-business-error`
+  const whatsappHintId = `${formId}-whatsapp-hint`
   const whatsappErrorId = `${formId}-whatsapp-error`
   const planErrorId = `${formId}-plan-error`
   const authorizedErrorId = `${formId}-authorized-error`
 
   return (
-    <form onSubmit={onSubmit} noValidate className={styles.inscriptionForm}>
+    <form ref={formRef} onSubmit={onSubmit} noValidate className={styles.inscriptionForm}>
       <section className={styles.inscriptionSection} aria-labelledby={`${formId}-datos`}>
         <h2 id={`${formId}-datos`}>1. Datos del negocio</h2>
 
@@ -123,13 +209,12 @@ export default function InscriptionForm() {
             placeholder="Nombre que verán tus clientes"
             autoComplete="organization"
             className={fieldClass}
-            style={fieldStyle}
             aria-invalid={Boolean(errors.businessName)}
             aria-describedby={errors.businessName ? businessErrorId : undefined}
             required
           />
           {errors.businessName && (
-            <p id={businessErrorId} className={styles.inscriptionError}>
+            <p id={businessErrorId} role="alert" className={styles.inscriptionError}>
               {errors.businessName}
             </p>
           )}
@@ -137,23 +222,24 @@ export default function InscriptionForm() {
 
         <div>
           <label htmlFor={`${formId}-stall`} className={styles.inscriptionLabel}>
-            Número de puesto / pasillo
+            Dirección o ubicación
           </label>
+          <p id={stallHintId} className={styles.inscriptionHint}>
+            En la ciudad: Barrio El Centro, frente al parque. En el mercado: Pasillo 1, local 8.
+          </p>
           <input
             id={`${formId}-stall`}
             name="stallNumber"
             value={stallNumber}
             onChange={(event) => setStallNumber(event.target.value)}
-            placeholder="Pasillo 1, local 8"
             autoComplete="off"
             className={fieldClass}
-            style={fieldStyle}
             aria-invalid={Boolean(errors.stallNumber)}
-            aria-describedby={errors.stallNumber ? stallErrorId : undefined}
+            aria-describedby={errors.stallNumber ? `${stallErrorId} ${stallHintId}` : stallHintId}
             required
           />
           {errors.stallNumber && (
-            <p id={stallErrorId} className={styles.inscriptionError}>
+            <p id={stallErrorId} role="alert" className={styles.inscriptionError}>
               {errors.stallNumber}
             </p>
           )}
@@ -171,13 +257,12 @@ export default function InscriptionForm() {
             placeholder="Quién es dueño del negocio"
             autoComplete="name"
             className={fieldClass}
-            style={fieldStyle}
             aria-invalid={Boolean(errors.merchantName)}
             aria-describedby={errors.merchantName ? merchantErrorId : undefined}
             required
           />
           {errors.merchantName && (
-            <p id={merchantErrorId} className={styles.inscriptionError}>
+            <p id={merchantErrorId} role="alert" className={styles.inscriptionError}>
               {errors.merchantName}
             </p>
           )}
@@ -185,8 +270,11 @@ export default function InscriptionForm() {
 
         <div>
           <label htmlFor={`${formId}-whatsapp`} className={styles.inscriptionLabel}>
-            Teléfono / WhatsApp
+            Número de WhatsApp
           </label>
+          <p id={whatsappHintId} className={styles.inscriptionHint}>
+            Aquí te escribimos sobre tu solicitud.
+          </p>
           <input
             id={`${formId}-whatsapp`}
             name="whatsapp"
@@ -197,13 +285,14 @@ export default function InscriptionForm() {
             placeholder="Ej. 9999-0000"
             autoComplete="tel"
             className={fieldClass}
-            style={fieldStyle}
             aria-invalid={Boolean(errors.whatsapp)}
-            aria-describedby={errors.whatsapp ? whatsappErrorId : undefined}
+            aria-describedby={
+              errors.whatsapp ? `${whatsappErrorId} ${whatsappHintId}` : whatsappHintId
+            }
             required
           />
           {errors.whatsapp && (
-            <p id={whatsappErrorId} className={styles.inscriptionError}>
+            <p id={whatsappErrorId} role="alert" className={styles.inscriptionError}>
               {errors.whatsapp}
             </p>
           )}
@@ -212,7 +301,7 @@ export default function InscriptionForm() {
 
       <fieldset className={styles.inscriptionSection} aria-describedby={errors.presencePlan ? planErrorId : undefined}>
         <legend id={`${formId}-plan`}>2. Plan</legend>
-        <p className={styles.inscriptionHint}>Elige una opción. Este formulario no cobra nada.</p>
+        <PlanComparison />
         <div className={styles.planGrid} role="radiogroup" aria-labelledby={`${formId}-plan`} aria-required="true">
           {MERCADO_PRESENCE_PLANS.map((plan) => {
             const copy = MERCADO_PRESENCE_PLAN_COPY[plan]
@@ -242,7 +331,7 @@ export default function InscriptionForm() {
           })}
         </div>
         {errors.presencePlan && (
-          <p id={planErrorId} className={styles.inscriptionError}>
+          <p id={planErrorId} role="alert" className={styles.inscriptionError}>
             {errors.presencePlan}
           </p>
         )}
@@ -261,10 +350,12 @@ export default function InscriptionForm() {
             aria-invalid={Boolean(errors.authorized)}
             aria-describedby={errors.authorized ? authorizedErrorId : undefined}
           />
-          <span>{MERCADO_INSCRIPTION_AUTHORIZATION_TEXT}</span>
+          <span>
+            {claim ? MERCADO_CLAIM_AUTHORIZATION_TEXT : MERCADO_INSCRIPTION_AUTHORIZATION_TEXT}
+          </span>
         </label>
         {errors.authorized && (
-          <p id={authorizedErrorId} className={styles.inscriptionError}>
+          <p id={authorizedErrorId} role="alert" className={styles.inscriptionError}>
             {errors.authorized}
           </p>
         )}
@@ -283,9 +374,24 @@ export default function InscriptionForm() {
         />
       </div>
 
-      {errors.submit && <p className={styles.inscriptionError}>{errors.submit}</p>}
+      {errors.submit && (
+        <div ref={submitErrorRef} tabIndex={-1} role="alert" className="scroll-mt-32 outline-none">
+          <p className={styles.inscriptionError}>{errors.submit}</p>
+          <a
+            href={mercadoInscriptionHelpHref(
+              `Hola, no pude enviar mi solicitud para ${businessName.trim() || 'mi negocio'} en ${MERCADO_SEO.domain}.`,
+              supportWhatsapp
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-block text-sm font-semibold text-amber-900 underline"
+          >
+            Escríbenos por WhatsApp
+          </a>
+        </div>
+      )}
 
-      <button type="submit" disabled={sending} className={styles.inscriptionSubmit}>
+      <button type="submit" disabled={!ready || sending} className={styles.inscriptionSubmit}>
         {sending ? 'Enviando…' : 'Enviar solicitud'}
       </button>
     </form>

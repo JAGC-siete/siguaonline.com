@@ -1,14 +1,16 @@
 import { MERCADO_SEO } from './home'
-import { VENDOR_CATEGORY_LABEL, type VendorCategory } from './categories'
+import type { VendorCategory } from './categories'
+import { vendorLocationLine } from './location'
 import type { PublicVendorCard } from './schema'
 import { mercadoAbsoluteUrl } from './public-url'
 import { mercadoHomePath, mercadoInscriptionPath, mercadoVendorPath } from './paths'
 import { mercadoStaticSrc } from './assets'
 
 const META_MAX = 155
+const TITLE_MAX = 65
 
 export const VENDOR_TITLE_HOOK: Record<VendorCategory, string> = {
-  comida: 'Comida Corrida',
+  comida: 'Restaurante',
   verduras: 'Verduras frescas',
   frutas: 'Fruta fresca',
   carnes: 'Carnes frescas',
@@ -17,6 +19,10 @@ export const VENDOR_TITLE_HOOK: Record<VendorCategory, string> = {
   ropa: 'Ropa',
   calzado: 'Calzado',
   artesanias: 'Artesanías',
+  ferreteria: 'Ferretería',
+  salud: 'Salud',
+  belleza: 'Salón de belleza',
+  hospedaje: 'Hotel',
   servicios: 'Servicios',
   otros: 'Negocio local',
 }
@@ -24,7 +30,10 @@ export const VENDOR_TITLE_HOOK: Record<VendorCategory, string> = {
 export function clampMetaDescription(text: string, max = META_MAX) {
   const compact = text.replace(/\s+/g, ' ').trim()
   if (compact.length <= max) return compact
-  return `${compact.slice(0, max - 1).trimEnd()}…`
+  const cut = compact.slice(0, max)
+  const lastSpace = cut.lastIndexOf(' ')
+  const words = lastSpace > 0 ? cut.slice(0, lastSpace) : cut.slice(0, max - 1)
+  return `${words.replace(/[\s.,;:]+$/, '')}…`
 }
 
 export function mercadoHomeTitle() {
@@ -35,17 +44,47 @@ export function mercadoHomeDescription() {
   return clampMetaDescription(MERCADO_SEO.description)
 }
 
-export function mercadoCategoryTitle(category: VendorCategory) {
-  return `${VENDOR_CATEGORY_LABEL[category]} en Siguatepeque | ${MERCADO_SEO.name}`
+/** Whole-word match that ignores accents and case. */
+function mentions(text: string, phrase: string) {
+  const words = (value: string) =>
+    ` ${value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()} `
+  return words(text).includes(words(phrase))
+}
+
+function vendorHook(category: VendorCategory) {
+  return VENDOR_TITLE_HOOK[category] ?? 'Negocio local'
 }
 
 export function mercadoVendorTitle(vendor: Pick<PublicVendorCard, 'name' | 'category'>) {
-  const hook = VENDOR_TITLE_HOOK[vendor.category as VendorCategory] ?? 'Negocio local'
-  return `${vendor.name} - ${hook} en Siguatepeque | ${MERCADO_SEO.name}`
+  const hook = vendorHook(vendor.category)
+  let title = vendor.name
+  if (!mentions(vendor.name, hook)) title += `: ${hook}`
+  if (!mentions(vendor.name, MERCADO_SEO.city)) title += ` en ${MERCADO_SEO.city}`
+  const withSite = `${title} | ${MERCADO_SEO.shortName}`
+  return withSite.length <= TITLE_MAX ? withSite : title
 }
 
-export function mercadoVendorDescription(vendor: Pick<PublicVendorCard, 'description'>) {
-  return clampMetaDescription(`${vendor.description} Pide por WhatsApp y recoge en Siguatepeque.`)
+export function mercadoVendorDescription(
+  vendor: Pick<PublicVendorCard, 'description' | 'category' | 'address' | 'stallLocation' | 'phone'>
+) {
+  const hook = vendorHook(vendor.category)
+  const hasHook = mentions(vendor.description, hook)
+  const hasCity = mentions(vendor.description, MERCADO_SEO.city)
+  // In front, so that truncating a long description never drops them.
+  const lead = hasCity ? (hasHook ? '' : `${hook}.`) : `${hasHook ? 'En' : `${hook} en`} ${MERCADO_SEO.city}.`
+  let text = clampMetaDescription(`${lead} ${vendor.description}`)
+
+  const location = vendorLocationLine(vendor)
+  const extras = [location && `Dirección: ${location.replace(/\.$/, '')}.`, vendor.phone && `Tel. ${vendor.phone}.`]
+  for (const extra of extras) {
+    if (extra && !text.endsWith('…') && text.length + extra.length + 1 <= META_MAX) text += ` ${extra}`
+  }
+  return text
 }
 
 export function mercadoAssetUrl(path: string | null | undefined) {
@@ -58,12 +97,12 @@ export function mercadoHomeCanonical() {
 }
 
 export function mercadoInscriptionTitle() {
-  return `Inscribe tu negocio | ${MERCADO_SEO.name}`
+  return `Registra tu negocio gratis en Siguatepeque | ${MERCADO_SEO.shortName}`
 }
 
 export function mercadoInscriptionDescription() {
   return clampMetaDescription(
-    'Inscribe tu negocio de Siguatepeque en sigua-online.com. El registro básico es gratis; la inscripción destacada cuesta L. 1,500 al año. Revisamos cada solicitud antes de publicarla.'
+    'Registra gratis tu negocio de Siguatepeque y ten tu propia página con WhatsApp, dirección y horario. El Destacado cuesta L. 1,500 al año.'
   )
 }
 

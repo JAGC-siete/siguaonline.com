@@ -12,7 +12,8 @@ No hay `company_id`, companies, planilla ni SuperAdmin de RRHH. `humanosisu.net`
 | Host | Producto | Notas |
 | --- | --- | --- |
 | `webycitas.humanosisu.net` (y el dominio de Railway, `localhost`) | Webycitas | Magnet en `/`, operador en `/admin`, dueño en `/app` |
-| `mercado.humanosisu.net` | Directorio | Host canónico hoy (`NEXT_PUBLIC_MERCADO_SITE_URL=https://mercado.humanosisu.net`). Cuando el canónico pase a `sigua-online.com`, 301 allá salvo `/api/*` |
+| `sigua-online.humanosisu.net` | Directorio | Host canónico hoy (`NEXT_PUBLIC_MERCADO_SITE_URL=https://sigua-online.humanosisu.net`). Cuando el canónico pase a `sigua-online.com`, 301 allá salvo `/api/*` |
+| `mercado.humanosisu.net` | Directorio | Host viejo: 301 al canónico salvo `/api/*`. Al 24 de diciembre de 2026 no tiene registro DNS: hay que crear el CNAME y agregar el dominio en Railway para que redirija |
 | `sigua-online.com`, `www.sigua-online.com` | Directorio | Todavía sin DNS. `sigua-online.com` será el canónico; `www.` hace 301 |
 | `sigua.localhost` | Directorio en local | `http://sigua.localhost:3000` |
 
@@ -23,14 +24,26 @@ Cómo funciona: `middleware.ts` llama a `routeForHost` (`lib/hosts.ts`).
 - `router.pathname` del directorio sí trae `/sigua`: para comparar rutas usa `stripSiguaPrefix` (`lib/mercado/paths.ts`).
 - Cookies por host (sin `Domain=`): el directorio y Webycitas nunca comparten cookie de sesión.
 
-Corte hecho el 22 de diciembre de 2026: `mercado.humanosisu.net` lo atiende este servicio, y el servicio `mercado-sigua` quedó sin despliegue (su repo está archivado). Falta `sigua-online.com`: cuando tenga DNS se agrega como custom domain (ver Railway) y `NEXT_PUBLIC_MERCADO_SITE_URL` pasa a `https://sigua-online.com`. Es build ARG, así que el cambio requiere un nuevo deploy.
+Corte hecho el 22 de diciembre de 2026: este servicio pasó a atender el directorio, y el servicio `mercado-sigua` quedó sin despliegue (su repo está archivado). Falta `sigua-online.com`.
+
+Para pasar a `sigua-online.com`:
+
+1. Conecta el DNS y agrega `sigua-online.com` y `www.sigua-online.com` como custom domains (ver Railway). Deja `sigua-online.humanosisu.net` en Railway para que siga redirigiendo.
+2. Cambia `NEXT_PUBLIC_MERCADO_SITE_URL` a `https://sigua-online.com`.
+3. Haz un nuevo deploy (es build ARG).
+4. En Supabase Auth, agrega `https://sigua-online.com/auth/update-password**` a la Redirect Allow List.
+5. En Search Console, da de alta el dominio nuevo y envía `https://sigua-online.com/sitemap.xml`.
+
+Negocios de muestra: `npm run seed:directory` agrega cinco fichas y `npm run seed:directory -- --delete` las borra. Fuera de localhost exige además `-- --remote`.
+
+Orden en producción: migración, deploy y al final las fichas de muestra. El código anterior no entiende una ficha sin WhatsApp (mostraría el número de soporte), así que bórralas antes de volver a un deploy viejo.
 
 ### GTM: dos productos, un solo puente
 
 | Producto | Host | Funnel | Precio |
 | --- | --- | --- | --- |
 | **Webycitas** | `webycitas.humanosisu.net` | Magnet → lead → site `/p/[slug]` → suite owner | Packs desde L. 990/mes (copy en `DEMO_LOCAL_COPY` / `WEBYCITAS_PRICING_PACKS`) |
-| **Mercado Digital de Siguatepeque** | `sigua-online.com` (hoy `mercado.humanosisu.net`) | Directorio de negocios de Siguatepeque | Inscripción básica gratis · destacada L. 1,500/año |
+| **Mercado Digital de Siguatepeque** | `sigua-online.com` (hoy `sigua-online.humanosisu.net`) | Directorio de negocios de Siguatepeque | Inscripción básica gratis · destacada L. 1,500/año |
 
 Mercado (sigua-online.com) → Webycitas: solo un CTA para dueños con `?ref=sigua-online` y el enlace al sitio de cada negocio. Comparten app y base de datos, pero no tablas de negocio (`mercado_*` no son `sites`/`leads`), ni cookies (cada host tiene las suyas), ni ads.
 
@@ -98,6 +111,7 @@ Rutas públicas (el archivo vive en `pages/sigua/<ruta>`, la API en `pages/api/s
 | --- | --- |
 | `/` | Directorio de negocios |
 | `/inscripcion` | Inscripción → `mercado_vendor_applications` |
+| `/categoria/[slug]` | Negocios de una categoría (`/categoria/restaurantes`). Sin negocios responde 200 con `noindex`. `/?categoria=x` lleva aquí |
 | `/negocios/[slug]` | Ficha de negocio |
 | `/mercado-san-pablo` | Página del Mercado Municipal San Pablo (visita física) |
 | `/app/login` | Login del directorio (super_admin + vendor) |
@@ -112,7 +126,8 @@ Rutas públicas (el archivo vive en `pages/sigua/<ruta>`, la API en `pages/api/s
 | `POST /api/auth/login` | Login (rate limit, role gate, claim vendor) |
 | `POST /api/mercado/inscriptions` | Alta pública de solicitud |
 | `/api/admin/mercado/*` | APIs de operador (JWT `super_admin`, service role) |
-| `/robots.txt` | `public/sigua-robots.txt` |
+| `/robots.txt` | Lo genera `middleware.ts`: bloquea `/api/` y anuncia el sitemap con URL absoluta. `/app/*` y `/auth/*` se pueden rastrear, pero responden `X-Robots-Tag: noindex` |
+| `/sitemap.xml` | Home, inscripción, `/mercado-san-pablo`, categorías con negocios y fichas activas. 503 si la base falla |
 
 301 de la marca anterior (un solo salto):
 
@@ -156,7 +171,7 @@ Las de `.env.example`:
 | Variable | Uso |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | URL pública de Webycitas. Build ARG |
-| `NEXT_PUBLIC_MERCADO_SITE_URL` | URL pública del directorio (hoy `https://mercado.humanosisu.net`, luego `https://sigua-online.com`). Canonical, correos y 301. Build ARG |
+| `NEXT_PUBLIC_MERCADO_SITE_URL` | URL pública del directorio (hoy `https://sigua-online.humanosisu.net`, luego `https://sigua-online.com`). Canonical, correos, sitemap, robots y 301. Build ARG |
 | `RESEND_FROM` | Remitente de Webycitas. No “SISU Nómina” |
 | `MERCADO_RESEND_FROM` | Remitente del directorio. Hoy `noreply@humanosisu.net`, el mismo dominio verificado en Resend que usa Webycitas |
 | `NOTIFY_EMAIL` / `MERCADO_INSCRIPTION_NOTIFY_EMAIL` | Destino de avisos internos y de inscripción |
@@ -173,7 +188,8 @@ Servicio `webycitas` en el project `handsome-forgiveness`. Un solo proceso Node 
 Custom domains (CNAME al host de Railway, DNS en Cloudflare sin proxy):
 
 - `webycitas.humanosisu.net`
-- `mercado.humanosisu.net` (desde el 22 de diciembre de 2026)
+- `sigua-online.humanosisu.net`
+- `mercado.humanosisu.net` (falta: ver Hosts)
 
 Para agregar otro dominio, por ejemplo `sigua-online.com` y `www.`:
 

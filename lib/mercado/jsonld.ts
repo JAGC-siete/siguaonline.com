@@ -1,15 +1,12 @@
-import { VENDOR_CATEGORIES, type VendorCategory } from './categories'
+import { isServiceCategory } from './buy-flow'
+import { hasCategoryPage, VENDOR_CATEGORY_LABEL, type VendorCategory } from './categories'
 import { MERCADO_GEO, MERCADO_SEO, SAN_PABLO_MARKET } from './home'
+import { isInSanPabloMarket } from './location'
 import { mercadoHomeCanonical, mercadoVendorCanonical, mercadoAssetUrl } from './meta'
-import {
-  mercadoCategoryPath,
-  mercadoHomePath,
-  mercadoInscriptionPath,
-  mercadoV2HomePath,
-  mercadoVendorPath,
-} from './paths'
+import { mercadoCategoryPath, mercadoV2HomePath } from './paths'
+import { VENDOR_PAYMENT_METHOD_LABEL } from './payments'
 import { mercadoAbsoluteUrl } from './public-url'
-import { parseHoursWindow } from './stall-status'
+import { parseOpeningWindows } from './stall-status'
 import { vendorWhatsAppDigits } from './whatsapp'
 import type { PublicVendorCard } from './schema'
 
@@ -26,7 +23,15 @@ const SCHEMA_WEEKDAYS = [
 export function vendorSchemaType(category: VendorCategory) {
   switch (category) {
     case 'comida':
-      return 'FoodEstablishment'
+      return 'Restaurant'
+    case 'ferreteria':
+      return 'HardwareStore'
+    case 'hospedaje':
+      return 'Hotel'
+    case 'belleza':
+      return 'BeautySalon'
+    case 'salud':
+      return 'MedicalBusiness'
     case 'verduras':
     case 'frutas':
     case 'granos':
@@ -50,17 +55,13 @@ function padClock(totalMinutes: number) {
 }
 
 export function openingHoursSpecification(hoursNote: string | null) {
-  const window = parseHoursWindow(hoursNote)
-  if (!window) return undefined
-  const dayOfWeek = window.closedSunday ? SCHEMA_WEEKDAYS.slice(0, 6) : [...SCHEMA_WEEKDAYS]
-  return [
-    {
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek,
-      opens: padClock(window.startMin),
-      closes: padClock(window.endMin),
-    },
-  ]
+  return parseOpeningWindows(hoursNote)?.map((window) => ({
+    '@type': 'OpeningHoursSpecification',
+    dayOfWeek: window.days.map((day) => SCHEMA_WEEKDAYS[(day + 6) % 7]!),
+    opens: padClock(window.startMin),
+    // Google reads 00:00–23:59 as "open 24 hours".
+    closes: window.endMin === 1440 ? '23:59' : padClock(window.endMin),
+  }))
 }
 
 export function schemaTelephone(whatsapp: string | null) {
@@ -111,11 +112,28 @@ export function mercadoDirectoryJsonLd(vendors: PublicVendorCard[]) {
   }
 }
 
+export function mapsSearchUrl(latitude: number, longitude: number) {
+  return `https://www.google.com/maps/search/?api=1&query=${latitude}%2C${longitude}`
+}
+
 export function mercadoVendorJsonLd(vendor: PublicVendorCard) {
-  const category = vendor.category as VendorCategory
-  const telephone = schemaTelephone(vendor.whatsapp)
+  const category = vendor.category
+  const telephone = schemaTelephone(vendor.phone ?? vendor.whatsapp)
   const image = mercadoAssetUrl(vendor.logoUrl)
   const hours = openingHoursSpecification(vendor.hoursNote)
+  const inMarket = isInSanPabloMarket(vendor)
+  const streetAddress = inMarket ? `${SAN_PABLO_MARKET.name}, ${vendor.stallLocation}` : vendor.address
+  const ownGeo =
+    vendor.latitude !== null && vendor.longitude !== null
+      ? { latitude: vendor.latitude, longitude: vendor.longitude }
+      : null
+  const geo = ownGeo ?? (inMarket ? { latitude: MERCADO_GEO.latitude, longitude: MERCADO_GEO.longitude } : null)
+  const hasMap = ownGeo
+    ? mapsSearchUrl(ownGeo.latitude, ownGeo.longitude)
+    : inMarket
+      ? MERCADO_GEO.mapsUrl
+      : null
+  const offered = isServiceCategory(category) ? 'Service' : 'Product'
 
   return {
     '@context': 'https://schema.org',
@@ -128,46 +146,39 @@ export function mercadoVendorJsonLd(vendor: PublicVendorCard) {
     ...(telephone ? { telephone } : {}),
     address: {
       '@type': 'PostalAddress',
-      streetAddress: vendor.stallLocation
-        ? `${SAN_PABLO_MARKET.name}, ${vendor.stallLocation}`
-        : SAN_PABLO_MARKET.streetAddress,
+      ...(streetAddress ? { streetAddress } : {}),
       addressLocality: MERCADO_SEO.city,
       addressRegion: MERCADO_SEO.region,
       addressCountry: MERCADO_SEO.country,
     },
-    geo: {
-      '@type': 'GeoCoordinates',
-      latitude: MERCADO_GEO.latitude,
-      longitude: MERCADO_GEO.longitude,
-    },
-    hasMap: MERCADO_GEO.mapsUrl,
+    ...(geo ? { geo: { '@type': 'GeoCoordinates', ...geo } } : {}),
+    ...(hasMap ? { hasMap } : {}),
     ...(hours ? { openingHoursSpecification: hours } : {}),
     ...(vendor.products.length
       ? {
           makesOffer: vendor.products.map((name) => ({
             '@type': 'Offer',
-            name,
-            itemOffered: {
-              '@type': 'Product',
-              name,
-            },
-            availability: 'https://schema.org/InStoreOnly',
+            itemOffered: { '@type': offered, name },
           })),
         }
       : {}),
     ...(vendor.paymentMethods.length
       ? {
-          acceptedPaymentMethod: vendor.paymentMethods.map((method) =>
-            method === 'efectivo' ? 'https://schema.org/Cash' : 'https://schema.org/ByBankTransferInAdvance'
-          ),
+          paymentAccepted: vendor.paymentMethods
+            .map((method) => VENDOR_PAYMENT_METHOD_LABEL[method])
+            .join(', '),
         }
       : {}),
-    containedInPlace: {
-      '@type': 'ShoppingCenter',
-      '@id': mercadoPlaceId(),
-      name: SAN_PABLO_MARKET.name,
-      url: mercadoAbsoluteUrl(mercadoV2HomePath()),
-    },
+    ...(inMarket
+      ? {
+          containedInPlace: {
+            '@type': 'ShoppingCenter',
+            '@id': mercadoPlaceId(),
+            name: SAN_PABLO_MARKET.name,
+            url: mercadoAbsoluteUrl(mercadoV2HomePath()),
+          },
+        }
+      : {}),
     areaServed: {
       '@type': 'City',
       name: MERCADO_SEO.city,
@@ -175,36 +186,20 @@ export function mercadoVendorJsonLd(vendor: PublicVendorCard) {
   }
 }
 
-export function mercadoSitemapUrls(vendorSlugs: string[] = []) {
-  const today = new Date().toISOString().split('T')[0]
-  const slugs = vendorSlugs
-
-  return [
-    {
-      loc: mercadoHomePath(),
-      changefreq: 'daily' as const,
-      priority: 0.9,
-      lastmod: today,
-    },
-    {
-      loc: mercadoInscriptionPath(),
-      changefreq: 'monthly' as const,
-      priority: 0.6,
-      lastmod: today,
-    },
-    ...VENDOR_CATEGORIES.map((category) => ({
-      loc: mercadoCategoryPath(category),
-      changefreq: 'weekly' as const,
-      priority: 0.7,
-      lastmod: today,
-    })),
-    ...slugs.map((slug) => ({
-      loc: mercadoVendorPath(slug),
-      changefreq: 'daily' as const,
-      priority: 0.8,
-      lastmod: today,
-    })),
+export function mercadoVendorBreadcrumbJsonLd(vendor: PublicVendorCard) {
+  const category = vendor.category
+  const trail = [
+    { name: MERCADO_SEO.name, item: mercadoHomeCanonical() },
+    ...(hasCategoryPage(category)
+      ? [{ name: VENDOR_CATEGORY_LABEL[category], item: mercadoAbsoluteUrl(mercadoCategoryPath(category)) }]
+      : []),
+    { name: vendor.name, item: mercadoVendorCanonical(vendor.slug) },
   ]
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: trail.map((crumb, index) => ({ '@type': 'ListItem', position: index + 1, ...crumb })),
+  }
 }
 
 export function serializeJsonLd(data: unknown) {

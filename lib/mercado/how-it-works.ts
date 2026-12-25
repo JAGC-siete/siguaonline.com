@@ -1,4 +1,4 @@
-/** Micro-guía del comprador: Pickup por WhatsApp. */
+/** Micro-guía del comprador. Algunos negocios solo publican teléfono. */
 export const MERCADO_HOW_IT_WORKS_STEPS = [
   {
     n: 1,
@@ -7,8 +7,8 @@ export const MERCADO_HOW_IT_WORKS_STEPS = [
   },
   {
     n: 2,
-    title: 'Pide por WhatsApp',
-    body: 'Toca Pedir y Recoger. El mensaje ya lleva el negocio y lo que quieres.',
+    title: 'Escríbele o llámale',
+    body: 'Usa el botón de WhatsApp o el de llamar de cada negocio y dile qué necesitas.',
   },
   {
     n: 3,

@@ -51,20 +51,36 @@ export const vendorSlugSchema = z
     message: 'Ese slug está reservado. Elige otro.',
   })
 
+/** The buttons dial every digit, so two numbers, an extension or a typo would call nobody. */
+function isOneNumber(value: string): boolean {
+  const digits = value.replace(/\D/g, '')
+  return /^(504)?\d{8}$/.test(digits) || (value.startsWith('+') && /^(?!504)\d{10,15}$/.test(digits))
+}
+
 export const vendorWhatsappSchema = z
   .string()
   .trim()
   .min(8, 'Incluye un número de WhatsApp.')
   .max(30, 'El WhatsApp no puede pasar de 30 caracteres.')
-  .refine((value) => (value.match(/\d/g) || []).length >= 7, {
-    message: 'Incluye un número real de teléfono o WhatsApp.',
+  .refine(isOneNumber, {
+    message: 'Escribe un solo WhatsApp con sus 8 dígitos. Si no es de Honduras, empieza con + y el código del país.',
   })
+
+export const vendorPhoneSchema = z
+  .string()
+  .trim()
+  .max(30, 'El teléfono no puede pasar de 30 caracteres.')
+  .refine(isOneNumber, {
+    message: 'Escribe un solo teléfono con sus 8 dígitos, sin extensión.',
+  })
+
+export const VENDOR_CONTACT_REQUIRED_MESSAGE = 'Escribe al menos un WhatsApp o un teléfono.'
 
 export const vendorContactEmailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .email('Incluí un correo válido para el login del locatario.')
+  .email('Incluye un correo válido para el login del locatario.')
   .max(160, 'El correo no puede pasar de 160 caracteres.')
 
 /** https absoluta o ruta interna. Bloquea javascript:, data:, http. */
@@ -85,6 +101,21 @@ export const vendorStallLocationSchema = z
   .min(2, 'La ubicación necesita al menos 2 caracteres.')
   .max(80, 'La ubicación no puede pasar de 80 caracteres.')
 
+export const vendorAddressSchema = z
+  .string()
+  .trim()
+  .min(5, 'La dirección necesita al menos 5 caracteres.')
+  .max(160, 'La dirección no puede pasar de 160 caracteres.')
+
+const COORDINATES_MESSAGE = 'Revisa la latitud y la longitud: van las dos o ninguna.'
+export const vendorLatitudeSchema = z.number({ message: COORDINATES_MESSAGE }).min(-90, COORDINATES_MESSAGE).max(90, COORDINATES_MESSAGE)
+export const vendorLongitudeSchema = z.number({ message: COORDINATES_MESSAGE }).min(-180, COORDINATES_MESSAGE).max(180, COORDINATES_MESSAGE)
+
+/** Both or neither: half a pair puts the business on the equator. */
+function hasCoordinatePair(value: { latitude?: number | null; longitude?: number | null }) {
+  return (value.latitude ?? null) === null ? (value.longitude ?? null) === null : (value.longitude ?? null) !== null
+}
+
 export const vendorHoursNoteSchema = z
   .string()
   .trim()
@@ -99,24 +130,19 @@ export const vendorProductNameSchema = z
 
 export const vendorProductsSchema = z
   .array(vendorProductNameSchema)
-  .min(1, 'Incluí al menos 1 producto principal.')
+  .min(1, 'Incluye al menos 1 producto principal.')
   .max(5, 'Máximo 5 productos principales.')
 
 export const VENDOR_PAYMENT_METHODS = ['efectivo', 'transferencia_bac'] as const
 export type VendorPaymentMethod = (typeof VENDOR_PAYMENT_METHODS)[number]
 
-export const DEFAULT_VENDOR_PAYMENT_METHODS: VendorPaymentMethod[] = [
-  'efectivo',
-  'transferencia_bac',
-]
-
 export const vendorPaymentMethodSchema = z.enum(VENDOR_PAYMENT_METHODS, {
-  message: 'Elegí efectivo o transferencia BAC.',
+  message: 'Elige efectivo o transferencia BAC.',
 })
 
+/** Empty = not confirmed by the business; the listing then shows no payment section. */
 export const vendorPaymentMethodsSchema = z
   .array(vendorPaymentMethodSchema)
-  .min(1, 'Elegí al menos un método de pago.')
   .max(4)
   .transform((methods) => [...new Set(methods)])
 
@@ -137,19 +163,24 @@ const createVendorFields = {
   slug: optionalFilled(vendorSlugSchema),
   category: vendorCategorySchema,
   description: vendorDescriptionSchema,
-  whatsapp: vendorWhatsappSchema,
+  whatsapp: optionalFilled(vendorWhatsappSchema),
+  phone: optionalFilled(vendorPhoneSchema),
   contactEmail: optionalFilled(vendorContactEmailSchema),
   logoUrl: optionalFilled(vendorLogoUrlSchema),
   stallLocation: optionalFilled(vendorStallLocationSchema),
+  address: optionalFilled(vendorAddressSchema),
+  latitude: vendorLatitudeSchema.nullable().optional(),
+  longitude: vendorLongitudeSchema.nullable().optional(),
   hoursNote: optionalFilled(vendorHoursNoteSchema),
   products: z.preprocess(compactStringList, vendorProductsSchema),
   paymentMethods: z.preprocess(
-    (value) => (value === undefined || value === null ? DEFAULT_VENDOR_PAYMENT_METHODS : value),
-    vendorPaymentMethodsSchema.default(DEFAULT_VENDOR_PAYMENT_METHODS)
+    (value) => (value === undefined || value === null ? [] : value),
+    vendorPaymentMethodsSchema.default([])
   ),
   gallery: z.preprocess((value) => (value === undefined || value === null ? [] : value), vendorGallerySchema.default([])),
   status: vendorStatusSchema.default('active'),
   featured: z.boolean().default(false),
+  isUnclaimed: z.boolean().default(false),
   vipExpiresAt: z
     .string()
     .datetime({ offset: true })
@@ -158,7 +189,13 @@ const createVendorFields = {
   vipNotes: optionalFilled(z.string().trim().max(500)),
 }
 
-export const createVendorSchema = z.object(createVendorFields)
+export const createVendorSchema = z
+  .object(createVendorFields)
+  .refine((payload) => Boolean(payload.whatsapp || payload.phone), {
+    message: VENDOR_CONTACT_REQUIRED_MESSAGE,
+    path: ['whatsapp'],
+  })
+  .refine(hasCoordinatePair, { message: COORDINATES_MESSAGE, path: ['latitude'] })
 
 export type CreateVendorInput = z.infer<typeof createVendorSchema>
 export type CreateVendorPayload = Omit<CreateVendorInput, 'slug'> & { slug: string }
@@ -169,39 +206,32 @@ export const updateVendorSchema = z
     slug: vendorSlugSchema.optional(),
     category: vendorCategorySchema.optional(),
     description: vendorDescriptionSchema.optional(),
-    whatsapp: vendorWhatsappSchema.optional(),
+    whatsapp: vendorWhatsappSchema.nullable().optional(),
+    phone: vendorPhoneSchema.nullable().optional(),
     contactEmail: vendorContactEmailSchema.nullable().optional(),
     logoUrl: vendorLogoUrlSchema.nullable().optional(),
     stallLocation: vendorStallLocationSchema.nullable().optional(),
+    address: vendorAddressSchema.nullable().optional(),
+    latitude: vendorLatitudeSchema.nullable().optional(),
+    longitude: vendorLongitudeSchema.nullable().optional(),
     hoursNote: vendorHoursNoteSchema.nullable().optional(),
     products: vendorProductsSchema.optional(),
     paymentMethods: vendorPaymentMethodsSchema.optional(),
     gallery: vendorGallerySchema.optional(),
     status: vendorStatusSchema.optional(),
     featured: z.boolean().optional(),
+    isUnclaimed: z.boolean().optional(),
     vipExpiresAt: z.string().datetime({ offset: true }).nullable().optional(),
     vipNotes: z.string().trim().max(500).nullable().optional(),
   })
-  .refine(
-    (payload) =>
-      payload.name !== undefined ||
-      payload.slug !== undefined ||
-      payload.category !== undefined ||
-      payload.description !== undefined ||
-      payload.whatsapp !== undefined ||
-      payload.contactEmail !== undefined ||
-      payload.logoUrl !== undefined ||
-      payload.stallLocation !== undefined ||
-      payload.hoursNote !== undefined ||
-      payload.products !== undefined ||
-      payload.paymentMethods !== undefined ||
-      payload.gallery !== undefined ||
-      payload.status !== undefined ||
-      payload.featured !== undefined ||
-      payload.vipExpiresAt !== undefined ||
-      payload.vipNotes !== undefined,
-    { message: 'No hay cambios que guardar.' }
-  )
+  .refine((payload) => Object.values(payload).some((value) => value !== undefined), {
+    message: 'No hay cambios que guardar.',
+  })
+  .refine((payload) => !(payload.whatsapp === null && payload.phone === null), {
+    message: VENDOR_CONTACT_REQUIRED_MESSAGE,
+    path: ['whatsapp'],
+  })
+  .refine(hasCoordinatePair, { message: COORDINATES_MESSAGE, path: ['latitude'] })
 
 export type UpdateVendorInput = z.input<typeof updateVendorSchema>
 
@@ -233,13 +263,20 @@ export const publicVendorCardSchema = z.object({
   category: vendorCategorySchema,
   description: vendorDescriptionSchema,
   whatsapp: vendorWhatsappSchema.nullable(),
+  phone: vendorPhoneSchema.nullable(),
   logoUrl: vendorLogoUrlSchema.nullable(),
+  /** Stall or aisle inside the San Pablo market. null = the business is elsewhere (see address). */
   stallLocation: vendorStallLocationSchema.nullable(),
+  address: vendorAddressSchema.nullable(),
+  latitude: vendorLatitudeSchema.nullable(),
+  longitude: vendorLongitudeSchema.nullable(),
   hoursNote: vendorHoursNoteSchema.nullable(),
-  products: vendorProductsSchema,
+  products: z.array(vendorProductNameSchema).max(5),
   paymentMethods: vendorPaymentMethodsSchema,
   gallery: vendorGallerySchema,
   featured: z.boolean(),
+  /** Listed from public sources; the owner has not confirmed it. */
+  isUnclaimed: z.boolean(),
 })
 
 export type PublicVendorCard = z.infer<typeof publicVendorCardSchema>

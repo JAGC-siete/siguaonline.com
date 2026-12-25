@@ -3,10 +3,16 @@ import assert from 'node:assert/strict'
 import {
   looksLikeInscriptionBot,
   mercadoInscriptionFieldErrors,
+  mercadoInscriptionHelpHref,
   mercadoInscriptionToApplicationRow,
+  mercadoPresencePlanAdminLabel,
   mercadoPresencePlanNotifyLabel,
   parseMercadoInscription,
+  MERCADO_CLAIM_AUTHORIZATION_TEXT,
+  MERCADO_CLAIM_UNAVAILABLE_MESSAGE,
   MERCADO_INSCRIPTION_AUTHORIZATION_TEXT,
+  MERCADO_PLAN_FEATURES,
+  MERCADO_PLAN_PAYMENT_NOTE,
   MERCADO_PRESENCE_PLAN_COPY,
 } from '../lib/mercado/inscription-schema'
 import {
@@ -22,6 +28,8 @@ import {
 } from '../lib/mercado/paths'
 import { isReservedVendorSlug } from '../lib/mercado/slug'
 import { parseCreateVendor } from '../lib/mercado/schema'
+import { sortVendorsForDirectory } from '../lib/mercado/vendors-db'
+import { CARNICERIA_FIXTURE, PATIO_FIXTURE } from './fixtures/vendors'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -44,7 +52,7 @@ describe('mercado: solicitud de registro de local', () => {
     assert.equal(parsed.data.whatsapp, '9999-0000')
   })
 
-  it('acepta el camino feliz VIP', () => {
+  it('acepta el camino feliz Destacado', () => {
     const parsed = parseMercadoInscription({ ...valid, presencePlan: 'featured_vip' })
     assert.equal(parsed.success, true)
     if (!parsed.success) return
@@ -67,8 +75,13 @@ describe('mercado: solicitud de registro de local', () => {
   })
 
   it('rechaza WhatsApp sin dígitos suficientes', () => {
-    const parsed = parseMercadoInscription({ ...valid, whatsapp: 'abc-defg' })
-    assert.equal(parsed.success, false)
+    for (const whatsapp of ['abc-defg', '9999-000', '99990-0001', '9999-0001 / 9999-0002']) {
+      const parsed = parseMercadoInscription({ ...valid, whatsapp })
+      assert.equal(parsed.success, false, whatsapp)
+      if (!parsed.success) {
+        assert.match(mercadoInscriptionFieldErrors(parsed.error).whatsapp ?? '', /un solo WhatsApp con sus 8 dígitos/)
+      }
+    }
   })
 
   it('rechaza sin autorización', () => {
@@ -109,12 +122,63 @@ describe('mercado: solicitud de registro de local', () => {
     assert.equal('photoUrl' in parsed.data, false)
   })
 
-  it('rechaza número de puesto vacío', () => {
-    const parsed = parseMercadoInscription({ ...valid, stallNumber: '  ' })
-    assert.equal(parsed.success, false)
-    if (!parsed.success) {
-      assert.match(mercadoInscriptionFieldErrors(parsed.error).stallNumber ?? '', /puesto/)
+  it('pide dirección o ubicación, en la ciudad o en el mercado, hasta 120 caracteres', () => {
+    const empty = parseMercadoInscription({ ...valid, stallNumber: '  ' })
+    assert.equal(empty.success, false)
+    if (!empty.success) {
+      assert.match(mercadoInscriptionFieldErrors(empty.error).stallNumber ?? '', /dirección o ubicación/)
     }
+
+    const city = parseMercadoInscription({ ...valid, stallNumber: 'Barrio El Centro, frente al parque' })
+    assert.equal(city.success, true)
+    assert.equal(parseMercadoInscription({ ...valid, stallNumber: 'a'.repeat(120) }).success, true)
+
+    const long = parseMercadoInscription({ ...valid, stallNumber: 'a'.repeat(121) })
+    assert.equal(long.success, false)
+    if (!long.success) {
+      assert.match(mercadoInscriptionFieldErrors(long.error).stallNumber ?? '', /120 caracteres/)
+    }
+  })
+
+  it('claimSlug es opcional y se valida como slug de ficha', () => {
+    const absent = parseMercadoInscription(valid)
+    assert.equal(absent.success, true)
+    if (absent.success) assert.equal(absent.data.claimSlug, undefined)
+
+    const claim = parseMercadoInscription({ ...valid, claimSlug: 'ferreteria-el-carmen' })
+    assert.equal(claim.success, true)
+    if (claim.success) assert.equal(claim.data.claimSlug, 'ferreteria-el-carmen')
+
+    for (const claimSlug of ['', 'x', 'Con espacios', '../admin', 'inscripcion', null, 7, ['a']]) {
+      const parsed = parseMercadoInscription({ ...valid, claimSlug })
+      assert.equal(parsed.success, false, JSON.stringify(claimSlug))
+      if (parsed.success) continue
+      const message = mercadoInscriptionFieldErrors(parsed.error).claimSlug
+      assert.equal(message, MERCADO_CLAIM_UNAVAILABLE_MESSAGE)
+      assert.equal(/slug/i.test(message), false)
+    }
+  })
+
+  it('un reclamo guarda la ficha que resolvió el servidor; un registro normal, ninguna', () => {
+    const receivedAt = new Date('2026-12-24T18:00:00.000Z')
+    const vendorId = '3f0e8a52-6f0a-4a54-9d5c-0f6b7f1f2a11'
+
+    const normal = parseMercadoInscription({ ...valid, claim_vendor_id: vendorId, claimVendorId: vendorId })
+    assert.equal(normal.success, true)
+    if (!normal.success) return
+    const normalRow = mercadoInscriptionToApplicationRow(normal.data, receivedAt)
+    assert.equal(normalRow.claim_vendor_id, null)
+    assert.equal(normalRow.authorization_text, MERCADO_INSCRIPTION_AUTHORIZATION_TEXT)
+
+    const claim = parseMercadoInscription({ ...valid, claimSlug: 'ferreteria-el-carmen' })
+    assert.equal(claim.success, true)
+    if (!claim.success) return
+    const claimRow = mercadoInscriptionToApplicationRow(claim.data, receivedAt, vendorId)
+    assert.equal(claimRow.claim_vendor_id, vendorId)
+    assert.equal(claimRow.authorization_text, MERCADO_CLAIM_AUTHORIZATION_TEXT)
+    assert.equal(claimRow.status, 'received')
+    assert.equal('vendor_id' in claimRow, false)
+    assert.equal('claimSlug' in claimRow, false)
   })
 
   it('rechaza nombre de local corto', () => {
@@ -160,23 +224,113 @@ describe('mercado: solicitud de registro de local', () => {
       inscription: vipParsed.data,
       receivedAt: new Date('2026-09-17T20:00:00.000Z'),
     })
-    assert.match(vipMail.html, /VIP L\. 1,500/)
-    assert.match(vipMail.html, /aportación/)
+    assert.match(vipMail.html, /Destacado, L\. 1,500 al año/)
+    assert.equal(/VIP|sticker/.test(vipMail.html), false)
     assert.equal(/pagado|cobro registrado|pago recibido/i.test(vipMail.html), false)
-    assert.match(mercadoPresencePlanNotifyLabel('featured_vip'), /no registrada como pago/)
+    assert.match(mercadoPresencePlanNotifyLabel('featured_vip'), /no hay ningún pago registrado/)
+  })
+
+  it('el correo de un reclamo nombra la ficha y la enlaza', () => {
+    const parsed = parseMercadoInscription({
+      ...valid,
+      businessName: 'Ferretería Carmen e Hijos',
+      stallNumber: 'Barrio El Centro',
+      claimSlug: 'ferreteria-el-carmen',
+    })
+    assert.equal(parsed.success, true)
+    if (!parsed.success) return
+    const mail = buildMercadoInscriptionNotification({
+      inscription: parsed.data,
+      receivedAt: new Date('2026-12-24T18:00:00.000Z'),
+      claim: { name: 'Ferretería El Carmen', slug: 'ferreteria-el-carmen' },
+    })
+    assert.equal(mail.subject, 'Reclamo de ficha — Ferretería El Carmen (lo pide Carmen López)')
+    assert.ok(mail.html.includes('Ferretería El Carmen'))
+    assert.ok(mail.html.includes('Ferretería Carmen e Hijos'))
+    assert.match(mail.html, /href="https?:\/\/[^"]+\/negocios\/ferreteria-el-carmen"/)
+    assert.ok(mail.html.includes('Dirección o ubicación'))
+    assert.match(mail.html, /La ficha no ha cambiado/)
+    assert.equal(/Puesto \/ pasillo/.test(mail.html), false)
+  })
+
+  it('el correo escapa lo que escribió el visitante, con y sin reclamo', () => {
+    const attack = '<img src=x onerror=alert(1)>'
+    const parsed = parseMercadoInscription({
+      ...valid,
+      businessName: attack,
+      merchantName: '<script>alert(2)</script>',
+      stallNumber: '"><a href="https://evil.example">Local 1</a>',
+      whatsapp: '9999-0000<b>',
+    })
+    assert.equal(parsed.success, true)
+    if (!parsed.success) return
+    for (const claim of [null, { name: attack, slug: 'ferreteria-el-carmen' }]) {
+      const { html } = buildMercadoInscriptionNotification({
+        inscription: parsed.data,
+        receivedAt: new Date('2026-12-24T18:00:00.000Z'),
+        claim,
+      })
+      assert.equal(/<img|<script|<b>|<a href="https:\/\/evil/i.test(html), false)
+      assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'))
+    }
+  })
+
+  it('el asunto queda en una sola línea', () => {
+    const parsed = parseMercadoInscription({ ...valid, businessName: 'Comedor\r\nBcc: x@example.com' })
+    assert.equal(parsed.success, true)
+    if (!parsed.success) return
+    const { subject } = buildMercadoInscriptionNotification({
+      inscription: parsed.data,
+      receivedAt: new Date('2026-12-24T18:00:00.000Z'),
+    })
+    assert.equal(/[\r\n]/.test(subject), false)
   })
 
   it('acota el texto de autorización y no arrastra el typo del papel', () => {
-    assert.equal(MERCADO_PRESENCE_PLAN_COPY.basic.title, 'Registro básico')
+    assert.equal(MERCADO_PRESENCE_PLAN_COPY.basic.title, 'Básico')
     assert.equal(MERCADO_PRESENCE_PLAN_COPY.basic.price, 'Gratis')
-    assert.equal(MERCADO_PRESENCE_PLAN_COPY.featured_vip.title, 'Inscripción destacada')
+    assert.equal(MERCADO_PRESENCE_PLAN_COPY.featured_vip.title, 'Destacado')
     assert.equal(MERCADO_PRESENCE_PLAN_COPY.featured_vip.price, 'L. 1,500 al año')
-    assert.match(MERCADO_INSCRIPTION_AUTHORIZATION_TEXT, /sigua-online\.com/)
-    assert.equal(/oficial|Municipal/i.test(MERCADO_INSCRIPTION_AUTHORIZATION_TEXT), false)
-    assert.ok(MERCADO_INSCRIPTION_AUTHORIZATION_TEXT.length >= 20)
-    assert.ok(MERCADO_INSCRIPTION_AUTHORIZATION_TEXT.length <= 500)
+    for (const text of [MERCADO_INSCRIPTION_AUTHORIZATION_TEXT, MERCADO_CLAIM_AUTHORIZATION_TEXT]) {
+      assert.match(text, /sigua-online\.com/)
+      assert.equal(/oficial|Municipal/i.test(text), false)
+      // Same limits as the CHECK on mercado_vendor_applications.authorization_text.
+      assert.ok(text.length >= 20)
+      assert.ok(text.length <= 500)
+    }
+    assert.match(MERCADO_CLAIM_AUTHORIZATION_TEXT, /es mío o que su dueño me autorizó/)
     const schemaSource = readFileSync(join(process.cwd(), 'lib/mercado/inscription-schema.ts'), 'utf8')
     assert.equal(schemaSource.includes('promociones rtas'), false)
+  })
+
+  it('la comparación de planes no promete más de lo que hace el directorio', () => {
+    assert.match(mercadoPresencePlanAdminLabel('featured_vip'), /^Destacado/)
+    const copy = [
+      ...MERCADO_PLAN_FEATURES.map((feature) => feature.text),
+      MERCADO_PLAN_PAYMENT_NOTE,
+      ...Object.values(MERCADO_PRESENCE_PLAN_COPY).flatMap((plan) => [plan.title, plan.price]),
+    ].join(' ')
+    assert.equal(
+      /garant|google|insignia|sello|sticker|estad[ií]stica|reporte|m[aá]s ventas|m[aá]s clientes|primer lugar|VIP/i.test(copy),
+      false
+    )
+    assert.match(MERCADO_PLAN_PAYMENT_NOTE, /no se cobra nada/)
+    assert.match(MERCADO_PLAN_PAYMENT_NOTE, /WhatsApp después de revisar/)
+
+    // The only difference between plans is the order, and the directory list really does it.
+    const onlyFeatured = MERCADO_PLAN_FEATURES.filter((feature) => !feature.basic)
+    assert.equal(onlyFeatured.length, 1)
+    assert.match(onlyFeatured[0]?.text ?? '', /sale antes que los del plan Básico/)
+    assert.ok(MERCADO_PLAN_FEATURES.every((feature) => feature.featured_vip))
+    const sorted = sortVendorsForDirectory([
+      { ...CARNICERIA_FIXTURE, name: 'A básico', featured: false },
+      { ...PATIO_FIXTURE, name: 'Z destacado', featured: true },
+    ])
+    assert.deepEqual(sorted.map((vendor) => vendor.name), ['Z destacado', 'A básico'])
+  })
+
+  it('la ayuda va al WhatsApp del directorio con el mensaje codificado', () => {
+    assert.equal(mercadoInscriptionHelpHref('Hola & adiós'), 'https://wa.me/50432226773?text=Hola%20%26%20adi%C3%B3s')
   })
 
   it('reserva inscripcion para el formulario y deja el API en rutas públicas', () => {
@@ -212,7 +366,16 @@ describe('mercado: solicitud de registro de local', () => {
     assert.equal(/json\(\{[\s\S]*presencePlan/.test(handler), false)
   })
 
-  it('la bandeja admin lista WhatsApp, plan y autorización; crear ficha sugiere VIP', () => {
+  it('el POST público resuelve el reclamo en el servidor y nunca escribe en la ficha', () => {
+    const handler = readFileSync(join(process.cwd(), 'pages/api/sigua/mercado/inscriptions.ts'), 'utf8')
+    assert.match(handler, /\.eq\('status', 'active'\)\s*\.eq\('is_unclaimed', true\)/)
+    assert.match(handler, /status\(409\)/)
+    assert.equal(handler.match(/from\(VENDORS_TABLE\)/g)?.length, 1)
+    assert.match(handler, /from\(VENDORS_TABLE\)\s*\.select\('id, name, slug'\)/)
+    assert.equal(/contact_email/.test(handler), false)
+  })
+
+  it('la bandeja admin lista WhatsApp, plan y autorización', () => {
     const applications = readFileSync(
       join(process.cwd(), 'pages/api/sigua/admin/mercado/applications.ts'),
       'utf8'
@@ -220,16 +383,15 @@ describe('mercado: solicitud de registro de local', () => {
     assert.match(applications, /whatsapp/)
     assert.match(applications, /presence_plan/)
     assert.match(applications, /authorized_at/)
-    assert.match(applications, /Aprobá creando la ficha/)
+    assert.match(applications, /Para aprobar usa «Crear ficha»/)
 
     const inbox = readFileSync(join(process.cwd(), 'pages/sigua/app/mercado/solicitudes.tsx'), 'utf8')
     assert.match(inbox, /WhatsApp/)
     assert.match(inbox, /presence_plan/)
 
     const nueva = readFileSync(join(process.cwd(), 'pages/sigua/app/mercado/fichas/nueva.tsx'), 'utf8')
-    assert.match(nueva, /whatsapp: app\.whatsapp/)
+    assert.match(nueva, /applicationToVendorDraft\(application\)/)
     assert.match(nueva, /presence_plan === 'featured_vip'/)
-    assert.match(nueva, /featured: isVip/)
   })
 
   it('el formulario público usa el mismo Zod, honeypot y radio de plan', () => {
@@ -240,7 +402,9 @@ describe('mercado: solicitud de registro de local', () => {
     assert.match(form, /tabIndex=\{-1\}/)
     assert.match(form, /aria-hidden="true"/)
     assert.match(form, /name="website"/)
-    assert.match(form, /MERCADO_INSCRIPTION_AUTHORIZATION_TEXT/)
+    assert.match(form, /claim \? MERCADO_CLAIM_AUTHORIZATION_TEXT : MERCADO_INSCRIPTION_AUTHORIZATION_TEXT/)
+    // Off until React is ready: a native submit would put the owner's phone in the URL.
+    assert.match(form, /disabled=\{!ready \|\| sending\}/)
     assert.match(form, /required/)
     assert.equal(form.includes('type="file"'), false)
   })
