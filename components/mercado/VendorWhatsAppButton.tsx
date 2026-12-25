@@ -69,7 +69,7 @@ export default function VendorContactButtons({
           onClick={() => trackWaClick(vendor.id)}
         >
           <WhatsAppGlyph className="h-6 w-6 shrink-0" />
-          {vendorWhatsAppLabel(vendor.category, size)}
+          {vendorWhatsAppLabel(vendor.category)}
         </a>
       )}
       {phone && (

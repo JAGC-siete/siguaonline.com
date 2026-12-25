@@ -1,14 +1,14 @@
-import { Banknote, Landmark, MapPin, MessageCircle, ShoppingBag, Smartphone } from 'lucide-react'
+import { Banknote, Handshake, Landmark, MapPin, MessageCircle, ShoppingBag } from 'lucide-react'
 import { Badge } from '../ui/badge'
 import { MercadoInscriptionCompactCta } from './InscriptionCta'
 import { VendorAvatar } from './VendorCard'
 import VendorContactButtons from './VendorWhatsAppButton'
 import ClaimListingCta from './ClaimListingCta'
-import { isServiceCategory, sellsGoods, vendorHowToBuy } from '../../lib/mercado/buy-flow'
+import { isServiceCategory, vendorHowToBuy } from '../../lib/mercado/buy-flow'
 import { hasCategoryPage, VENDOR_CATEGORY_LABEL } from '../../lib/mercado/categories'
 import { mapsSearchUrl } from '../../lib/mercado/jsonld'
 import { isInSanPabloMarket } from '../../lib/mercado/location'
-import { VENDOR_PAYMENT_METHOD_HINT, VENDOR_PAYMENT_METHOD_LABEL } from '../../lib/mercado/payments'
+import { VENDOR_PAYMENT_METHOD_LABEL } from '../../lib/mercado/payments'
 import { mercadoCategoryPath, mercadoHomePath } from '../../lib/mercado/paths'
 import { mercadoStaticSrc } from '../../lib/mercado/assets'
 import type { PublicVendorCard, VendorPaymentMethod } from '../../lib/mercado/schema'
@@ -17,8 +17,8 @@ import styles from './mercado.module.css'
 
 const STEP_ICON = {
   write: MessageCircle,
-  reserve: Smartphone,
-  pickup: ShoppingBag,
+  agree: Handshake,
+  receive: ShoppingBag,
 } as const
 
 const PAYMENT_ICON: Record<VendorPaymentMethod, typeof Banknote> = {
@@ -89,11 +89,6 @@ export default function VendorLanding({ vendor }: { vendor: PublicVendorCard }) 
       {hasContact && (
         <div className="mt-8">
           <VendorContactButtons vendor={vendor} size="hero" />
-          {steps.length > 0 && (
-            <p className="mt-3 text-sm text-stone-500">
-              Reserva por WhatsApp, confirma el pedido y recoge en el negocio.
-            </p>
-          )}
         </div>
       )}
 
@@ -110,15 +105,7 @@ export default function VendorLanding({ vendor }: { vendor: PublicVendorCard }) 
                   <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 text-amber-900">
                     <Icon className="h-5 w-5" aria-hidden />
                   </span>
-                  <span>
-                    <span className="block font-semibold text-stone-900">
-                      {VENDOR_PAYMENT_METHOD_LABEL[method]}
-                    </span>
-                    {/* The hints talk about picking up an order. */}
-                    {sellsGoods(category) && (
-                      <span className="block text-sm text-stone-500">{VENDOR_PAYMENT_METHOD_HINT[method]}</span>
-                    )}
-                  </span>
+                  <span className="font-semibold text-stone-900">{VENDOR_PAYMENT_METHOD_LABEL[method]}</span>
                 </li>
               )
             })}

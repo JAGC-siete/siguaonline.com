@@ -1,7 +1,9 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { isInSanPabloMarket, vendorLocationLine } from '../lib/mercado/location'
-import { sellsGoods, vendorBuySteps, vendorHowToBuy } from '../lib/mercado/buy-flow'
+import { sellsGoods, vendorHowToBuy } from '../lib/mercado/buy-flow'
 import {
   MERCADO_DIRECTORY_WHATSAPP,
   directoryCorrectionHref,
@@ -42,10 +44,10 @@ describe('mercado: contacto de la ficha', () => {
       const vendor = { ...FERRETERIA_FIXTURE, category }
       const message = vendorReservationMessage(vendor)
       assert.equal(message, `Hola, vi ${vendor.name} en Sigua Online. Quisiera más información.`)
-      assert.equal(vendorWhatsAppLabel(category, 'card'), 'Escribir por WhatsApp')
+      assert.equal(vendorWhatsAppLabel(category), 'Escribir por WhatsApp')
       assert.equal(sellsGoods(category), false)
     }
-    assert.equal(vendorWhatsAppLabel('carnes', 'card'), 'Pedir y Recoger')
+    assert.equal(vendorWhatsAppLabel('carnes'), 'Pedir por WhatsApp')
   })
 
   it('el pedido no inventa el producto ni la hora por el cliente', () => {
@@ -62,9 +64,12 @@ describe('mercado: contacto de la ficha', () => {
     assert.equal(vendorHowToBuy({ ...FERRETERIA_FIXTURE, whatsapp: '9999-0000' }).length, 0)
   })
 
-  it('no menciona formas de pago que la ficha no tiene', () => {
-    const steps = vendorBuySteps({ ...CARNICERIA_FIXTURE, paymentMethods: [] })
-    assert.equal(/BAC|efectivo|transferencia|al recoger/i.test(steps.map((step) => step.body).join(' ')), false)
+  it('los pasos no dan por hecho el pago, la entrega ni que haya que recoger', () => {
+    const steps = vendorHowToBuy({ category: 'comida', whatsapp: '9999-0000' })
+    assert.equal(steps.length, 3)
+    assert.equal(/BAC|efectivo|transferencia|recoge|reserva|fila|olla/i.test(JSON.stringify(steps)), false)
+    const listing = readFileSync(join(process.cwd(), 'components/mercado/VendorLanding.tsx'), 'utf8')
+    assert.equal(/recoge|reserva por/i.test(listing), false)
   })
 
   it('las correcciones van a Sigua Online y nombran la ficha', () => {

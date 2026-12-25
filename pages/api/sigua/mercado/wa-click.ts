@@ -1,5 +1,5 @@
 /**
- * Beacon público: click en Pedir y Recoger / Reservar por WhatsApp.
+ * Beacon público: click en Pedir por WhatsApp / Escribir por WhatsApp.
  * Sin PII. Rate limit ligero. Insert service role.
  */
 
