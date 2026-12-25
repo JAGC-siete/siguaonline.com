@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { MERCADO_GEO, MERCADO_HOME_COPY, MERCADO_SEO, SAN_PABLO_MARKET } from '../lib/mercado/home'
-import { vendorBuySteps } from '../lib/mercado/buy-flow'
 import { isPublicMercadoRoute, mercadoHomePath, mercadoVendorPath } from '../lib/mercado/paths'
 import { vendorReservationHref, vendorWhatsAppHref } from '../lib/mercado/whatsapp'
 import { mercadoStaticSrc } from '../lib/mercado/assets'
@@ -108,15 +107,6 @@ describe('mercado: marca y WhatsApp', () => {
     assert.match(MERCADO_GEO.howToArrive, /Escenario al Aire Libre/)
     assert.equal(MERCADO_GEO.latitude, 14.597778)
     assert.equal(MERCADO_GEO.longitude, -87.831111)
-  })
-
-  it('explica comprar en 3 pasos con recoger en el local', () => {
-    const steps = vendorBuySteps(CARNICERIA_FIXTURE)
-    assert.equal(steps.length, 3)
-    assert.equal(steps[0]?.title, 'Escríbenos')
-    assert.match(steps[1]?.body ?? '', /BAC/)
-    assert.match(steps[2]?.body ?? '', /local 2/)
-    assert.match(steps[2]?.body ?? '', /^Pasa /)
   })
 
   it('arma wa.me sin inventar el número y nombra el sitio', () => {

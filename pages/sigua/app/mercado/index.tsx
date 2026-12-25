@@ -145,7 +145,7 @@ export default function MercadoAdminHomePage({ operatorEmail }: { operatorEmail:
 
             <Card variant="glass">
               <CardHeader>
-                <CardTitle className="text-lg text-white">Top Pedir y Recoger (7 días)</CardTitle>
+                <CardTitle className="text-lg text-white">Negocios con más clics en WhatsApp (7 días)</CardTitle>
               </CardHeader>
               <CardContent>
                 {stats.topVendorsByWa.length === 0 ? (

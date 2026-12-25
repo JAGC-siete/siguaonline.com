@@ -22,9 +22,8 @@ export function vendorPhoneHref(phone: string): string {
   return `tel:+${vendorWhatsAppDigits(phone)}`
 }
 
-export function vendorWhatsAppLabel(category: VendorCategory, size: 'card' | 'hero' | 'bar'): string {
-  if (!sellsGoods(category)) return 'Escribir por WhatsApp'
-  return size === 'card' ? 'Pedir y Recoger' : 'Reservar por WhatsApp'
+export function vendorWhatsAppLabel(category: VendorCategory): string {
+  return sellsGoods(category) ? 'Pedir por WhatsApp' : 'Escribir por WhatsApp'
 }
 
 /** Only the opening line: the customer adds what they want, in their own words. */
