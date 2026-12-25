@@ -10,7 +10,6 @@ import {
 } from '../lib/mercado/vendors-db'
 import {
   vendorReadyForPickupMessage,
-  vendorReservationMessage,
 } from '../lib/mercado/whatsapp'
 import { VENDOR_APPLICATION_STATUSES } from '../lib/mercado/inscription-schema'
 
@@ -109,18 +108,6 @@ describe('mercado: lectura pública con la base caída', () => {
 })
 
 describe('mercado: whatsapp pickup templates', () => {
-  it('incluye hint de perecedero en carnes', () => {
-    const msg = vendorReservationMessage({
-      name: 'Carnicería La Esquina',
-      stallLocation: 'Pasillo carnes',
-      products: ['Lomo'],
-      category: 'carnes',
-    })
-    assert.match(msg, /vengo de sigua-online\.com/i)
-    assert.match(msg, /reservar|pedir/i)
-    assert.match(msg, /corte/i)
-  })
-
   it('plantilla listo para recoger', () => {
     const msg = vendorReadyForPickupMessage({
       name: 'Carnicería La Esquina',

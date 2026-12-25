@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { HelpCircle, X } from 'lucide-react'
+import { MERCADO_HOME_COPY } from '../../lib/mercado/home'
 import { MERCADO_HOW_IT_WORKS_STEPS } from '../../lib/mercado/how-it-works'
 import styles from './mercado.module.css'
 
@@ -47,7 +48,7 @@ export default function MercadoHowItWorks() {
           >
             <div className="flex items-start justify-between gap-3">
               <h2 id={titleId} className={styles.sectionTitle} style={{ fontSize: '1.25rem' }}>
-                Pide y recoge en 3 pasos
+                {MERCADO_HOME_COPY.howItWorksTitle}
               </h2>
               <button
                 ref={closeRef}

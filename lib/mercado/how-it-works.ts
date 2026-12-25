@@ -1,4 +1,4 @@
-/** Micro-guía del comprador. Algunos negocios solo publican teléfono. */
+/** Micro-guía del comprador. Sirve igual para una clínica, un hotel o una carnicería. */
 export const MERCADO_HOW_IT_WORKS_STEPS = [
   {
     n: 1,
@@ -12,7 +12,7 @@ export const MERCADO_HOW_IT_WORKS_STEPS = [
   },
   {
     n: 3,
-    title: 'Recoge sin fila',
-    body: 'Confirma con el negocio y pasa a recoger cuando te avise que está listo.',
+    title: 'Ponte de acuerdo',
+    body: 'El precio, la cita o la entrega los acuerdas con el negocio.',
   },
 ] as const

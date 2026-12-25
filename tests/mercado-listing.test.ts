@@ -41,12 +41,19 @@ describe('mercado: contacto de la ficha', () => {
     for (const category of ['ferreteria', 'salud', 'belleza', 'hospedaje', 'servicios'] as const) {
       const vendor = { ...FERRETERIA_FIXTURE, category }
       const message = vendorReservationMessage(vendor)
-      assert.match(message, /vengo de sigua-online\.com/)
-      assert.equal(/reservar|recoger|pedir/i.test(message), false)
+      assert.equal(message, `Hola, vi ${vendor.name} en Sigua Online. Quisiera más información.`)
       assert.equal(vendorWhatsAppLabel(category, 'card'), 'Escribir por WhatsApp')
       assert.equal(sellsGoods(category), false)
     }
     assert.equal(vendorWhatsAppLabel('carnes', 'card'), 'Pedir y Recoger')
+  })
+
+  it('el pedido no inventa el producto ni la hora por el cliente', () => {
+    const vendor = { ...CARNICERIA_FIXTURE, name: 'El Torito Steak House', category: 'comida', products: ['Carnes'] } as const
+    assert.equal(
+      vendorReservationMessage(vendor),
+      'Hola, vi El Torito Steak House en Sigua Online. Quisiera hacer un pedido.'
+    )
   })
 
   it('muestra cómo comprar solo si vende productos y tiene WhatsApp', () => {

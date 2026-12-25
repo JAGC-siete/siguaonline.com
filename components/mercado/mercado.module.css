@@ -115,9 +115,15 @@
   background: linear-gradient(90deg, var(--mercado-hoja-deep), var(--mercado-hoja));
 }
 
-.trustClosed {
-  background: linear-gradient(90deg, #44403c, #57534e);
-  color: #fafaf9;
+/* min-height keeps the line's place until the browser fills it in. */
+.marketStatus {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 1.5rem;
+  margin-top: 0.75rem;
+  color: var(--mercado-cacao);
+  font-weight: 700;
 }
 
 .statusDot {
@@ -382,6 +388,17 @@
 
   .shell {
     --mercado-hero-h: 22rem;
+  }
+}
+
+/* The directory's header has no strip above it; client sites that share .shell may have one. */
+.directoryShell {
+  --mercado-chrome-h: 4.1rem;
+}
+
+@media (max-width: 1023px) {
+  .directoryShell {
+    --mercado-chrome-h: 4.85rem;
   }
 }
 

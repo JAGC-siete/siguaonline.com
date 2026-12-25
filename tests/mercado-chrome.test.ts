@@ -36,8 +36,23 @@ describe('mercado San Pablo: horario', () => {
 })
 
 describe('mercado: cómo funciona', () => {
-  it('tiene 3 pasos de pickup', () => {
+  it('tiene 3 pasos que sirven para cualquier negocio, no solo para recoger pedidos', () => {
     assert.equal(MERCADO_HOW_IT_WORKS_STEPS.length, 3)
     assert.equal(MERCADO_HOW_IT_WORKS_STEPS[1]!.title, 'Escríbele o llámale')
+    assert.equal(/recoge|fila/i.test(JSON.stringify(MERCADO_HOW_IT_WORKS_STEPS)), false)
+  })
+})
+
+describe('mercado: dominio en los textos', () => {
+  it('nombra el dominio de NEXT_PUBLIC_MERCADO_SITE_URL, que es el que abre', async () => {
+    // Read once when the module loads, so it is imported here and nowhere else in this file.
+    process.env.NEXT_PUBLIC_MERCADO_SITE_URL = 'https://directorio.example.com/'
+    const { MERCADO_SEO } = await import('../lib/mercado/home')
+    const { MERCADO_CLAIM_AUTHORIZATION_TEXT, MERCADO_INSCRIPTION_AUTHORIZATION_TEXT } = await import(
+      '../lib/mercado/inscription-schema'
+    )
+    assert.equal(MERCADO_SEO.domain, 'directorio.example.com')
+    assert.match(MERCADO_INSCRIPTION_AUTHORIZATION_TEXT, /\(directorio\.example\.com\)/)
+    assert.match(MERCADO_CLAIM_AUTHORIZATION_TEXT, /\(directorio\.example\.com\)/)
   })
 })

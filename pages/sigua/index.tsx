@@ -11,6 +11,7 @@ import { useRouter } from 'next/router'
 import { Search } from 'lucide-react'
 import MercadoPublicShell from '../../components/mercado/MercadoPublicShell'
 import { MERCADO_REGISTER_LABEL, MercadoInscriptionBanner } from '../../components/mercado/InscriptionCta'
+import SanPabloMarketStatus from '../../components/mercado/SanPabloMarketStatus'
 import VendorCard from '../../components/mercado/VendorCard'
 import styles from '../../components/mercado/mercado.module.css'
 import {
@@ -136,7 +137,7 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
           <div className={styles.heroInner}>
             <p className={styles.heroEyebrow}>Siguatepeque, Comayagua</p>
             <h1 className={styles.heroTitle}>{MERCADO_HOME_COPY.h1}</h1>
-            <p className={styles.heroLead}>{MERCADO_SEO.tagline}</p>
+            <p className={`${styles.heroLead} text-balance`}>{MERCADO_SEO.tagline}</p>
             <form
               onSubmit={onSearchSubmit}
               className={styles.searchForm}
@@ -151,8 +152,8 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
                   id="mercado-search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="¿Qué buscas hoy? Comida, ropa, abarrotes…"
-                  className="h-14 min-w-0 flex-1 border-0 bg-transparent px-4 text-lg text-stone-800 shadow-none ring-0 placeholder:text-stone-400 focus:border-0 focus:outline-none focus:ring-0"
+                  placeholder="Restaurante, ferretería, hotel…"
+                  className="h-14 min-w-0 flex-1 text-ellipsis border-0 bg-transparent px-4 text-lg text-stone-800 shadow-none ring-0 placeholder:text-stone-400 focus:border-0 focus:outline-none focus:ring-0"
                   autoComplete="off"
                 />
                 <button type="submit" className={styles.searchSubmit}>
@@ -171,18 +172,13 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
         </section>
 
         <section id="negocios" className={`${styles.homeSection} mx-auto max-w-6xl px-4 py-12`}>
-          <h2 className={`${styles.sectionTitle} mb-3`}>
+          <h2 className={`${styles.sectionTitle} mb-6`}>
             {category
               ? VENDOR_CATEGORY_LABEL[category]
               : search.trim()
                 ? 'Resultados de tu búsqueda'
                 : MERCADO_HOME_COPY.directoryTitle}
           </h2>
-          {!category && !search.trim() && (
-            <p className="mb-6 max-w-3xl" style={{ color: 'var(--mercado-muted)' }}>
-              {MERCADO_HOME_COPY.directoryBody}
-            </p>
-          )}
           {vendors.length === 0 ? (
             <div
               className="rounded-xl border px-4 py-10 text-center"
@@ -211,10 +207,7 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
 
         <section id="como-comprar" className={`${styles.homeSection} mx-auto max-w-6xl px-4 pb-12`}>
           <div className={styles.panelLocal}>
-            <h2 className={styles.sectionTitle}>{MERCADO_HOME_COPY.howToBuyTitle}</h2>
-            <p className="mt-3 max-w-3xl" style={{ color: 'var(--mercado-muted)' }}>
-              {MERCADO_HOME_COPY.howToBuyBody}
-            </p>
+            <h2 className={styles.sectionTitle}>{MERCADO_HOME_COPY.howItWorksTitle}</h2>
             <ol className="mt-5 grid gap-3 text-sm sm:grid-cols-3" style={{ color: 'var(--mercado-muted)' }}>
               {MERCADO_HOW_IT_WORKS_STEPS.map((step) => (
                 <li key={step.n}>
@@ -282,10 +275,7 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
             <ol className="mt-4 grid gap-3 text-sm sm:grid-cols-3" style={{ color: 'var(--mercado-muted)' }}>
               <li>
                 <strong style={{ color: 'var(--mercado-cacao)' }}>1. Solicitud</strong>
-                <p className="mt-1">
-                  Envías los datos de tu negocio y eliges el plan. El Básico es gratis; el
-                  Destacado cuesta L. 1,500 al año.
-                </p>
+                <p className="mt-1">Envías los datos de tu negocio y eliges el plan.</p>
               </li>
               <li>
                 <strong style={{ color: 'var(--mercado-cacao)' }}>2. Revisión</strong>
@@ -303,6 +293,7 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
           <div className={`${styles.panelLocal} flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between`}>
             <div className="max-w-2xl">
               <h2 className={styles.sectionTitle}>{MERCADO_HOME_COPY.sanPabloTitle}</h2>
+              <SanPabloMarketStatus />
               <p className="mt-3" style={{ color: 'var(--mercado-muted)' }}>
                 {MERCADO_HOME_COPY.sanPabloBody}
               </p>

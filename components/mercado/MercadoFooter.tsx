@@ -85,7 +85,6 @@ export default function MercadoFooter({
             </li>
           </ul>
           <p className={styles.footerMuted}>
-            El plan Básico es gratis. El plan Destacado cuesta L. 1,500 al año.
             Revisamos cada solicitud a mano y publicamos tu ficha cuando esté lista.
           </p>
         </section>
