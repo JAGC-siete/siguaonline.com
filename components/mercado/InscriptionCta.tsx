@@ -4,7 +4,7 @@ import styles from './mercado.module.css'
 
 const CTA_TITLE = '¿Tienes un negocio en Siguatepeque?'
 const CTA_BODY =
-  'El plan Básico es gratis y te da tu propia página en el directorio. El plan Destacado cuesta L. 1,500 al año y sale antes que los Básicos en la lista. No necesitas crear una cuenta; revisamos cada solicitud a mano antes de publicarla.'
+  'Crea gratis la página de tu negocio, con tu WhatsApp, dirección y horario. No necesitas cuenta.'
 export const MERCADO_REGISTER_LABEL = 'Registra tu negocio gratis'
 
 export function MercadoInscriptionHeaderLink() {

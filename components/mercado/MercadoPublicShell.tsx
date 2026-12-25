@@ -1,12 +1,11 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { MercadoInscriptionHeaderLink } from './InscriptionCta'
 import MercadoFooter from './MercadoFooter'
 import MercadoHowItWorks from './MercadoHowItWorks'
 import { useMercadoSitePublic } from './useMercadoSitePublic'
-import { marketOpenStatus } from '../../lib/mercado/market-hours'
 import {
   mercadoHomePath,
   mercadoInscriptionPath,
@@ -24,14 +23,6 @@ export default function MercadoPublicShell({ children }: { children: ReactNode }
   const router = useRouter()
   const showInscriptionLink = stripSiguaPrefix(router.pathname) !== mercadoInscriptionPath()
   const site = useMercadoSitePublic()
-  const [status, setStatus] = useState(() => marketOpenStatus())
-
-  useEffect(() => {
-    const opts = { forceClosed: site.forceClosed, hours: site.hours }
-    setStatus(marketOpenStatus(new Date(), opts))
-    const id = window.setInterval(() => setStatus(marketOpenStatus(new Date(), opts)), 60_000)
-    return () => window.clearInterval(id)
-  }, [site.forceClosed, site.hours])
 
   const nav = useMemo(
     () => [
@@ -43,7 +34,7 @@ export default function MercadoPublicShell({ children }: { children: ReactNode }
   )
 
   return (
-    <div className={styles.shell}>
+    <div className={`${styles.shell} ${styles.directoryShell}`}>
       <Head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -53,18 +44,6 @@ export default function MercadoPublicShell({ children }: { children: ReactNode }
         />
       </Head>
       <div className={styles.stickyChrome}>
-        <div
-          className={`${styles.trust} ${status.open ? styles.trustOpen : styles.trustClosed}`}
-          role="status"
-          aria-live="polite"
-        >
-          <span
-            className={`${styles.statusDot} ${status.open ? styles.statusDotOpen : styles.statusDotClosed}`}
-            aria-hidden
-          />
-          {status.label}
-        </div>
-
         <header className={styles.header}>
           <div className={styles.headerRow}>
             <Link href={mercadoHomePath()} className={styles.brand}>

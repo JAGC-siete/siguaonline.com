@@ -69,6 +69,23 @@ describe('mercado: shell público', () => {
     assert.ok(categorias < sanPablo)
   })
 
+  it('el estado del Mercado San Pablo va en su sección, no sobre todo el directorio', () => {
+    const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
+    assert.equal(/marketOpenStatus|MarketStatus/.test(read('components/mercado/MercadoPublicShell.tsx')), false)
+    const home = read('pages/sigua/index.tsx')
+    assert.ok(home.indexOf('<SanPabloMarketStatus />') > home.indexOf('id="mercado-san-pablo"'))
+  })
+
+  it('el precio del Destacado se lee en la inscripción, no en la portada', () => {
+    for (const path of [
+      'pages/sigua/index.tsx',
+      'components/mercado/InscriptionCta.tsx',
+      'components/mercado/MercadoFooter.tsx',
+    ]) {
+      assert.equal(readFileSync(join(process.cwd(), path), 'utf8').includes('1,500'), false, path)
+    }
+  })
+
   it('hero queda sticky bajo el chrome y el CSS no deja headerSearch', () => {
     const css = readFileSync(join(process.cwd(), 'components/mercado/mercado.module.css'), 'utf8')
     assert.equal(css.includes('.headerSearch'), false)
@@ -85,7 +102,7 @@ describe('mercado: marca y WhatsApp', () => {
   it('usa la marca nueva y deja San Pablo como lugar dentro del sitio', () => {
     assert.equal(MERCADO_SEO.name, 'Mercado Digital de Siguatepeque')
     assert.equal(MERCADO_SEO.domain, 'sigua-online.com')
-    assert.match(MERCADO_SEO.tagline, /WhatsApp/)
+    assert.match(MERCADO_SEO.tagline, /Escríbeles o llámales/)
     assert.equal(/San Pablo|Municipal/.test(MERCADO_SEO.title + MERCADO_SEO.description), false)
     assert.match(SAN_PABLO_MARKET.addressLine, /Plaza la Amistad/)
     assert.match(MERCADO_GEO.howToArrive, /Escenario al Aire Libre/)
@@ -108,11 +125,9 @@ describe('mercado: marca y WhatsApp', () => {
     assert.match(href, /sigua-online\.com/)
   })
 
-  it('reserva por el WhatsApp del negocio y nombra productos y local', () => {
+  it('escribe al WhatsApp del negocio y dice dónde lo vio el cliente', () => {
     const href = vendorReservationHref({ ...CARNICERIA_FIXTURE, whatsapp: '9999-0000' }) ?? ''
     assert.match(href, /wa\.me\/50499990000\?text=/)
-    assert.match(href, /vengo%20de%20sigua-online\.com/)
-    assert.match(href, /Lomo/)
-    assert.match(href, /local%202/)
+    assert.match(decodeURIComponent(href), /en Sigua Online\. Quisiera hacer un pedido\.$/)
   })
 })

@@ -1,9 +1,12 @@
+import { canonicalHostname } from '../hosts'
+
 /** Marca del sitio. Todo el copy público lee el nombre y el dominio de aquí. */
 export const MERCADO_SEO = {
   name: 'Mercado Digital de Siguatepeque',
   /** For page titles, where the full name does not fit next to the business name. */
   shortName: 'Sigua Online',
-  domain: 'sigua-online.com',
+  /** The address people can open today: it follows NEXT_PUBLIC_MERCADO_SITE_URL. */
+  domain: canonicalHostname() ?? 'sigua-online.com',
   title: 'Negocios en Siguatepeque | Mercado Digital de Siguatepeque',
   description:
     'Encuentra negocios de Siguatepeque y contáctalos directo por WhatsApp o teléfono: comida, ferreterías, salud, hoteles y más. Sin intermediarios.',
@@ -11,7 +14,7 @@ export const MERCADO_SEO = {
   region: 'Comayagua',
   country: 'HN',
   tagline:
-    'Busca lo que necesitas y contacta directo al negocio, por WhatsApp o por teléfono, sin intermediarios.',
+    'Escríbeles o llámales. El precio y la entrega los acuerdas con ellos.',
   heroImage: '/mercado/pasillo-san-pablo.png',
 } as const
 
@@ -41,13 +44,9 @@ export const MERCADO_HOME_COPY = {
   introBody:
     'Siguatepeque vive de su comercio: el mercado, las tiendas del centro, los comedores y los servicios de cada barrio. Aquí los encuentras en un solo lugar.',
   directoryTitle: 'Negocios de Siguatepeque',
-  directoryBody:
-    'Tu mensaje o tu llamada le llega directo al negocio, no a un intermediario. El pedido, el pago y la entrega los acuerdas con el dueño.',
   emptyDirectory:
     'Todavía estamos sumando negocios al directorio. Si tienes uno en Siguatepeque, inscríbelo gratis y aparece aquí.',
-  howToBuyTitle: '¿Cómo comprar sin hacer fila?',
-  howToBuyBody:
-    'Escríbele o llámale al negocio, confirma tu pedido y pasa a recogerlo cuando te avisen que está listo.',
+  howItWorksTitle: '¿Cómo funciona?',
   sanPabloTitle: 'Mercado Municipal San Pablo',
   sanPabloBody:
     'El corazón comercial de Siguatepeque, a pasos de la Plaza la Amistad. Conoce sus áreas, horarios y cómo llegar.',

@@ -5,6 +5,7 @@
  */
 
 import { z } from 'zod'
+import { MERCADO_SEO } from './home'
 import { vendorSlugSchema, vendorWhatsappSchema } from './schema'
 import { MERCADO_DIRECTORY_WHATSAPP, vendorWhatsAppDigits } from './whatsapp'
 
@@ -23,11 +24,11 @@ export const MERCADO_PRESENCE_PLANS = ['basic', 'featured_vip'] as const
 export type MercadoPresencePlan = (typeof MERCADO_PRESENCE_PLANS)[number]
 
 export const MERCADO_INSCRIPTION_AUTHORIZATION_TEXT =
-  'Autorizo publicar los datos de mi negocio en Mercado Digital de Siguatepeque (sigua-online.com) y confirmo el plan que elegí.'
+  `Autorizo publicar los datos de mi negocio en ${MERCADO_SEO.name} (${MERCADO_SEO.domain}) y confirmo el plan que elegí.`
 
 /** A claim also states who is asking: the listing already exists and may not be theirs. */
 export const MERCADO_CLAIM_AUTHORIZATION_TEXT =
-  'Declaro que este negocio es mío o que su dueño me autorizó a actualizar sus datos. Autorizo publicarlos en Mercado Digital de Siguatepeque (sigua-online.com) y confirmo el plan que elegí.'
+  `Declaro que este negocio es mío o que su dueño me autorizó a actualizar sus datos. Autorizo publicarlos en ${MERCADO_SEO.name} (${MERCADO_SEO.domain}) y confirmo el plan que elegí.`
 
 /** One message for every reason, so nobody can probe which listings are unpublished. */
 export const MERCADO_CLAIM_UNAVAILABLE_MESSAGE =
