@@ -23,7 +23,6 @@
   --mercado-font: "Nunito", ui-sans-serif, system-ui, sans-serif;
 
   --mercado-chrome-h: 6.25rem;
-  --mercado-hero-h: 26rem;
 
   min-height: 100vh;
   background-color: var(--mercado-papel);
@@ -385,10 +384,6 @@
   .brand {
     font-size: 0.95rem;
   }
-
-  .shell {
-    --mercado-hero-h: 22rem;
-  }
 }
 
 /* The directory's header has no strip above it; client sites that share .shell may have one. */
@@ -426,7 +421,7 @@
 }
 
 .homeSection {
-  scroll-margin-top: calc(var(--mercado-chrome-h) + var(--mercado-hero-h) + 0.75rem);
+  scroll-margin-top: calc(var(--mercado-chrome-h) + 0.75rem);
 }
 
 .hero::before {
@@ -1045,5 +1040,173 @@
 
   .planGrid {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/*
+ * The directory's home, with the look of /mercado-san-pablo. Client sites share .hero,
+ * .sectionTitle, .ctaSolid and .panelLocal, so the home restyles them only inside .home.
+ */
+.home {
+  --home-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'URW Palladio L', Georgia, serif;
+  --home-tomato: #b03520;
+  --home-shadow: 0 18px 48px rgba(28, 20, 16, 0.07);
+
+  background: #f3eadb;
+}
+
+/* It scrolls away with the page: fixed, it covered half of a phone's screen. */
+.homeHero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: min(68svh, 40rem);
+  align-items: flex-end;
+  overflow: hidden;
+  background: #3a2418;
+}
+
+.homeHero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(28, 20, 16, 0.08) 0%,
+    rgba(28, 20, 16, 0.42) 45%,
+    rgba(28, 20, 16, 0.82) 100%
+  );
+}
+
+/* No gap here, or a strip of the cover shows under the header after a jump. */
+.homeHero + .homeSection {
+  scroll-margin-top: var(--mercado-chrome-h);
+}
+
+.homeHeroInner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 6rem 1rem 3rem;
+}
+
+.homeHeroName {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fde7c4;
+  text-shadow: 0 1px 8px rgba(28, 20, 16, 0.6);
+}
+
+.homeHeroTitle {
+  margin-top: 0.5rem;
+  max-width: 44rem;
+  font-family: var(--home-serif);
+  font-size: clamp(2.3rem, 6.4vw, 4.2rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  color: #fffaf3;
+  text-shadow: 0 6px 28px rgba(28, 20, 16, 0.4);
+}
+
+.homeHeroLead {
+  margin-top: 1rem;
+  max-width: 34rem;
+  font-size: clamp(1.05rem, 2vw, 1.2rem);
+  line-height: 1.5;
+  color: #fff7ed;
+  text-shadow: 0 1px 10px rgba(28, 20, 16, 0.45);
+}
+
+.homeHero .searchForm {
+  margin: 1.75rem 0 0;
+}
+
+.homeKicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--home-tomato);
+}
+
+.homeLead {
+  margin-top: 0.75rem;
+  max-width: 38rem;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--mercado-muted);
+}
+
+.home .sectionTitle {
+  font-family: var(--home-serif);
+  font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+.home .panelLocal {
+  border: 0;
+  border-radius: 1.5rem;
+  background: var(--mercado-cream);
+  box-shadow: var(--home-shadow);
+}
+
+.home .vendorCard {
+  border-radius: 1.35rem;
+  box-shadow: var(--home-shadow);
+}
+
+.home .vendorCard:hover {
+  box-shadow: 0 22px 52px rgba(42, 24, 16, 0.16);
+}
+
+.home .categoryIcon {
+  border-color: transparent;
+  background: var(--mercado-cream);
+  box-shadow: 0 8px 22px rgba(28, 20, 16, 0.08);
+}
+
+.home .ctaSolid {
+  border-radius: 999px;
+  padding: 0.85rem 1.3rem;
+}
+
+.homeReasons {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.75rem;
+}
+
+.homeReason {
+  border-radius: 1.25rem;
+  background: var(--mercado-cream);
+  padding: 1.25rem;
+  box-shadow: var(--home-shadow);
+}
+
+.homeReason h3 {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--mercado-cacao);
+}
+
+.homeReason p {
+  margin-top: 0.4rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--mercado-muted);
+}
+
+@media (min-width: 720px) {
+  .homeReasons {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
