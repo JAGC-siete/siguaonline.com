@@ -16,6 +16,7 @@ import { mercadoVendorJsonLd } from '../lib/mercado/jsonld'
 import { mercadoVendorShareImage } from '../lib/mercado/meta'
 import { fitWithin, photoAlt } from '../lib/mercado/photos'
 import { vendorGallerySchema } from '../lib/mercado/schema'
+import { searchVendors } from '../lib/mercado/search'
 import { CARNICERIA_FIXTURE, FERRETERIA_FIXTURE, PATIO_FIXTURE } from './fixtures/vendors'
 
 describe('mercado: ubicación de la ficha', () => {
@@ -118,5 +119,22 @@ describe('mercado: fotos de la ficha', () => {
     const buttons = readFileSync(join(process.cwd(), 'components/mercado/VendorWhatsAppButton.tsx'), 'utf8')
     assert.match(buttons, /trackContact\(vendor\.id, 'whatsapp'\)/)
     assert.match(buttons, /trackContact\(vendor\.id, 'phone'\)/)
+  })
+})
+
+describe('mercado: buscador', () => {
+  const vendors = [CARNICERIA_FIXTURE, FERRETERIA_FIXTURE, PATIO_FIXTURE]
+  const find = (query: string) => searchVendors(vendors, query).map((vendor) => vendor.slug)
+
+  it('encuentra lo mismo con tilde, sin tilde o en mayúsculas', () => {
+    const expected = find('ferretería')
+    assert.ok(expected.includes(FERRETERIA_FIXTURE.slug))
+    assert.deepEqual(find('ferreteria'), expected)
+    assert.deepEqual(find(' FERRETERIA '), expected)
+  })
+
+  it('sin texto muestra todos y sin coincidencias, ninguno', () => {
+    assert.equal(find('  ').length, vendors.length)
+    assert.deepEqual(find('zapatería espacial'), [])
   })
 })

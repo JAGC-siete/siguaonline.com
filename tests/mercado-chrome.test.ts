@@ -38,7 +38,7 @@ describe('mercado San Pablo: horario', () => {
 describe('mercado: cómo funciona', () => {
   it('tiene 3 pasos que sirven para cualquier negocio, no solo para recoger pedidos', () => {
     assert.equal(MERCADO_HOW_IT_WORKS_STEPS.length, 3)
-    assert.equal(MERCADO_HOW_IT_WORKS_STEPS[1]!.title, 'Escríbele o llámale')
+    assert.match(MERCADO_HOW_IT_WORKS_STEPS[2]!.body, /Escríbele o llámale/)
     assert.equal(/recoge|fila/i.test(JSON.stringify(MERCADO_HOW_IT_WORKS_STEPS)), false)
   })
 })

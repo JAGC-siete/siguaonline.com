@@ -75,7 +75,7 @@ export default function MercadoFooter({
             </li>
             <li>
               <a href={adminHelpHref} target="_blank" rel="noopener noreferrer">
-                Ayuda por WhatsApp (administración)
+                ¿Necesitas ayuda? Escríbenos por WhatsApp
               </a>
             </li>
             <li>
@@ -85,7 +85,7 @@ export default function MercadoFooter({
             </li>
           </ul>
           <p className={styles.footerMuted}>
-            Revisamos cada solicitud a mano y publicamos tu ficha cuando esté lista.
+            Revisamos los datos de cada negocio antes de publicarlo.
           </p>
         </section>
       </div>

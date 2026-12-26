@@ -13,8 +13,6 @@ export const MERCADO_SEO = {
   city: 'Siguatepeque',
   region: 'Comayagua',
   country: 'HN',
-  tagline:
-    'Escríbeles o llámales. El precio y la entrega los acuerdas con ellos.',
   heroImage: '/mercado/pasillo-san-pablo.png',
 } as const
 
@@ -50,10 +48,11 @@ export const MERCADO_GEO = {
 } as const
 
 export const MERCADO_HOME_COPY = {
-  h1: 'Negocios en Siguatepeque: encuéntralos y contáctalos directo',
-  introTitle: 'Compra local en el "Cerro de las Mujeres"',
-  introBody:
-    'Siguatepeque vive de su comercio: el mercado, las tiendas del centro, los comedores y los servicios de cada barrio. Aquí los encuentras en un solo lugar.',
+  /** The small line above the headline: it carries the words people type in Google. */
+  h1: 'Negocios en Siguatepeque',
+  headline: 'Mira qué ofrece Siguatepeque',
+  lead: 'Comida, ferreterías, belleza, salud y hospedaje. Encuentra un negocio y contáctalo directo.',
+  categoriesTitle: '¿Qué necesitas hoy?',
   directoryTitle: 'Negocios de Siguatepeque',
   emptyDirectory:
     'Todavía estamos sumando negocios al directorio. Si tienes uno en Siguatepeque, inscríbelo gratis y aparece aquí.',
