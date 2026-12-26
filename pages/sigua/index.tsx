@@ -1,5 +1,5 @@
 /**
- * Home de Mercado Digital de Siguatepeque: directorio público de negocios en /.
+ * Home de Sigua Online: directorio público de negocios en /.
  * Solo fichas reales de la base; sin filas pinta el estado vacío con CTA de inscripción.
  */
 

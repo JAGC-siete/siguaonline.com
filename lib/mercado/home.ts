@@ -2,12 +2,10 @@ import { canonicalHostname } from '../hosts'
 
 /** Marca del sitio. Todo el copy público lee el nombre y el dominio de aquí. */
 export const MERCADO_SEO = {
-  name: 'Mercado Digital de Siguatepeque',
-  /** For page titles, where the full name does not fit next to the business name. */
-  shortName: 'Sigua Online',
+  name: 'Sigua Online',
   /** The address people can open today: it follows NEXT_PUBLIC_MERCADO_SITE_URL. */
   domain: canonicalHostname() ?? 'sigua-online.com',
-  title: 'Negocios en Siguatepeque | Mercado Digital de Siguatepeque',
+  title: 'Negocios en Siguatepeque | Sigua Online',
   description:
     'Encuentra negocios de Siguatepeque y contáctalos directo por WhatsApp o teléfono: comida, ferreterías, salud, hoteles y más. Sin intermediarios.',
   city: 'Siguatepeque',

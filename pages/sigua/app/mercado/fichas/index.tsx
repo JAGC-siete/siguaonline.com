@@ -124,7 +124,7 @@ export default function MercadoFichasAdminPage({ operatorEmail }: { operatorEmai
   return (
     <MercadoAdminShell operatorEmail={operatorEmail}>
       <Head>
-        <title>Fichas mercado | Mercado Digital</title>
+        <title>Fichas mercado | Sigua Online</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
       <div className="space-y-6 p-6">

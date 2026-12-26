@@ -94,7 +94,7 @@ describe('mercado: fotos de la ficha', () => {
     const fallback = mercadoVendorShareImage(FERRETERIA_FIXTURE)
     assert.match(fallback.url, /pasillo-san-pablo\.png/)
     // The directory's photo is not a photo of the business, so it does not carry its name.
-    assert.equal(fallback.alt, 'Mercado Digital de Siguatepeque')
+    assert.equal(fallback.alt, 'Sigua Online')
   })
 
   it('Google recibe solo fotos del negocio', () => {

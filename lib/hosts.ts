@@ -1,6 +1,6 @@
 /**
  * One app, two products, picked by host:
- * - Directory (Mercado Digital de Siguatepeque): sigua-online.com plus its legacy hosts. Its pages
+ * - Directory (Sigua Online): sigua-online.com plus its legacy hosts. Its pages
  *   live under pages/sigua and its APIs under pages/api/sigua; middleware.ts rewrites public paths
  *   there, so visitors never see the internal prefix.
  * - Webycitas: every other host (webycitas.humanosisu.net, the Railway domain, localhost).

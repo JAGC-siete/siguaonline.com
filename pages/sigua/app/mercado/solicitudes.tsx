@@ -213,13 +213,13 @@ export default function MercadoSolicitudesPage({ operatorEmail }: { operatorEmai
   return (
     <MercadoAdminShell operatorEmail={operatorEmail}>
       <Head>
-        <title>Solicitudes mercado | Mercado Digital</title>
+        <title>Solicitudes mercado | Sigua Online</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
       <div className="space-y-6 p-6">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-white">Mercado Digital — Solicitudes</h1>
+            <h1 className="text-2xl font-bold text-white">Sigua Online — Solicitudes</h1>
             <p className="mt-1 text-sm text-white/60">
               Negocios que quieren aparecer en el directorio, o que dicen que una ficha es suya. Nada
               se publica ni cambia hasta que tú lo apruebes.

@@ -12,7 +12,7 @@ import { mercadoStaticSrc } from './assets'
 
 export const MERCADO_V2_SEO = {
   name: SAN_PABLO_MARKET.name,
-  title: `Mercado San Pablo en Siguatepeque: horario y mapa | ${MERCADO_SEO.shortName}`,
+  title: `Mercado San Pablo en Siguatepeque: horario y mapa | ${MERCADO_SEO.name}`,
   description:
     'Horario, áreas y cómo llegar al Mercado Municipal San Pablo de Siguatepeque: comedores, frutas, verduras, carnes, abarrotes y ropa.',
   heroLead:
@@ -40,10 +40,10 @@ export const MERCADO_V2_COPY = {
   mapsCta: 'Abrir en Google Maps',
   hoursCta: 'Ver horario',
   stallTitle: '¿Tienes un puesto en el mercado?',
-  stallBody: `Crea gratis la página de tu negocio en ${MERCADO_SEO.shortName}, con fotos, WhatsApp y el pasillo donde estás. No necesitas crear una cuenta.`,
+  stallBody: `Crea gratis la página de tu negocio en ${MERCADO_SEO.name}, con fotos, WhatsApp y el pasillo donde estás. No necesitas crear una cuenta.`,
   stallCta: 'Registra tu negocio gratis',
   cityTitle: '¿Buscas otro negocio?',
-  cityBody: `En ${MERCADO_SEO.shortName} encuentras más negocios de Siguatepeque y los contactas directo.`,
+  cityBody: `En ${MERCADO_SEO.name} encuentras más negocios de Siguatepeque y los contactas directo.`,
   cityCta: 'Ver negocios de Siguatepeque',
 } as const
 

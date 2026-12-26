@@ -9,7 +9,7 @@ export default function MercadoV2Footer() {
     <footer className={v2.footer}>
       <div className={v2.footerGrid}>
         <section>
-          <h2 className={v2.footerHeading}>{MERCADO_SEO.shortName}</h2>
+          <h2 className={v2.footerHeading}>{MERCADO_SEO.name}</h2>
           <ul className={v2.footerList}>
             <li>
               <a href={mercadoHomePath()}>{MERCADO_V2_COPY.cityCta}</a>
@@ -52,7 +52,7 @@ export default function MercadoV2Footer() {
 
       <div className={v2.footerTrust}>
         <p>
-          Página del {SAN_PABLO_MARKET.name} en {MERCADO_SEO.shortName}, el directorio de negocios
+          Página del {SAN_PABLO_MARKET.name} en {MERCADO_SEO.name}, el directorio de negocios
           de {MERCADO_SEO.city}. La compra se hace en cada puesto del mercado.
         </p>
         <p className={v2.footerLegal}>
@@ -61,7 +61,7 @@ export default function MercadoV2Footer() {
           <a href={TERMS_PUBLIC_PATH}>Términos de servicio</a>
         </p>
         <p className={v2.footerMuted}>
-          {MERCADO_SEO.shortName}, {MERCADO_SEO.city}, {MERCADO_SEO.region}, Honduras.
+          {MERCADO_SEO.name}, {MERCADO_SEO.city}, {MERCADO_SEO.region}, Honduras.
         </p>
       </div>
     </footer>

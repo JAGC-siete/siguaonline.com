@@ -66,7 +66,7 @@ export function mercadoVendorTitle(vendor: Pick<PublicVendorCard, 'name' | 'cate
   let title = vendor.name
   if (!mentions(vendor.name, hook)) title += `: ${hook}`
   if (!mentions(vendor.name, MERCADO_SEO.city)) title += ` en ${MERCADO_SEO.city}`
-  const withSite = `${title} | ${MERCADO_SEO.shortName}`
+  const withSite = `${title} | ${MERCADO_SEO.name}`
   return withSite.length <= TITLE_MAX ? withSite : title
 }
 
@@ -107,7 +107,7 @@ export function mercadoHomeCanonical() {
 }
 
 export function mercadoInscriptionTitle() {
-  return `Registra tu negocio gratis en Siguatepeque | ${MERCADO_SEO.shortName}`
+  return `Registra tu negocio gratis en Siguatepeque | ${MERCADO_SEO.name}`
 }
 
 export function mercadoInscriptionDescription() {

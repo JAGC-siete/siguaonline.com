@@ -1,5 +1,5 @@
 export function getResendFrom(): string {
-  return process.env.MERCADO_RESEND_FROM || 'Mercado Digital de Siguatepeque <noreply@localhost>'
+  return process.env.MERCADO_RESEND_FROM || 'Sigua Online <noreply@localhost>'
 }
 
 export function getNotifyEmail(): string | null {
