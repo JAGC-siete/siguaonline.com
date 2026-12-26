@@ -1,5 +1,5 @@
 /**
- * Beacon público: click en Pedir por WhatsApp / Escribir por WhatsApp.
+ * Beacon público: toque en el botón de WhatsApp o en el de llamar de una ficha.
  * Sin PII. Rate limit ligero. Insert service role.
  */
 
@@ -14,6 +14,8 @@ const WA_CLICKS_TABLE = 'mercado_wa_clicks'
 
 const bodySchema = z.object({
   vendorId: z.string().uuid(),
+  /** Pages cached before calls were counted do not send it. */
+  channel: z.enum(['whatsapp', 'phone']).default('whatsapp'),
 })
 
 const WA_CLICK_LIMIT = { windowMs: 60_000, max: 40 }
@@ -53,6 +55,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
     const { error } = await admin.from(WA_CLICKS_TABLE).insert({
       vendor_id: parsed.data.vendorId,
+      channel: parsed.data.channel,
     })
 
     if (error) {

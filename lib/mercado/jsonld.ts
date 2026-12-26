@@ -119,7 +119,8 @@ export function mapsSearchUrl(latitude: number, longitude: number) {
 export function mercadoVendorJsonLd(vendor: PublicVendorCard) {
   const category = vendor.category
   const telephone = schemaTelephone(vendor.phone ?? vendor.whatsapp)
-  const image = mercadoAssetUrl(vendor.logoUrl)
+  const photos = vendor.gallery.map((photo) => mercadoAssetUrl(photo.src))
+  const image = photos.length ? photos : mercadoAssetUrl(vendor.logoUrl)
   const hours = openingHoursSpecification(vendor.hoursNote)
   const inMarket = isInSanPabloMarket(vendor)
   const streetAddress = inMarket ? `${SAN_PABLO_MARKET.name}, ${vendor.stallLocation}` : vendor.address

@@ -22,7 +22,8 @@ type StatsPayload = {
   vipExpiringSoon: number
   vipExpired: number
   waClicks7d: number
-  topVendorsByWa: Array<{ id: string; name: string; clicks: number }>
+  calls7d: number
+  topVendorsByContacts: Array<{ id: string; name: string; clicks: number }>
 }
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
@@ -79,8 +80,13 @@ export default function MercadoAdminHomePage({ operatorEmail }: { operatorEmail:
           href: mercadoAdminListPath(),
         },
         {
-          label: 'Clicks WA (7d)',
+          label: 'Toques en WhatsApp (7 días)',
           value: stats.waClicks7d,
+          href: mercadoAdminListPath(),
+        },
+        {
+          label: 'Toques en Llamar (7 días)',
+          value: stats.calls7d,
           href: mercadoAdminListPath(),
         },
       ]
@@ -145,16 +151,16 @@ export default function MercadoAdminHomePage({ operatorEmail }: { operatorEmail:
 
             <Card variant="glass">
               <CardHeader>
-                <CardTitle className="text-lg text-white">Negocios con más clics en WhatsApp (7 días)</CardTitle>
+                <CardTitle className="text-lg text-white">Negocios más contactados (7 días)</CardTitle>
               </CardHeader>
               <CardContent>
-                {stats.topVendorsByWa.length === 0 ? (
+                {stats.topVendorsByContacts.length === 0 ? (
                   <p className="text-sm text-white/50">
-                    Aún no hay clicks registrados. Aparecen cuando el público usa el botón verde.
+                    Todavía nadie ha tocado WhatsApp ni Llamar en una ficha.
                   </p>
                 ) : (
                   <ul className="divide-y divide-white/10">
-                    {stats.topVendorsByWa.map((row) => (
+                    {stats.topVendorsByContacts.map((row) => (
                       <li
                         key={row.id}
                         className="flex items-center justify-between py-3 text-sm text-gray-200"

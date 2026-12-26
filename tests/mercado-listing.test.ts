@@ -12,7 +12,11 @@ import {
   vendorReservationMessage,
   vendorWhatsAppLabel,
 } from '../lib/mercado/whatsapp'
-import { CARNICERIA_FIXTURE, FERRETERIA_FIXTURE } from './fixtures/vendors'
+import { mercadoVendorJsonLd } from '../lib/mercado/jsonld'
+import { mercadoVendorShareImage } from '../lib/mercado/meta'
+import { fitWithin, photoAlt } from '../lib/mercado/photos'
+import { vendorGallerySchema } from '../lib/mercado/schema'
+import { CARNICERIA_FIXTURE, FERRETERIA_FIXTURE, PATIO_FIXTURE } from './fixtures/vendors'
 
 describe('mercado: ubicación de la ficha', () => {
   it('distingue un puesto del mercado de un negocio de la ciudad', () => {
@@ -78,5 +82,41 @@ describe('mercado: contacto de la ficha', () => {
     const text = decodeURIComponent(href)
     assert.match(text, /Ferretería de Prueba/)
     assert.match(text, /\/negocios\/ferreteria-de-prueba$/)
+  })
+})
+
+describe('mercado: fotos de la ficha', () => {
+  it('comparte la portada; sin fotos, el logo; sin nada, la foto del directorio', () => {
+    assert.match(mercadoVendorShareImage(PATIO_FIXTURE).url, /^https?:.*comedor-el-patio-plato\.png/)
+    assert.equal(mercadoVendorShareImage(PATIO_FIXTURE).alt, 'Comedor El Patio')
+    assert.match(mercadoVendorShareImage(CARNICERIA_FIXTURE).url, /carniceria-la-esquina\.png/)
+    const fallback = mercadoVendorShareImage(FERRETERIA_FIXTURE)
+    assert.match(fallback.url, /pasillo-san-pablo\.png/)
+    // The directory's photo is not a photo of the business, so it does not carry its name.
+    assert.equal(fallback.alt, 'Mercado Digital de Siguatepeque')
+  })
+
+  it('Google recibe solo fotos del negocio', () => {
+    assert.match(JSON.stringify(mercadoVendorJsonLd(PATIO_FIXTURE).image), /comedor-el-patio-plato/)
+    assert.equal('image' in mercadoVendorJsonLd(FERRETERIA_FIXTURE), false)
+  })
+
+  it('el texto alternativo cabe aunque el nombre use sus 80 caracteres', () => {
+    assert.equal(photoAlt('Makeup Bar', 2), 'Makeup Bar, foto 2')
+    const alt = photoAlt('N'.repeat(80), 4)
+    assert.equal(vendorGallerySchema.safeParse([{ src: 'https://example.com/a.jpg', alt }]).success, true)
+    assert.match(alt, /, foto 4$/)
+  })
+
+  it('achica sin deformar y nunca agranda', () => {
+    assert.deepEqual(fitWithin(4000, 3000), { width: 1280, height: 960 })
+    assert.deepEqual(fitWithin(3000, 4000), { width: 960, height: 1280 })
+    assert.deepEqual(fitWithin(600, 400), { width: 600, height: 400 })
+  })
+
+  it('mide las llamadas además de WhatsApp', () => {
+    const buttons = readFileSync(join(process.cwd(), 'components/mercado/VendorWhatsAppButton.tsx'), 'utf8')
+    assert.match(buttons, /trackContact\(vendor\.id, 'whatsapp'\)/)
+    assert.match(buttons, /trackContact\(vendor\.id, 'phone'\)/)
   })
 })

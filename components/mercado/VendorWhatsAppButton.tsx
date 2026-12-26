@@ -21,9 +21,9 @@ const CALL_CLASS: Record<ContactSize, string> = {
 
 const buttonBase = 'flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-bold'
 
-function trackWaClick(vendorId: string | undefined) {
+function trackContact(vendorId: string | undefined, channel: 'whatsapp' | 'phone') {
   if (!vendorId) return
-  const body = JSON.stringify({ vendorId })
+  const body = JSON.stringify({ vendorId, channel })
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
       const blob = new Blob([body], { type: 'application/json' })
@@ -66,14 +66,18 @@ export default function VendorContactButtons({
           target="_blank"
           rel="noopener noreferrer"
           className={`${buttonBase} flex-1 bg-green-500 text-white hover:bg-green-600 ${WHATSAPP_CLASS[size]}`}
-          onClick={() => trackWaClick(vendor.id)}
+          onClick={() => trackContact(vendor.id, 'whatsapp')}
         >
           <WhatsAppGlyph className="h-6 w-6 shrink-0" />
           {vendorWhatsAppLabel(vendor.category)}
         </a>
       )}
       {phone && (
-        <a href={vendorPhoneHref(phone)} className={`${buttonBase} ${callTone} ${CALL_CLASS[size]}`}>
+        <a
+          href={vendorPhoneHref(phone)}
+          className={`${buttonBase} ${callTone} ${CALL_CLASS[size]}`}
+          onClick={() => trackContact(vendor.id, 'phone')}
+        >
           <Phone className="h-5 w-5 shrink-0" aria-hidden />
           {size === 'hero' ? `Llamar al ${phone}` : 'Llamar'}
         </a>

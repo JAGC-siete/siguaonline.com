@@ -124,8 +124,8 @@ Rutas públicas (el archivo vive en `pages/sigua/<ruta>`, la API en `pages/api/s
 | `/app/mercado/configuracion` | Cierre forzado, horario, WhatsApp soporte |
 | `/app/mercado/login` | 301 → `/app/login?redirect=/app/mercado` |
 | `POST /api/auth/login` | Login (rate limit, role gate, claim vendor) |
-| `POST /api/mercado/inscriptions` | Alta pública de solicitud |
-| `/api/admin/mercado/*` | APIs de operador (JWT `super_admin`, service role) |
+| `POST /api/mercado/inscriptions` | Alta pública de solicitud, con hasta 4 fotos JPEG que el navegador ya redujo |
+| `/api/admin/mercado/*` | APIs de operador (JWT `super_admin`, service role). `application-photo` copia una foto de la solicitud al bucket público |
 | `/robots.txt` | Lo genera `middleware.ts`: bloquea `/api/` y anuncia el sitemap con URL absoluta. `/app/*` y `/auth/*` se pueden rastrear, pero responden `X-Robots-Tag: noindex` |
 | `/sitemap.xml` | Home, inscripción, `/mercado-san-pablo`, categorías con negocios y fichas activas. 503 si la base falla |
 
@@ -140,7 +140,7 @@ Rutas públicas (el archivo vive en `pages/sigua/<ruta>`, la API en `pages/api/s
 
 Los archivos de `/mercado/*.png` no se redirigen: también los usan las plantillas de Webycitas (`lib/landings/retail-visit.ts`).
 
-RLS: `anon` lee fichas `status='active'` (GRANT por columna). El dueño autenticado lee y actualiza su ficha vía `current_vendor_id()`. `mercado_vendor_applications` no tiene policy pública: insert solo service role. Storage: bucket `mercado-san-pablo`, lectura pública, escritura service role.
+RLS: `anon` lee fichas `status='active'` (GRANT por columna). El dueño autenticado lee y actualiza su ficha vía `current_vendor_id()`. `mercado_vendor_applications` no tiene policy pública: insert solo service role. Storage: bucket `mercado-san-pablo`, lectura pública, escritura service role. Las fotos de las solicitudes van a `mercado-solicitudes`, un bucket privado: solo las ve el operador, con enlaces firmados de una hora, hasta que las usa en una ficha.
 
 ## Destinos (aislados de Planilla)
 
@@ -150,7 +150,7 @@ RLS: `anon` lee fichas `status='active'` (GRANT por columna). El dueño autentic
 
 El Postgres que Railway añadió en ese project **no se usa**. La app habla solo con Supabase.
 
-Migraciones: `supabase/migrations` reconstruye la base de los dos productos. Las del directorio (`20260930221500_user_profiles_sessions_vendors_auth`, `20261001043215_superadmin_pareto_suite`) vienen de `mercado-sigua` con su fecha original: en producción se aplicaron a mano y no figuran en el historial de Supabase (tampoco `perfumeria_template` ni `rename_user_profiles_to_site_user_profiles`). Las funciones de sesión que crea la del directorio las borra después `p0_ops_hardening`; los dos productos usan las de Webycitas, con token. `20261123190000_site_user_profiles_vendor_role` agrega el rol `vendor` (aplicada en producción el 26 de noviembre de 2026).
+Migraciones: `supabase/migrations` reconstruye la base de los dos productos. Las del directorio (`20260930221500_user_profiles_sessions_vendors_auth`, `20261001043215_superadmin_pareto_suite`) vienen de `mercado-sigua` con su fecha original: en producción se aplicaron a mano y no figuran en el historial de Supabase (tampoco `perfumeria_template` ni `rename_user_profiles_to_site_user_profiles`). Las funciones de sesión que crea la del directorio las borra después `p0_ops_hardening`; los dos productos usan las de Webycitas, con token. `20261123190000_site_user_profiles_vendor_role` agrega el rol `vendor` (aplicada en producción el 26 de noviembre de 2026). `20261226180000_mercado_application_details` va antes del deploy que la usa: sin ella fallan la inscripción y la bandeja de solicitudes.
 
 ## Arranque
 

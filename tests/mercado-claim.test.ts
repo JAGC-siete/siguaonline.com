@@ -141,6 +141,20 @@ describe('mercado: ficha nueva desde una solicitud', () => {
     assert.deepEqual(draft.products, [])
   })
 
+  it('copia categoría, descripción y horario cuando la solicitud los trae', () => {
+    const full = applicationToVendorDraft({
+      business_name: 'Pulpería Lupita',
+      whatsapp: '9999-0000',
+      stall_number: 'Barrio Abajo',
+      category: 'abarrotes',
+      description: 'Pulpería de barrio en Siguatepeque.',
+      hours_note: 'Lun–Dom 6:00–20:00',
+    })
+    assert.equal(full.category, 'abarrotes')
+    assert.equal(full.description, 'Pulpería de barrio en Siguatepeque.')
+    assert.equal(full.hoursNote, 'Lun–Dom 6:00–20:00')
+  })
+
   it('no se publica hasta que el operador complete rubro, descripción y un producto', () => {
     const category = { category: 'abarrotes' }
     const description = { description: 'Pulpería de barrio en Siguatepeque.' }
