@@ -36,9 +36,9 @@ import {
   mercadoInscriptionPath,
   mercadoV2HomePath,
 } from '../../lib/mercado/paths'
-import { vendorLocationLine } from '../../lib/mercado/location'
 import { mercadoStaticSrc } from '../../lib/mercado/assets'
 import type { PublicVendorCard } from '../../lib/mercado/schema'
+import { searchVendors } from '../../lib/mercado/search'
 import {
   MERCADO_ISR_REVALIDATE_SECONDS,
   resolvePublicVendors,
@@ -73,22 +73,7 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
     return vendors.filter((vendor) => vendor.category === category)
   }, [vendors, category])
 
-  const visible = useMemo(() => {
-    const needle = search.trim().toLowerCase()
-    if (!needle) return byCategory
-    return byCategory.filter((vendor) => {
-      const haystack = [
-        vendor.name,
-        vendor.description,
-        VENDOR_CATEGORY_LABEL[vendor.category],
-        vendorLocationLine(vendor) ?? '',
-        ...vendor.products,
-      ]
-        .join(' ')
-        .toLowerCase()
-      return haystack.includes(needle)
-    })
-  }, [byCategory, search])
+  const visible = useMemo(() => searchVendors(byCategory, search), [byCategory, search])
 
   const onSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
