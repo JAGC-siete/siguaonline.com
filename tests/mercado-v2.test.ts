@@ -6,6 +6,7 @@ import { isPublicMercadoRoute, mercadoV2HomePath } from '../lib/mercado/paths'
 import { isReservedVendorSlug } from '../lib/mercado/slug'
 import {
   MERCADO_V2_AREAS,
+  MERCADO_V2_BENEFITS,
   MERCADO_V2_COPY,
   MERCADO_V2_SEO,
   MERCADO_V2_STORY,
@@ -52,16 +53,17 @@ describe('mercado San Pablo: página dentro del directorio', () => {
 
 describe('mercado v2: visita física, no directorio', () => {
   it('vende la visita presencial en hero y SEO', () => {
-    assert.match(MERCADO_V2_SEO.heroLead, /colores, sabores y la frescura/i)
-    assert.match(MERCADO_V2_SEO.heroLead, /corazón comercial de Siguatepeque/i)
-    assert.match(MERCADO_V2_SEO.tagline, /corazón comercial de Siguatepeque/i)
+    assert.match(MERCADO_V2_SEO.heroLead, /100 metros de la Plaza la Amistad/i)
+    // The headline already says it.
+    assert.equal(/corazón comercial/i.test(MERCADO_V2_SEO.heroLead), false)
+    assert.match(MERCADO_V2_SEO.title, /^Mercado San Pablo en Siguatepeque: horario/)
     assert.equal(MERCADO_V2_SEO.title.includes('WhatsApp'), false)
     assert.equal(MERCADO_V2_SEO.description.includes('WhatsApp'), false)
     assert.equal(MERCADO_V2_COPY.h1, 'Mercado Municipal San Pablo')
     assert.equal(MERCADO_V2_COPY.heroDisplay, 'El corazón comercial de Siguatepeque')
   })
 
-  it('muestra áreas del recinto, no puestos nombrados', () => {
+  it('muestra áreas del mercado, no puestos nombrados', () => {
     const titles = MERCADO_V2_AREAS.map((area) => area.title)
     assert.ok(titles.includes('Área de Comedores'))
     assert.ok(titles.includes('Frutas y Verduras'))
@@ -75,7 +77,7 @@ describe('mercado v2: visita física, no directorio', () => {
     }
   })
 
-  it('la búsqueda apunta a pasillo/área, no a un locatario', () => {
+  it('la búsqueda apunta a pasillo/área, no a un puesto', () => {
     const hints = mercadoV2SearchHints('Sopa')
     assert.ok(hints.some((hint) => /Pasillo 1/i.test(hint.label)))
     assert.equal(hints.some((hint) => /Patio|Lety|Carmen/i.test(hint.label)), false)
@@ -84,17 +86,13 @@ describe('mercado v2: visita física, no directorio', () => {
     assert.equal(mercadoV2AreasMatching('res')[0]?.id, 'carniceria')
   })
 
-  it('el cuerpo de la landing no recluta locatarios ni abre WhatsApp', () => {
+  it('invita a los dueños de puestos al final, sin abrir WhatsApp', () => {
     const source = v2Source()
     assert.equal(source.includes('Pedir y Recoger'), false)
     assert.equal(source.includes('wa.me'), false)
-    assert.equal(source.includes('Inscribir mi puesto'), false)
-    assert.equal(source.includes('¿Tenés puesto en el mercado?'), false)
     assert.equal(source.includes('Cómo aparece tu ficha'), false)
-    assert.match(source, /Portal para locatarios/)
     assert.equal(MERCADO_V2_COPY.visitTitle, 'Cómo llegar')
     assert.equal(MERCADO_V2_COPY.findTitle, 'Lo que encontrarás')
-    assert.match(MERCADO_V2_STORY.body, /economía de Siguatepeque/)
     assert.equal(/Doña|Don Chepe|El Patio|Lety|Carmen/i.test(MERCADO_V2_STORY.body), false)
     const page = readFileSync(join(process.cwd(), 'pages/sigua/mercado-san-pablo.tsx'), 'utf8')
     const chrome = readFileSync(join(process.cwd(), 'components/mercado/MercadoV2Chrome.tsx'), 'utf8')
@@ -106,6 +104,8 @@ describe('mercado v2: visita física, no directorio', () => {
     assert.ok(beneficios > 0 && beneficios < encontraras)
     assert.ok(encontraras < horarios)
     assert.ok(horarios < visita)
+    assert.ok(visita < page.indexOf('id="puestos"'))
+    assert.match(page, /mercadoInscriptionPath\(\)/)
     assert.equal(page.includes('<video'), false)
     assert.equal(page.includes('searchForm'), false)
     assert.match(page, /mercado\/v2\.css/)
@@ -115,6 +115,19 @@ describe('mercado v2: visita física, no directorio', () => {
     assert.match(css, /mv2KenBurns/)
     assert.match(chrome, /MercadoV2SearchDialog/)
     assert.match(source, /id="buscar"/)
+  })
+
+  it('habla como la gente: ni "recinto" ni "locatario"', () => {
+    const copy = JSON.stringify([
+      MERCADO_V2_SEO,
+      MERCADO_V2_COPY,
+      MERCADO_V2_STORY,
+      MERCADO_V2_BENEFITS,
+      MERCADO_V2_AREAS,
+    ])
+    assert.equal(/recinto|locatario/i.test(copy), false)
+    const footer = readFileSync(join(process.cwd(), 'components/mercado/MercadoV2Footer.tsx'), 'utf8')
+    assert.equal(/recinto|locatario/i.test(footer), false)
   })
 
   it('JSON-LD es ShoppingCenter con departamentos, sin fichas de puesto', () => {

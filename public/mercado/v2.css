@@ -532,17 +532,6 @@
   line-height: 1.6;
 }
 
-.v2Geo {
-  display: inline-block;
-  margin-top: 1rem;
-  padding: 0.45rem 0.75rem;
-  border-radius: 0.7rem;
-  background: #fff;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.82rem;
-  color: var(--v2-muted);
-}
-
 .v2VisitActions {
   display: flex;
   flex-wrap: wrap;
@@ -790,16 +779,6 @@
 .v2FooterLegal a {
   color: var(--v2-cacao);
   font-weight: 700;
-}
-
-.v2LocatariosLink {
-  color: var(--v2-cacao);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.v2LocatariosLink:hover {
-  color: var(--v2-tomato);
 }
 
 .v2VisuallyHidden {
