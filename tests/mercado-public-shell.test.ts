@@ -25,16 +25,20 @@ describe('mercado: shell público', () => {
     assert.equal(mercadoStaticSrc('/otro.png'), '/otro.png')
   })
 
-  it('home pone #negocios antes que #categorias y no trae datos de ejemplo', () => {
+  it('home muestra las categorías antes que los negocios, salvo al buscar, y no trae datos de ejemplo', () => {
     const home = readFileSync(join(process.cwd(), 'pages/sigua/index.tsx'), 'utf8')
     const negocios = home.indexOf('id="negocios"')
-    const categorias = home.indexOf('id="categorias"')
-    assert.ok(negocios > 0)
-    assert.ok(categorias > 0)
-    assert.ok(negocios < categorias)
+    const before = home.indexOf('{!searching && categoriesSection}')
+    const after = home.indexOf('{searching && <div')
+    assert.match(home, /id="categorias"/)
+    assert.ok(before > 0)
+    assert.ok(before < negocios)
+    assert.ok(negocios < after)
     assert.match(home, /MERCADO_HOME_COPY.directoryTitle/)
     assert.match(home, /MERCADO_HOME_COPY.emptyDirectory/)
-    assert.match(home, /MERCADO_HOME_COPY.h1/)
+    assert.match(home, /<h1[^>]*>\{MERCADO_HOME_COPY\.h1\}/)
+    // The footer links here.
+    assert.match(home, /id="como-funciona-negocios"/)
     assert.match(home, /id="como-comprar"/)
     assert.match(home, /id="mercado-search"/)
     assert.match(home, /id="mercado-san-pablo"/)
@@ -101,7 +105,6 @@ describe('mercado: marca y WhatsApp', () => {
   it('usa la marca nueva y deja San Pablo como lugar dentro del sitio', () => {
     assert.equal(MERCADO_SEO.name, 'Mercado Digital de Siguatepeque')
     assert.equal(MERCADO_SEO.domain, 'sigua-online.com')
-    assert.match(MERCADO_SEO.tagline, /Escríbeles o llámales/)
     assert.equal(/San Pablo|Municipal/.test(MERCADO_SEO.title + MERCADO_SEO.description), false)
     assert.match(SAN_PABLO_MARKET.addressLine, /Plaza la Amistad/)
     assert.match(MERCADO_GEO.howToArrive, /Escenario al Aire Libre/)

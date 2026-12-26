@@ -29,7 +29,7 @@ import {
   mercadoHomeDescription,
   mercadoHomeTitle,
 } from '../../lib/mercado/meta'
-import { MERCADO_HOW_IT_WORKS_STEPS } from '../../lib/mercado/how-it-works'
+import { MERCADO_HOW_IT_WORKS_STEPS, MERCADO_LISTING_STEPS } from '../../lib/mercado/how-it-works'
 import {
   mercadoCategoryPath,
   mercadoHomePath,
@@ -83,11 +83,63 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
     void router.push({ pathname: mercadoHomePath(), query: nextQuery }, undefined, { shallow: true })
   }
 
+  const showAll = () => {
+    setSearch('')
+    void router.push(mercadoHomePath(), undefined, { shallow: true })
+  }
+
+  const searching = search.trim() !== ''
   const title = mercadoHomeTitle()
   const description = mercadoHomeDescription()
   const canonical = mercadoHomeCanonical()
   const ogImage = mercadoAssetUrl(MERCADO_SEO.heroImage)
   const jsonLd = mercadoDirectoryJsonLd(vendors)
+
+  // While searching, the results take the place right under the search box.
+  const categoriesSection = (
+    <section id="categorias" className={`${styles.homeSection} mx-auto max-w-6xl px-4 pt-12`}>
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <h2 className={styles.sectionTitle}>{MERCADO_HOME_COPY.categoriesTitle}</h2>
+        {category && (
+          <Link
+            href={mercadoHomePath()}
+            className="text-sm font-semibold underline"
+            style={{ color: 'var(--mercado-chile)' }}
+          >
+            Ver todas
+          </Link>
+        )}
+      </div>
+      {stripCategories.length === 0 ? (
+        <p style={{ color: 'var(--mercado-muted)' }}>
+          Las categorías aparecen aquí cuando se publican los primeros negocios.
+        </p>
+      ) : (
+        <div className={styles.categoryStrip}>
+          {stripCategories.map((key) => {
+            const active = category === key
+            const Icon = VENDOR_CATEGORY_ICON[key]
+            return (
+              <Link
+                key={key}
+                href={
+                  hasCategoryPage(key)
+                    ? mercadoCategoryPath(key)
+                    : { pathname: mercadoHomePath(), query: { categoria: key } }
+                }
+                className={`${styles.categoryCard} ${active ? styles.categoryCardActive : ''}`}
+              >
+                <span className={styles.categoryIcon} aria-hidden>
+                  <Icon className="h-9 w-9" strokeWidth={1.75} />
+                </span>
+                <p>{VENDOR_CATEGORY_LABEL[key]}</p>
+              </Link>
+            )
+          })}
+        </div>
+      )}
+    </section>
+  )
 
   return (
     <>
@@ -130,9 +182,9 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
             />
           </picture>
           <div className={styles.heroInner}>
-            <p className={styles.heroEyebrow}>Siguatepeque, Comayagua</p>
-            <h1 className={styles.heroTitle}>{MERCADO_HOME_COPY.h1}</h1>
-            <p className={`${styles.heroLead} text-balance`}>{MERCADO_SEO.tagline}</p>
+            <h1 className={styles.heroEyebrow}>{MERCADO_HOME_COPY.h1}</h1>
+            <p className={`${styles.heroTitle} text-balance`}>{MERCADO_HOME_COPY.headline}</p>
+            <p className={`${styles.heroLead} text-balance`}>{MERCADO_HOME_COPY.lead}</p>
             <form
               onSubmit={onSearchSubmit}
               className={styles.searchForm}
@@ -147,7 +199,7 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
                   id="mercado-search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Restaurante, ferretería, hotel…"
+                  placeholder="Hotel, ferretería…"
                   className="h-14 min-w-0 flex-1 text-ellipsis border-0 bg-transparent px-4 text-lg text-stone-800 shadow-none ring-0 placeholder:text-stone-400 focus:border-0 focus:outline-none focus:ring-0"
                   autoComplete="off"
                 />
@@ -159,18 +211,13 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
           </div>
         </section>
 
-        <section className={`${styles.homeSection} mx-auto max-w-6xl px-4 pt-12`}>
-          <h2 className={styles.sectionTitle}>{MERCADO_HOME_COPY.introTitle}</h2>
-          <p className="mt-3 max-w-3xl" style={{ color: 'var(--mercado-muted)' }}>
-            {MERCADO_HOME_COPY.introBody}
-          </p>
-        </section>
+        {!searching && categoriesSection}
 
         <section id="negocios" className={`${styles.homeSection} mx-auto max-w-6xl px-4 py-12`}>
           <h2 className={`${styles.sectionTitle} mb-6`}>
             {category
               ? VENDOR_CATEGORY_LABEL[category]
-              : search.trim()
+              : searching
                 ? 'Resultados de tu búsqueda'
                 : MERCADO_HOME_COPY.directoryTitle}
           </h2>
@@ -189,7 +236,11 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
               className="rounded-xl border px-4 py-10 text-center"
               style={{ borderColor: 'var(--mercado-line)', color: 'var(--mercado-muted)' }}
             >
-              No hay negocios que coincidan con esa búsqueda.
+              No encontramos negocios con esa búsqueda. Prueba con otra palabra o{' '}
+              <button type="button" className="font-semibold underline" onClick={showAll}>
+                mira todos
+              </button>
+              .
             </p>
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -199,6 +250,8 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
             </div>
           )}
         </section>
+
+        {searching && <div className="pb-12">{categoriesSection}</div>}
 
         <section id="como-comprar" className={`${styles.homeSection} mx-auto max-w-6xl px-4 pb-12`}>
           <div className={styles.panelLocal}>
@@ -216,73 +269,25 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
           </div>
         </section>
 
-        <section id="categorias" className={`${styles.homeSection} mx-auto max-w-6xl px-4 pb-12`}>
-          <div className="mb-6 flex items-end justify-between gap-4">
-            <h2 className={styles.sectionTitle}>Categorías</h2>
-            {category && (
-              <Link
-                href={mercadoHomePath()}
-                className="text-sm font-semibold underline"
-                style={{ color: 'var(--mercado-chile)' }}
-              >
-                Ver todas
-              </Link>
-            )}
-          </div>
-          {stripCategories.length === 0 ? (
-            <p style={{ color: 'var(--mercado-muted)' }}>
-              Las categorías aparecen aquí cuando se publican los primeros negocios.
-            </p>
-          ) : (
-            <div className={styles.categoryStrip}>
-              {stripCategories.map((key) => {
-                const active = category === key
-                const Icon = VENDOR_CATEGORY_ICON[key]
-                return (
-                  <Link
-                    key={key}
-                    href={
-                      hasCategoryPage(key)
-                        ? mercadoCategoryPath(key)
-                        : { pathname: mercadoHomePath(), query: { categoria: key } }
-                    }
-                    className={`${styles.categoryCard} ${active ? styles.categoryCardActive : ''}`}
-                  >
-                    <span className={styles.categoryIcon} aria-hidden>
-                      <Icon className="h-9 w-9" strokeWidth={1.75} />
-                    </span>
-                    <p>{VENDOR_CATEGORY_LABEL[key]}</p>
-                  </Link>
-                )
-              })}
-            </div>
-          )}
-        </section>
-
-        <MercadoInscriptionBanner />
-
-        <section
-          id="como-funciona-negocios"
-          className={`${styles.homeSection} mx-auto max-w-6xl px-4 pb-12`}
-        >
-          <div className={styles.panelLocal}>
-            <h2 className={styles.sectionTitle}>Cómo aparece tu negocio</h2>
+        <MercadoInscriptionBanner>
+          <div
+            id="como-funciona-negocios"
+            className={`${styles.homeSection} mt-8 border-t pt-6`}
+            style={{ borderColor: 'var(--mercado-line)' }}
+          >
+            <h3 className={styles.groupTitle}>Cómo aparece tu negocio</h3>
             <ol className="mt-4 grid gap-3 text-sm sm:grid-cols-3" style={{ color: 'var(--mercado-muted)' }}>
-              <li>
-                <strong style={{ color: 'var(--mercado-cacao)' }}>1. Solicitud</strong>
-                <p className="mt-1">Envías los datos de tu negocio y eliges el plan.</p>
-              </li>
-              <li>
-                <strong style={{ color: 'var(--mercado-cacao)' }}>2. Revisión</strong>
-                <p className="mt-1">Revisamos tu solicitud a mano y armamos tu ficha.</p>
-              </li>
-              <li>
-                <strong style={{ color: 'var(--mercado-cacao)' }}>3. Publicación</strong>
-                <p className="mt-1">Tu negocio queda visible para que te contacten por WhatsApp o teléfono.</p>
-              </li>
+              {MERCADO_LISTING_STEPS.map((step) => (
+                <li key={step.n}>
+                  <strong style={{ color: 'var(--mercado-cacao)' }}>
+                    {step.n}. {step.title}
+                  </strong>
+                  <p className="mt-1">{step.body}</p>
+                </li>
+              ))}
             </ol>
           </div>
-        </section>
+        </MercadoInscriptionBanner>
 
         <section id="mercado-san-pablo" className={`${styles.homeSection} mx-auto max-w-6xl px-4 pb-16`}>
           <div className={`${styles.panelLocal} flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between`}>
