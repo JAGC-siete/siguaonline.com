@@ -89,10 +89,14 @@ describe('mercado: shell público', () => {
     }
   })
 
-  it('hero queda sticky bajo el chrome y el CSS no deja headerSearch', () => {
+  it('la portada del inicio se va al bajar; la de los sitios de clientes sigue fija', () => {
     const css = readFileSync(join(process.cwd(), 'components/mercado/mercado.module.css'), 'utf8')
     assert.equal(css.includes('.headerSearch'), false)
     assert.match(css, /\.hero\s*\{[^}]*position:\s*sticky/)
+    assert.match(css, /\.homeHero\s*\{[^}]*position:\s*relative/)
+    const home = readFileSync(join(process.cwd(), 'pages/sigua/index.tsx'), 'utf8')
+    assert.match(home, /styles\.homeHero\b/)
+    assert.equal(/styles\.hero\b/.test(home), false)
     assert.match(css, /top:\s*var\(--mercado-chrome-h\)/)
     assert.match(css, /\.homeSection\s*\{[^}]*scroll-margin-top/)
     assert.match(css, /\.searchHints\s*\{[^}]*max-height/)

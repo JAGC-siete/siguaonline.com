@@ -56,6 +56,23 @@ export const MERCADO_HOME_COPY = {
   directoryTitle: 'Negocios de Siguatepeque',
   emptyDirectory:
     'Todavía estamos sumando negocios al directorio. Si tienes uno en Siguatepeque, inscríbelo gratis y aparece aquí.',
+  reasonsKicker: 'Compra local',
+  reasonsTitle: 'Por qué comprar en Siguatepeque',
+  reasonsLead: 'Lo que buscas puede estar a unas cuadras de tu casa.',
+  reasons: [
+    {
+      title: 'Hablas con el negocio',
+      body: 'Le escribes o le llamas directo y te pones de acuerdo sin intermediarios.',
+    },
+    {
+      title: 'Te queda cerca',
+      body: 'Puedes ir, ver lo que ofrece y preguntar antes de pagar.',
+    },
+    {
+      title: 'Apoyas a gente de aquí',
+      body: 'Tu compra le da trabajo a un negocio de tu ciudad.',
+    },
+  ],
   howItWorksTitle: '¿Cómo funciona?',
   sanPabloTitle: 'Mercado Municipal San Pablo',
   sanPabloBody:
