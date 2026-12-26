@@ -11,6 +11,7 @@ import { isInSanPabloMarket } from '../../lib/mercado/location'
 import { VENDOR_PAYMENT_METHOD_LABEL } from '../../lib/mercado/payments'
 import { mercadoCategoryPath, mercadoHomePath } from '../../lib/mercado/paths'
 import { mercadoStaticSrc } from '../../lib/mercado/assets'
+import type { GalleryPhoto } from '../../lib/mercado/photos'
 import type { PublicVendorCard, VendorPaymentMethod } from '../../lib/mercado/schema'
 import Link from 'next/link'
 import styles from './mercado.module.css'
@@ -24,6 +25,40 @@ const STEP_ICON = {
 const PAYMENT_ICON: Record<VendorPaymentMethod, typeof Banknote> = {
   efectivo: Banknote,
   transferencia_bac: Landmark,
+}
+
+/** The cover large, the rest in a row below it. */
+function VendorPhotos({ photos }: { photos: GalleryPhoto[] }) {
+  const [cover, ...rest] = photos
+  return (
+    <section aria-label="Fotos del negocio" className="mt-5 grid gap-2">
+      <img
+        src={mercadoStaticSrc(cover!.src)}
+        alt={cover!.alt}
+        width={1280}
+        height={800}
+        fetchPriority="high"
+        className="aspect-[4/3] w-full rounded-xl bg-[#efe6d8] object-cover sm:aspect-[16/9]"
+      />
+      {rest.length > 0 && (
+        <ul className="grid grid-cols-3 gap-2">
+          {rest.map((photo) => (
+            <li key={photo.src}>
+              <img
+                src={mercadoStaticSrc(photo.src)}
+                alt={photo.alt}
+                width={400}
+                height={300}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[4/3] w-full rounded-lg bg-[#efe6d8] object-cover"
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
 }
 
 export default function VendorLanding({ vendor }: { vendor: PublicVendorCard }) {
@@ -57,8 +92,10 @@ export default function VendorLanding({ vendor }: { vendor: PublicVendorCard }) 
         )}
       </nav>
 
+      {vendor.gallery.length > 0 && <VendorPhotos photos={vendor.gallery} />}
+
       <header className="mt-6 flex flex-col items-start gap-5 sm:flex-row">
-        <VendorAvatar vendor={vendor} size="hero" />
+        {(vendor.logoUrl || vendor.gallery.length === 0) && <VendorAvatar vendor={vendor} size="hero" />}
         <div className="min-w-0">
           <Badge className="border-amber-800/20 bg-amber-50 text-amber-900">{categoryLabel}</Badge>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight text-stone-900">{vendor.name}</h1>
@@ -175,27 +212,6 @@ export default function VendorLanding({ vendor }: { vendor: PublicVendorCard }) 
               )
             })}
           </ol>
-        </section>
-      )}
-
-      {vendor.gallery.length > 0 && (
-        <section className="mt-10" aria-labelledby="vendor-gallery">
-          <h2 id="vendor-gallery" className="text-xl font-semibold text-stone-900">
-            {isService ? 'Fotos' : 'El producto y el local'}
-          </h2>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-3">
-            {vendor.gallery.map((photo) => (
-              <li key={photo.src}>
-                <img
-                  src={mercadoStaticSrc(photo.src)}
-                  alt={photo.alt}
-                  width={640}
-                  height={480}
-                  className="h-44 w-full rounded-xl object-cover ring-1 ring-stone-200"
-                />
-              </li>
-            ))}
-          </ul>
         </section>
       )}
 

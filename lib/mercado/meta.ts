@@ -5,6 +5,7 @@ import type { PublicVendorCard } from './schema'
 import { mercadoAbsoluteUrl } from './public-url'
 import { mercadoHomePath, mercadoInscriptionPath, mercadoVendorPath } from './paths'
 import { mercadoStaticSrc } from './assets'
+import { coverPhoto } from './photos'
 
 const META_MAX = 155
 const TITLE_MAX = 65
@@ -90,6 +91,15 @@ export function mercadoVendorDescription(
 export function mercadoAssetUrl(path: string | null | undefined) {
   if (!path) return undefined
   return mercadoAbsoluteUrl(mercadoStaticSrc(path))
+}
+
+/** What WhatsApp and Facebook show for a listing: its own photo, its logo or the directory's photo. */
+export function mercadoVendorShareImage(vendor: Pick<PublicVendorCard, 'name' | 'logoUrl' | 'gallery'>) {
+  const own = coverPhoto(vendor)?.src ?? vendor.logoUrl
+  return {
+    url: mercadoAssetUrl(own ?? MERCADO_SEO.heroImage)!,
+    alt: own ? vendor.name : MERCADO_SEO.name,
+  }
 }
 
 export function mercadoHomeCanonical() {

@@ -15,6 +15,7 @@ import {
 } from './schema'
 import type { VendorCategory } from './categories'
 import { isVendorCategory } from './categories'
+import { parseGallery } from './photos'
 import { createPublicMercadoClient } from './public-client'
 import type { SitemapVendor } from './sitemap'
 
@@ -60,20 +61,6 @@ export const VENDOR_ADMIN_COLUMNS =
   'id, application_id, name, slug, description, category, whatsapp, phone, status, logo_url, stall_location, address, latitude, longitude, hours_note, contact_email, auth_user_id, claimed_at, featured, is_unclaimed, data_sources, vip_expires_at, vip_notes, products, payment_methods, gallery, created_at, updated_at'
 
 export const MERCADO_ISR_REVALIDATE_SECONDS = 60
-
-function parseGallery(value: unknown): PublicVendorCard['gallery'] {
-  if (!Array.isArray(value)) return []
-  return value
-    .map((item) => {
-      if (!item || typeof item !== 'object') return null
-      const src = (item as { src?: unknown }).src
-      const alt = (item as { alt?: unknown }).alt
-      if (typeof src !== 'string' || typeof alt !== 'string') return null
-      return { src, alt }
-    })
-    .filter((item): item is { src: string; alt: string } => Boolean(item))
-    .slice(0, 4)
-}
 
 function parsePaymentMethods(value: string[] | null): VendorPaymentMethod[] {
   const allowed = new Set<string>(VENDOR_PAYMENT_METHODS)

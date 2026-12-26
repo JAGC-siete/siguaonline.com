@@ -10,9 +10,9 @@ import VendorLanding from '../../../components/mercado/VendorLanding'
 import { MERCADO_SEO } from '../../../lib/mercado/home'
 import { mercadoVendorBreadcrumbJsonLd, mercadoVendorJsonLd, serializeJsonLd } from '../../../lib/mercado/jsonld'
 import {
-  mercadoAssetUrl,
   mercadoVendorCanonical,
   mercadoVendorDescription,
+  mercadoVendorShareImage,
   mercadoVendorTitle,
 } from '../../../lib/mercado/meta'
 import type { PublicVendorCard } from '../../../lib/mercado/schema'
@@ -30,7 +30,7 @@ export default function MercadoVendorProfilePage({ vendor }: VendorProfileProps)
   const title = mercadoVendorTitle(vendor)
   const description = mercadoVendorDescription(vendor)
   const canonical = mercadoVendorCanonical(vendor.slug)
-  const ogImage = mercadoAssetUrl(vendor.logoUrl)
+  const shareImage = mercadoVendorShareImage(vendor)
   const jsonLd = mercadoVendorJsonLd(vendor)
 
   return (
@@ -47,12 +47,12 @@ export default function MercadoVendorProfilePage({ vendor }: VendorProfileProps)
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={canonical} />
-        {ogImage && <meta property="og:image" content={ogImage} />}
-        {ogImage && <meta property="og:image:alt" content={vendor.name} />}
+        <meta property="og:image" content={shareImage.url} />
+        <meta property="og:image:alt" content={shareImage.alt} />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
-        {ogImage && <meta name="twitter:image" content={ogImage} />}
+        <meta name="twitter:image" content={shareImage.url} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}

@@ -8,6 +8,7 @@ import { VENDOR_CATEGORY_LABEL, type VendorCategory } from '../../lib/mercado/ca
 import { vendorLocationLine } from '../../lib/mercado/location'
 import { mercadoVendorPath } from '../../lib/mercado/paths'
 import { mercadoStaticSrc } from '../../lib/mercado/assets'
+import { coverPhoto } from '../../lib/mercado/photos'
 import { isOpenNow } from '../../lib/mercado/stall-status'
 import type { PublicVendorCard } from '../../lib/mercado/schema'
 import styles from './mercado.module.css'
@@ -60,12 +61,27 @@ export default function VendorCard({
   useEffect(() => setOpen(isOpenNow(vendor.hoursNote)), [vendor.hoursNote])
   const TitleTag = titleAs
   const location = vendorLocationLine(vendor)
+  const cover = coverPhoto(vendor)
 
   return (
-    <Card className={`${styles.vendorCard} group flex h-full flex-col`}>
+    <Card className={`${styles.vendorCard} group flex h-full flex-col overflow-hidden`}>
+      {cover && (
+        // The name below links to the same page; one link per card is enough for the keyboard.
+        <Link href={mercadoVendorPath(vendor.slug)} tabIndex={-1} aria-hidden className="block">
+          <img
+            src={mercadoStaticSrc(cover.src)}
+            alt=""
+            width={640}
+            height={400}
+            loading="lazy"
+            decoding="async"
+            className="aspect-[16/10] w-full bg-[#efe6d8] object-cover"
+          />
+        </Link>
+      )}
       <CardContent className="flex h-full flex-col gap-4 p-5">
         <div className="flex items-start gap-4">
-          <VendorAvatar vendor={vendor} />
+          {(vendor.logoUrl || !cover) && <VendorAvatar vendor={vendor} />}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap gap-2">
               <Badge className="w-fit border border-[#e7e0d4] bg-[#efe6d8] text-[#2a1810]">
