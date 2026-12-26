@@ -3,6 +3,7 @@
  * start a new one. Pure rules, shared by the operator API and its screens.
  */
 
+import { isVendorCategory } from './categories'
 import { mercadoAdminEditPath } from './paths'
 import type { MercadoPresencePlan, VendorApplicationStatus } from './inscription-schema'
 import type { CreateVendorPayload, UpdateVendorInput, VendorStatus } from './schema'
@@ -21,6 +22,11 @@ export interface ClaimApplication {
   status: VendorApplicationStatus
 }
 
+export interface ApplicationPhoto {
+  path: string
+  url: string
+}
+
 /** Row of GET /api/admin/mercado/applications. */
 export interface OperatorApplication extends ClaimApplication {
   id: string
@@ -32,6 +38,12 @@ export interface OperatorApplication extends ClaimApplication {
   authorized_at: string
   notified_at: string | null
   created_at: string
+  /** The four below are empty on requests sent before the form asked for them. */
+  category: string | null
+  description: string | null
+  hours_note: string | null
+  /** Links to private files; they stop working after an hour. Empty once the request is closed. */
+  photos: ApplicationPhoto[]
   /** The listing behind claim_vendor_id; both are null on a request for a new listing. */
   claimed_listing: {
     id: string
@@ -89,13 +101,18 @@ export function applicationToVendorDraft(application: {
   business_name: string
   whatsapp: string
   stall_number: string
+  category?: string | null
+  description?: string | null
+  hours_note?: string | null
 }) {
+  const { category, description, hours_note: hoursNote } = application
   return {
     name: application.business_name,
     whatsapp: application.whatsapp,
     address: application.stall_number,
-    category: '' as const,
-    description: '',
+    category: isVendorCategory(category) ? category : ('' as const),
+    description: description ?? '',
+    ...(hoursNote ? { hoursNote } : {}),
     products: [] as string[],
   }
 }

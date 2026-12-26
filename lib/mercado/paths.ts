@@ -56,7 +56,11 @@ export const MERCADO_APPLICATIONS_ADMIN_API_PATH = '/api/admin/mercado/applicati
 export const MERCADO_ADMIN_LOGIN_API_PATH = '/api/mercado/admin/login'
 export const MERCADO_ADMIN_LOGOUT_API_PATH = '/api/mercado/admin/logout'
 
+export const MERCADO_APPLICATION_PHOTO_API_PATH = '/api/admin/mercado/application-photo'
+
 export const MERCADO_STORAGE_BUCKET = 'mercado-san-pablo'
+/** Private: photos sent with a request, before the operator has looked at them. */
+export const MERCADO_APPLICATION_PHOTOS_BUCKET = 'mercado-solicitudes'
 
 export function mercadoHomePath(): string {
   return MERCADO_PUBLIC_PREFIX

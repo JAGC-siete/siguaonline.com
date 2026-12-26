@@ -10,6 +10,7 @@ import {
   wrapLiquidEmail,
 } from '../emails/liquid-layout'
 import { formatDateTimeForHonduras } from '../timezone'
+import { VENDOR_CATEGORY_LABEL } from './categories'
 import { MERCADO_SEO } from './home'
 import { mercadoInscriptionCanonical } from './meta'
 import { mercadoApplicationsAdminPath, mercadoVendorPath } from './paths'
@@ -35,8 +36,11 @@ export function buildMercadoInscriptionNotification(params: {
   receivedAt: Date
   /** Listing the applicant says is theirs, as it is in the database. */
   claim?: { name: string; slug: string } | null
+  /** Photos that were really stored; can be fewer than the ones sent. */
+  photosSaved?: number
 }): { subject: string; html: string } {
-  const { inscription, receivedAt, claim } = params
+  const { inscription, receivedAt, claim, photosSaved = 0 } = params
+  const photosSent = inscription.photos.length
   const adminUrl = mercadoAbsoluteUrl(mercadoApplicationsAdminPath())
   const claimUrl = claim ? mercadoAbsoluteUrl(mercadoVendorPath(claim.slug)) : null
   const planLabel = mercadoPresencePlanNotifyLabel(inscription.presencePlan)
@@ -56,6 +60,20 @@ export function buildMercadoInscriptionNotification(params: {
       { label: 'Propietario', value: inscription.merchantName },
       { label: 'Dirección o ubicación', value: inscription.stallNumber },
       { label: 'WhatsApp', value: inscription.whatsapp },
+      ...(inscription.category
+        ? [{ label: 'Categoría', value: VENDOR_CATEGORY_LABEL[inscription.category] }]
+        : []),
+      ...(inscription.description ? [{ label: 'Descripción', value: inscription.description }] : []),
+      ...(inscription.hoursNote ? [{ label: 'Horario', value: inscription.hoursNote }] : []),
+      {
+        label: 'Fotos',
+        value:
+          photosSent === 0
+            ? 'No envió'
+            : photosSaved === photosSent
+              ? String(photosSaved)
+              : `${photosSaved} de ${photosSent}. Las demás no se guardaron: pídeselas por WhatsApp`,
+      },
       { label: 'Plan', value: planLabel },
       {
         label: 'Autorización',

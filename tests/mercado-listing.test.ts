@@ -113,4 +113,10 @@ describe('mercado: fotos de la ficha', () => {
     assert.deepEqual(fitWithin(3000, 4000), { width: 960, height: 1280 })
     assert.deepEqual(fitWithin(600, 400), { width: 600, height: 400 })
   })
+
+  it('mide las llamadas además de WhatsApp', () => {
+    const buttons = readFileSync(join(process.cwd(), 'components/mercado/VendorWhatsAppButton.tsx'), 'utf8')
+    assert.match(buttons, /trackContact\(vendor\.id, 'whatsapp'\)/)
+    assert.match(buttons, /trackContact\(vendor\.id, 'phone'\)/)
+  })
 })

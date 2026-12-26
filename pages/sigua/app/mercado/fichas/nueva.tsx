@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import type { GetServerSideProps } from 'next'
 import MercadoAdminShell from '../../../../../components/mercado/MercadoAdminShell'
+import ApplicationPhotos from '../../../../../components/mercado/ApplicationPhotos'
 import VendorForm, { type VendorFormValues } from '../../../../../components/mercado/VendorForm'
 import { Button } from '../../../../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../../../components/ui/card'
@@ -52,7 +53,15 @@ function blockedReason(application: OperatorApplication | null) {
   return null
 }
 
-function RequestSummary({ application }: { application: OperatorApplication }) {
+function RequestSummary({
+  application,
+  values,
+  copy,
+}: {
+  application: OperatorApplication
+  values: VendorFormValues
+  copy: (patch: Partial<VendorFormValues>) => void
+}) {
   return (
     <div className="space-y-1 rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-gray-200">
       <p>
@@ -61,9 +70,10 @@ function RequestSummary({ application }: { application: OperatorApplication }) {
         Plan {mercadoPresencePlanAdminLabel(application.presence_plan)}
       </p>
       <p className="text-xs text-white/60">
-        Copiamos el nombre, el WhatsApp y la ubicación tal como los escribió. Lo demás complétalo tú
-        con lo que el negocio te confirme.
+        Copiamos lo que escribió tal cual. Revísalo y completa lo que falte con lo que el negocio te
+        confirme.
       </p>
+      <ApplicationPhotos application={application} photos={values.photos} onUse={(photos) => copy({ photos })} />
       {application.presence_plan === 'featured_vip' ? (
         <p className="text-xs text-amber-200">
           Pidió Destacado. No se activa solo: márcalo abajo cuando hayan coordinado el pago.
@@ -118,13 +128,14 @@ export default function MercadoFichaNuevaPage({ operatorEmail }: { operatorEmail
     setBusy(true)
     setSaveError(null)
     try {
-      // '' and not undefined: the API fills a missing WhatsApp or address from the application.
+      // '' and not undefined: the API fills what is missing from the application.
       const body = application
         ? {
             ...payload,
             applicationId: application.id,
             whatsapp: payload.whatsapp ?? '',
             address: payload.address ?? '',
+            hoursNote: payload.hoursNote ?? '',
           }
         : payload
 
@@ -185,7 +196,13 @@ export default function MercadoFichaNuevaPage({ operatorEmail }: { operatorEmail
                 submitLabel={application ? 'Publicar ficha y aprobar solicitud' : 'Crear ficha'}
                 busy={busy}
                 submitError={saveError}
-                renderReview={application ? () => <RequestSummary application={application} /> : undefined}
+                renderReview={
+                  application
+                    ? (values, copy) => (
+                        <RequestSummary application={application} values={values} copy={copy} />
+                      )
+                    : undefined
+                }
                 onValid={onValid}
               />
             ) : null}

@@ -10,6 +10,9 @@ import { logger } from '../../../../../lib/logger'
 import { MERCADO_STORAGE_BUCKET } from '../../../../../lib/mercado/paths'
 import { createMercadoAdminClient } from '../../../../../lib/mercado/vendors-db'
 
+/** Next stops at 1 MB by default, and a 5 MB file is almost 7 MB in base64. */
+export const config = { api: { bodyParser: { sizeLimit: '7mb' } } }
+
 const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const MAX_BYTES = 5 * 1024 * 1024
 

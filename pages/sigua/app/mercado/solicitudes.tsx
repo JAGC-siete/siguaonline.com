@@ -8,6 +8,7 @@ import { Button } from '../../../../components/ui/button'
 import { Card, CardContent } from '../../../../components/ui/card'
 import { opsFetch } from '../../../../lib/auth/client-session'
 import { requireSuperAdminPage } from '../../../../lib/mercado/page-auth'
+import { isVendorCategory, VENDOR_CATEGORY_LABEL } from '../../../../lib/mercado/categories'
 import { claimReviewPath, type OperatorApplication } from '../../../../lib/mercado/claims'
 import {
   mercadoPresencePlanAdminLabel,
@@ -81,6 +82,32 @@ function ClaimedListing({ row }: { row: OperatorApplication }) {
           Editar ficha
         </Link>
       </div>
+    </div>
+  )
+}
+
+/** What the owner sent for the public page. Requests from before the form asked for it have none. */
+function SentDetails({ row }: { row: OperatorApplication }) {
+  if (!row.category && !row.description && !row.hours_note && row.photos.length === 0) return null
+  return (
+    <div className="space-y-1 text-sm text-white/75">
+      {isVendorCategory(row.category) ? <p>Categoría: {VENDOR_CATEGORY_LABEL[row.category]}</p> : null}
+      {row.description ? <p className="break-words">{row.description}</p> : null}
+      {row.hours_note ? <p>Horario: {row.hours_note}</p> : null}
+      {row.photos.length > 0 ? (
+        <ul className="flex flex-wrap gap-2 pt-1">
+          {row.photos.map((photo, index) => (
+            <li key={photo.path}>
+              <img
+                src={photo.url}
+                alt={`Foto ${index + 1} que envió ${row.business_name}`}
+                loading="lazy"
+                className="h-20 w-28 rounded-lg object-cover ring-1 ring-white/20"
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   )
 }
@@ -278,6 +305,7 @@ export default function MercadoSolicitudesPage({ operatorEmail }: { operatorEmai
                       <Badge className={statusClass(row.status)}>{STATUS_LABEL[row.status]}</Badge>
                     </div>
                   </div>
+                  <SentDetails row={row} />
                   <ClaimedListing row={row} />
                   <p className="text-xs text-white/60">
                     {formatDateTimeForHonduras(row.created_at)}

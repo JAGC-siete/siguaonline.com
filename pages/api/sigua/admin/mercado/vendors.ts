@@ -292,7 +292,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       const { data: application, error: appErr } = await adminClient
         .from(VENDOR_APPLICATIONS_TABLE)
-        .select('id, stall_number, business_name, whatsapp, vendor_id, claim_vendor_id')
+        .select('id, stall_number, business_name, whatsapp, category, description, hours_note, vendor_id, claim_vendor_id')
         .eq('id', applicationId.data)
         .maybeSingle()
 

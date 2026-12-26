@@ -54,7 +54,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         .limit(500),
       admin
         .from(WA_CLICKS_TABLE)
-        .select('vendor_id, created_at')
+        .select('vendor_id, channel')
         .gte('created_at', since)
         .limit(5000),
     ])
@@ -77,7 +77,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
 
-    let topVendorsByWa: Array<{ id: string; name: string; clicks: number }> = []
+    let topVendorsByContacts: Array<{ id: string; name: string; clicks: number }> = []
     if (topIds.length > 0) {
       const { data: named } = await admin
         .from(VENDORS_TABLE)
@@ -87,7 +87,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           topIds.map(([id]) => id)
         )
       const nameById = new Map((named ?? []).map((v) => [v.id as string, v.name as string]))
-      topVendorsByWa = topIds.map(([id, clicks]) => ({
+      topVendorsByContacts = topIds.map(([id, clicks]) => ({
         id,
         name: nameById.get(id) ?? id.slice(0, 8),
         clicks,
@@ -100,8 +100,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       featuredVendors: featuredVendors.count ?? 0,
       vipExpiringSoon,
       vipExpired,
-      waClicks7d: (waClicks.data ?? []).length,
-      topVendorsByWa,
+      waClicks7d: (waClicks.data ?? []).filter((row) => row.channel === 'whatsapp').length,
+      calls7d: (waClicks.data ?? []).filter((row) => row.channel === 'phone').length,
+      topVendorsByContacts,
     })
   } catch (error: unknown) {
     logger.error('mercado stats', {

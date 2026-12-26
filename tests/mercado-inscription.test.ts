@@ -26,6 +26,8 @@ import {
   MERCADO_INSCRIPTION_API_PATH,
   mercadoInscriptionPath,
 } from '../lib/mercado/paths'
+import { decodeJpeg } from '../lib/mercado/decode-jpeg'
+import { MAX_PHOTO_BYTES } from '../lib/mercado/photos'
 import { isReservedVendorSlug } from '../lib/mercado/slug'
 import { parseCreateVendor } from '../lib/mercado/schema'
 import { sortVendorsForDirectory } from '../lib/mercado/vendors-db'
@@ -38,9 +40,13 @@ const valid = {
   merchantName: 'Carmen López',
   businessName: 'Comedor El Patio',
   whatsapp: '9999-0000',
+  category: 'comida' as const,
+  description: 'Caldo de res y tortillas hechas a mano.',
   presencePlan: 'basic' as const,
   authorized: true as const,
 }
+
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64')
 
 describe('mercado: solicitud de registro de local', () => {
   it('acepta el camino feliz básico', () => {
@@ -179,6 +185,83 @@ describe('mercado: solicitud de registro de local', () => {
     assert.equal(claimRow.status, 'received')
     assert.equal('vendor_id' in claimRow, false)
     assert.equal('claimSlug' in claimRow, false)
+  })
+
+  it('un negocio nuevo trae categoría y descripción; un reclamo no las necesita', () => {
+    const { category: _category, description: _description, ...bare } = valid
+    const missing = parseMercadoInscription({ ...bare, category: '', description: ' ', whatsapp: '' })
+    assert.equal(missing.success, false)
+    if (!missing.success) {
+      // All at once: the owner must not find new errors after fixing the first ones.
+      const fields = mercadoInscriptionFieldErrors(missing.error)
+      assert.match(fields.category ?? '', /Elige la categoría/)
+      assert.match(fields.description ?? '', /Cuenta en una o dos frases/)
+      assert.ok(fields.whatsapp)
+    }
+
+    const claim = parseMercadoInscription({ ...bare, category: '', description: '', claimSlug: 'ferreteria-el-carmen' })
+    assert.equal(claim.success, true)
+    if (!claim.success) return
+    const row = mercadoInscriptionToApplicationRow(claim.data, new Date('2026-12-26T18:00:00.000Z'))
+    assert.equal(row.category, null)
+    assert.equal(row.description, null)
+    assert.equal(row.hours_note, null)
+    assert.deepEqual(row.photo_paths, [])
+  })
+
+  it('acepta hasta 4 fotos y la fila guarda rutas, nunca la imagen', () => {
+    const four = parseMercadoInscription({ ...valid, hoursNote: 'Lun–Sáb 6:00–15:00', photos: Array(4).fill(JPEG) })
+    assert.equal(four.success, true)
+    if (!four.success) return
+    const row = mercadoInscriptionToApplicationRow(four.data, new Date(), null, ['carpeta/1.jpg'])
+    assert.deepEqual(row.photo_paths, ['carpeta/1.jpg'])
+    assert.equal(row.hours_note, 'Lun–Sáb 6:00–15:00')
+    assert.equal(row.category, 'comida')
+    assert.equal(JSON.stringify(row).includes(JPEG), false)
+
+    const five = parseMercadoInscription({ ...valid, photos: Array(5).fill(JPEG) })
+    assert.equal(five.success, false)
+    if (!five.success) assert.match(mercadoInscriptionFieldErrors(five.error).photos ?? '', /hasta 4 fotos/)
+  })
+
+  it('solo pasa un JPEG de verdad, diga lo que diga quien lo envía', () => {
+    assert.ok(decodeJpeg(JPEG))
+    for (const other of ['', 'no es base64', '<svg onload=alert(1)>', '\x89PNG\r\n', 'GIF89a']) {
+      assert.equal(decodeJpeg(Buffer.from(other).toString('base64')), null, other)
+    }
+    const heavy = Buffer.alloc(MAX_PHOTO_BYTES + 1)
+    heavy.set([0xff, 0xd8, 0xff])
+    assert.equal(decodeJpeg(heavy.toString('base64')), null)
+  })
+
+  it('las fotos anónimas van al bucket privado y solo el operador las publica', () => {
+    const publicApi = readFileSync(join(process.cwd(), 'pages/api/sigua/mercado/inscriptions.ts'), 'utf8')
+    assert.match(publicApi, /MERCADO_APPLICATION_PHOTOS_BUCKET/)
+    assert.equal(publicApi.includes('MERCADO_STORAGE_BUCKET'), false)
+
+    const publish = readFileSync(join(process.cwd(), 'pages/api/sigua/admin/mercado/application-photo.ts'), 'utf8')
+    assert.ok(publish.indexOf('requireSuperAdmin(req') < publish.indexOf('createMercadoAdminClient()'))
+    assert.match(publish, /photo_paths\.includes\(path\)/)
+
+    const migration = readFileSync(
+      join(process.cwd(), 'supabase/migrations/20261226180000_mercado_application_details.sql'),
+      'utf8'
+    )
+    assert.match(migration, /'mercado-solicitudes', 'mercado-solicitudes', false/)
+    assert.equal(/CREATE POLICY|GRANT/i.test(migration), false)
+  })
+
+  it('el correo trae los datos nuevos y avisa si una foto no se guardó', () => {
+    const parsed = parseMercadoInscription({ ...valid, hoursNote: 'Lun–Sáb 6:00–15:00', photos: [JPEG, JPEG] })
+    assert.equal(parsed.success, true)
+    if (!parsed.success) return
+    const mail = (photosSaved: number) =>
+      buildMercadoInscriptionNotification({ inscription: parsed.data, receivedAt: new Date(), photosSaved }).html
+    assert.match(mail(2), /Comida/)
+    assert.match(mail(2), /Caldo de res y tortillas/)
+    assert.match(mail(2), /Lun–Sáb 6:00–15:00/)
+    assert.equal(mail(2).includes('no se guardaron'), false)
+    assert.match(mail(1), /1 de 2\. Las demás no se guardaron/)
   })
 
   it('rechaza nombre de local corto', () => {
@@ -360,7 +443,7 @@ describe('mercado: solicitud de registro de local', () => {
     assert.equal(handler.includes("from('leads')"), false)
     assert.match(handler, /VENDOR_APPLICATIONS_TABLE/)
     assert.match(handler, /mercadoInscriptionToApplicationRow/)
-    assert.match(handler, /MAX_BODY_BYTES = 8 \* 1024/)
+    assert.match(handler, /sizeLimit: '6mb'/)
     assert.match(handler, /Solicitud recibida/)
     assert.equal(handler.includes('applicationId,'), true)
     assert.equal(/json\(\{[\s\S]*presencePlan/.test(handler), false)
@@ -404,9 +487,9 @@ describe('mercado: solicitud de registro de local', () => {
     assert.match(form, /name="website"/)
     assert.match(form, /claim \? MERCADO_CLAIM_AUTHORIZATION_TEXT : MERCADO_INSCRIPTION_AUTHORIZATION_TEXT/)
     // Off until React is ready: a native submit would put the owner's phone in the URL.
-    assert.match(form, /disabled=\{!ready \|\| sending\}/)
+    assert.match(form, /disabled=\{!ready \|\| sending \|\| preparingPhotos\}/)
     assert.match(form, /required/)
-    assert.equal(form.includes('type="file"'), false)
+    assert.match(form, /<InscriptionPhotos/)
   })
 
   it('avisa al buzón de operación por default', () => {

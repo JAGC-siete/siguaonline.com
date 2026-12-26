@@ -3,6 +3,7 @@
  * Sin sesión. No crea ni cambia fichas, ni escribe en leads/sites.
  */
 
+import { randomUUID } from 'crypto'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { logger } from '../../../../lib/logger'
 import { maskEmail } from '../../../../lib/privacy'
@@ -21,9 +22,13 @@ import {
   parseMercadoInscription,
   VENDOR_APPLICATIONS_TABLE,
 } from '../../../../lib/mercado/inscription-schema'
+import { decodeJpeg } from '../../../../lib/mercado/decode-jpeg'
+import { MERCADO_APPLICATION_PHOTOS_BUCKET } from '../../../../lib/mercado/paths'
 import { VENDORS_TABLE } from '../../../../lib/mercado/schema'
 
-const MAX_BODY_BYTES = 8 * 1024
+/** Four photos of 1 MB in base64, plus the text. */
+export const config = { api: { bodyParser: { sizeLimit: '6mb' } } }
+
 const BURST_WINDOW_MS = 60 * 1000
 const BURST_MAX = 8
 const SAVE_FAILED_MESSAGE =
@@ -62,6 +67,27 @@ async function findClaimableVendor(supabase: Supabase, slug: string): Promise<Cl
   return data as ClaimedVendor | null
 }
 
+/**
+ * A photo that fails is skipped: losing one is better than losing the owner's request. The answer
+ * and the notice say how many were kept.
+ */
+async function storePhotos(supabase: Supabase, photos: string[]): Promise<string[]> {
+  const folder = randomUUID()
+  const stored = await Promise.all(
+    photos.map(async (photo, index) => {
+      const bytes = decodeJpeg(photo)
+      if (!bytes) return null
+      const path = `${folder}/${index + 1}.jpg`
+      const { error } = await supabase.storage
+        .from(MERCADO_APPLICATION_PHOTOS_BUCKET)
+        .upload(path, bytes, { contentType: 'image/jpeg', upsert: false })
+      if (error) logger.error('No se pudo guardar una foto de inscripción', { error: error.message })
+      return error ? null : path
+    })
+  )
+  return stored.filter((path): path is string => path !== null)
+}
+
 async function sendNotification(params: {
   to: string
   subject: string
@@ -86,11 +112,6 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST')
     return res.status(405).json({ success: false, error: 'Método no permitido' })
-  }
-
-  const contentLength = Number(req.headers['content-length'] ?? 0)
-  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
-    return res.status(413).json({ success: false, error: 'Los datos son demasiado largos. Acorta los textos e intenta de nuevo.' })
   }
 
   const parsed = parseMercadoInscription(req.body)
@@ -138,6 +159,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
   let claim: ClaimedVendor | null = null
   let applicationId: string
+  let photoPaths: string[] = []
   try {
     if (inscription.claimSlug) {
       claim = await findClaimableVendor(supabase, inscription.claimSlug)
@@ -147,9 +169,11 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       }
     }
 
+    photoPaths = await storePhotos(supabase, inscription.photos)
+
     const { data, error } = await supabase
       .from(VENDOR_APPLICATIONS_TABLE)
-      .insert(mercadoInscriptionToApplicationRow(inscription, receivedAt, claim?.id ?? null))
+      .insert(mercadoInscriptionToApplicationRow(inscription, receivedAt, claim?.id ?? null, photoPaths))
       .select('id')
       .single()
 
@@ -159,6 +183,10 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     logger.error('No se pudo guardar la solicitud de inscripción', {
       error: err instanceof Error ? err.message : 'Unknown',
     })
+    // Without its request nobody would ever find or delete them.
+    if (photoPaths.length > 0) {
+      await supabase.storage.from(MERCADO_APPLICATION_PHOTOS_BUCKET).remove(photoPaths)
+    }
     return res.status(500).json({
       success: false,
       error: SAVE_FAILED_MESSAGE,
@@ -166,7 +194,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   const notifyEmail = mercadoInscriptionNotifyEmail()
-  const mail = buildMercadoInscriptionNotification({ inscription, receivedAt, claim })
+  const mail = buildMercadoInscriptionNotification({
+    inscription,
+    receivedAt,
+    claim,
+    photosSaved: photoPaths.length,
+  })
 
   try {
     const sent = await sendNotification({
@@ -199,6 +232,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   return res.status(200).json({
     success: true,
     message: 'Solicitud recibida',
+    photosSaved: photoPaths.length,
   })
 }
 

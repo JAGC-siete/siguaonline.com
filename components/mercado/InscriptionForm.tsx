@@ -5,6 +5,7 @@
 
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { VENDOR_CATEGORIES, VENDOR_CATEGORY_LABEL } from '../../lib/mercado/categories'
 import { MERCADO_SEO } from '../../lib/mercado/home'
 import { MERCADO_INSCRIPTION_API_PATH, mercadoHomePath } from '../../lib/mercado/paths'
 import {
@@ -18,6 +19,8 @@ import {
   type MercadoInscription,
   type MercadoPresencePlan,
 } from '../../lib/mercado/inscription-schema'
+import { toBase64 } from '../../lib/mercado/shrink-photo'
+import InscriptionPhotos, { type PickedPhoto } from './InscriptionPhotos'
 import PlanComparison from './PlanComparison'
 import { useMercadoSitePublic } from './useMercadoSitePublic'
 import styles from './mercado.module.css'
@@ -30,6 +33,10 @@ const VISIBLE_FIELDS = [
   'stallNumber',
   'merchantName',
   'whatsapp',
+  'category',
+  'description',
+  'hoursNote',
+  'photos',
   'presencePlan',
   'authorized',
 ] as const
@@ -52,6 +59,12 @@ export default function InscriptionForm({ claim }: InscriptionFormProps) {
   const [stallNumber, setStallNumber] = useState('')
   const [merchantName, setMerchantName] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
+  const [category, setCategory] = useState('')
+  const [description, setDescription] = useState('')
+  const [hoursNote, setHoursNote] = useState('')
+  const [photos, setPhotos] = useState<PickedPhoto[]>([])
+  const [preparingPhotos, setPreparingPhotos] = useState(false)
+  const [photosSaved, setPhotosSaved] = useState(0)
   const [presencePlan, setPresencePlan] = useState<MercadoPresencePlan>('basic')
   const [authorized, setAuthorized] = useState(false)
   const [honeypot, setHoneypot] = useState('')
@@ -69,6 +82,9 @@ export default function InscriptionForm({ claim }: InscriptionFormProps) {
     setStallNumber(String(typed.get('stallNumber') ?? ''))
     setMerchantName(String(typed.get('merchantName') ?? ''))
     setWhatsapp(String(typed.get('whatsapp') ?? ''))
+    setCategory(String(typed.get('category') ?? ''))
+    setDescription(String(typed.get('description') ?? ''))
+    setHoursNote(String(typed.get('hoursNote') ?? ''))
     setPresencePlan(typed.get('presencePlan') === 'featured_vip' ? 'featured_vip' : 'basic')
     setAuthorized(typed.has('authorized'))
     setReady(true)
@@ -77,8 +93,11 @@ export default function InscriptionForm({ claim }: InscriptionFormProps) {
   // errors only changes on submit, so typing never moves the focus.
   useEffect(() => {
     const firstInvalid = Array.from(formRef.current?.elements ?? []).find(
-      (element): element is HTMLInputElement =>
-        element instanceof HTMLInputElement && Boolean(errors[element.name])
+      (element): element is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement =>
+        (element instanceof HTMLInputElement ||
+          element instanceof HTMLSelectElement ||
+          element instanceof HTMLTextAreaElement) &&
+        Boolean(errors[element.name])
     )
     if (firstInvalid) firstInvalid.focus()
     else if (errors.submit) submitErrorRef.current?.focus()
@@ -90,13 +109,17 @@ export default function InscriptionForm({ claim }: InscriptionFormProps) {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (sending) return
+    if (sending || preparingPhotos) return
 
     const payload = {
       stallNumber,
       merchantName,
       businessName,
       whatsapp,
+      category,
+      description,
+      hoursNote,
+      photos: await Promise.all(photos.map((photo) => toBase64(photo.blob))),
       presencePlan,
       authorized,
       claimSlug: claim?.slug,
@@ -130,6 +153,8 @@ export default function InscriptionForm({ claim }: InscriptionFormProps) {
         )
         return
       }
+      const saved = (await res.json().catch(() => ({}))) as { photosSaved?: number }
+      setPhotosSaved(saved.photosSaved ?? parsed.data.photos.length)
       setSent(parsed.data)
     } catch {
       setErrors({
@@ -145,6 +170,7 @@ export default function InscriptionForm({ claim }: InscriptionFormProps) {
       `Hola, envié una solicitud para ${sent.businessName} en ${MERCADO_SEO.domain} y necesito corregir mi número de WhatsApp.`,
       supportWhatsapp
     )
+    const missingPhotos = sent.photos.length - photosSaved
     return (
       <div className={styles.inscriptionSuccess}>
         <h2 ref={sentHeadingRef} tabIndex={-1} className="scroll-mt-32 outline-none">
@@ -176,6 +202,12 @@ export default function InscriptionForm({ claim }: InscriptionFormProps) {
               : `Si todo está en orden, publicamos la página de ${sent.businessName} en el directorio.`}
           </li>
         </ol>
+        {missingPhotos > 0 && (
+          <p>
+            {missingPhotos === 1 ? 'Una foto no se guardó.' : `${missingPhotos} fotos no se guardaron.`}{' '}
+            Tu solicitud sí llegó: cuando te escribamos, mándanoslas por WhatsApp.
+          </p>
+        )}
         <Link href={mercadoHomePath()} className={`${styles.ctaSolid} mt-6`}>
           Volver al directorio
         </Link>
@@ -189,6 +221,11 @@ export default function InscriptionForm({ claim }: InscriptionFormProps) {
   const businessErrorId = `${formId}-business-error`
   const whatsappHintId = `${formId}-whatsapp-hint`
   const whatsappErrorId = `${formId}-whatsapp-error`
+  const categoryErrorId = `${formId}-category-error`
+  const descriptionHintId = `${formId}-description-hint`
+  const descriptionErrorId = `${formId}-description-error`
+  const hoursHintId = `${formId}-hours-hint`
+  const hoursErrorId = `${formId}-hours-error`
   const planErrorId = `${formId}-plan-error`
   const authorizedErrorId = `${formId}-authorized-error`
 
@@ -299,8 +336,103 @@ export default function InscriptionForm({ claim }: InscriptionFormProps) {
         </div>
       </section>
 
+      <section className={styles.inscriptionSection} aria-labelledby={`${formId}-ficha`}>
+        <h2 id={`${formId}-ficha`}>2. Lo que verán tus clientes</h2>
+
+        {!claim && (
+          <div>
+            <label htmlFor={`${formId}-category`} className={styles.inscriptionLabel}>
+              Categoría
+            </label>
+            <select
+              id={`${formId}-category`}
+              name="category"
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+              className={fieldClass}
+              aria-invalid={Boolean(errors.category)}
+              aria-describedby={errors.category ? categoryErrorId : undefined}
+              required
+            >
+              <option value="">Elige una categoría</option>
+              {VENDOR_CATEGORIES.map((key) => (
+                <option key={key} value={key}>
+                  {VENDOR_CATEGORY_LABEL[key]}
+                </option>
+              ))}
+            </select>
+            {errors.category && (
+              <p id={categoryErrorId} role="alert" className={styles.inscriptionError}>
+                {errors.category}
+              </p>
+            )}
+          </div>
+        )}
+
+        <div>
+          <label htmlFor={`${formId}-description`} className={styles.inscriptionLabel}>
+            {claim ? 'Descripción nueva (opcional)' : '¿Qué ofrece tu negocio?'}
+          </label>
+          <p id={descriptionHintId} className={styles.inscriptionHint}>
+            {claim
+              ? 'Escríbela solo si quieres cambiar la que ya tiene tu página.'
+              : 'En una o dos frases. Ejemplo: Baleadas, desayunos y almuerzos caseros, para comer aquí o llevar.'}
+          </p>
+          <textarea
+            id={`${formId}-description`}
+            name="description"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            rows={3}
+            maxLength={500}
+            className={fieldClass}
+            aria-invalid={Boolean(errors.description)}
+            aria-describedby={
+              errors.description ? `${descriptionErrorId} ${descriptionHintId}` : descriptionHintId
+            }
+            required={!claim}
+          />
+          {errors.description && (
+            <p id={descriptionErrorId} role="alert" className={styles.inscriptionError}>
+              {errors.description}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor={`${formId}-hours`} className={styles.inscriptionLabel}>
+            Horario (opcional)
+          </label>
+          <p id={hoursHintId} className={styles.inscriptionHint}>
+            Ejemplo: Lun–Vie 8:00–17:00, Sáb 8:00–12:00
+          </p>
+          <input
+            id={`${formId}-hours`}
+            name="hoursNote"
+            value={hoursNote}
+            onChange={(event) => setHoursNote(event.target.value)}
+            autoComplete="off"
+            className={fieldClass}
+            aria-invalid={Boolean(errors.hoursNote)}
+            aria-describedby={errors.hoursNote ? `${hoursErrorId} ${hoursHintId}` : hoursHintId}
+          />
+          {errors.hoursNote && (
+            <p id={hoursErrorId} role="alert" className={styles.inscriptionError}>
+              {errors.hoursNote}
+            </p>
+          )}
+        </div>
+
+        <InscriptionPhotos
+          photos={photos}
+          onChange={setPhotos}
+          onBusyChange={setPreparingPhotos}
+          serverError={errors.photos}
+        />
+      </section>
+
       <fieldset className={styles.inscriptionSection} aria-describedby={errors.presencePlan ? planErrorId : undefined}>
-        <legend id={`${formId}-plan`}>2. Plan</legend>
+        <legend id={`${formId}-plan`}>3. Plan</legend>
         <PlanComparison />
         <div className={styles.planGrid} role="radiogroup" aria-labelledby={`${formId}-plan`} aria-required="true">
           {MERCADO_PRESENCE_PLANS.map((plan) => {
@@ -338,7 +470,7 @@ export default function InscriptionForm({ claim }: InscriptionFormProps) {
       </fieldset>
 
       <section className={styles.inscriptionSection} aria-labelledby={`${formId}-auth`}>
-        <h2 id={`${formId}-auth`}>3. Autorización</h2>
+        <h2 id={`${formId}-auth`}>4. Autorización</h2>
         <label className={styles.inscriptionCheck} htmlFor={`${formId}-authorized`}>
           <input
             id={`${formId}-authorized`}
@@ -391,8 +523,14 @@ export default function InscriptionForm({ claim }: InscriptionFormProps) {
         </div>
       )}
 
-      <button type="submit" disabled={!ready || sending} className={styles.inscriptionSubmit}>
-        {sending ? 'Enviando…' : 'Enviar solicitud'}
+      <button type="submit" disabled={!ready || sending || preparingPhotos} className={styles.inscriptionSubmit}>
+        {sending
+          ? photos.length > 0
+            ? 'Enviando con tus fotos…'
+            : 'Enviando…'
+          : preparingPhotos
+            ? 'Preparando tus fotos…'
+            : 'Enviar solicitud'}
       </button>
     </form>
   )

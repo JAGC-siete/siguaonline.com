@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import type { GetServerSideProps } from 'next'
 import MercadoAdminShell from '../../../../../components/mercado/MercadoAdminShell'
+import ApplicationPhotos from '../../../../../components/mercado/ApplicationPhotos'
 import VendorForm, { type VendorFormValues } from '../../../../../components/mercado/VendorForm'
 import { Button } from '../../../../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../../../components/ui/card'
@@ -19,6 +20,7 @@ import {
   type OperatorApplication,
 } from '../../../../../lib/mercado/claims'
 import { mercadoPresencePlanAdminLabel } from '../../../../../lib/mercado/inscription-schema'
+import { parseGallery } from '../../../../../lib/mercado/photos'
 import { vendorLocationLine } from '../../../../../lib/mercado/location'
 import {
   MERCADO_APPLICATIONS_ADMIN_API_PATH,
@@ -34,11 +36,6 @@ import type { VendorRow } from '../../../../../lib/mercado/vendors-db'
 import { formatDateTimeForHonduras } from '../../../../../lib/timezone'
 
 function rowToFormValues(row: VendorRow): VendorFormValues {
-  const gallery = Array.isArray(row.gallery) ? row.gallery : []
-  const facade =
-    gallery[0] && typeof gallery[0] === 'object' && gallery[0] !== null && 'src' in gallery[0]
-      ? String((gallery[0] as { src: string }).src)
-      : ''
   const products = [...(row.products ?? []), '', '', '', '', ''].slice(0, 5)
   const methods = (row.payment_methods ?? []).filter(Boolean) as VendorPaymentMethod[]
   return {
@@ -50,7 +47,7 @@ function rowToFormValues(row: VendorRow): VendorFormValues {
     phone: row.phone ?? '',
     contactEmail: row.contact_email || '',
     logoUrl: row.logo_url || '',
-    facadeUrl: facade,
+    photos: parseGallery(row.gallery),
     stallLocation: row.stall_location || '',
     address: row.address ?? '',
     latitude: row.latitude === null ? '' : String(row.latitude),
@@ -169,6 +166,25 @@ function ClaimReview({
         current={values[locationField]}
         onCopy={() => copy({ [locationField]: application.stall_number })}
       />
+      {application.description ? (
+        <ClaimReviewRow
+          label="Descripción"
+          sent={application.description}
+          today={vendor.description}
+          current={values.description}
+          onCopy={() => copy({ description: application.description ?? '' })}
+        />
+      ) : null}
+      {application.hours_note ? (
+        <ClaimReviewRow
+          label="Horario"
+          sent={application.hours_note}
+          today={vendor.hours_note ?? 'sin horario'}
+          current={values.hoursNote}
+          onCopy={() => copy({ hoursNote: application.hours_note ?? '' })}
+        />
+      ) : null}
+      <ApplicationPhotos application={application} photos={values.photos} onUse={(photos) => copy({ photos })} />
       <ClaimReviewRow
         label="Plan"
         sent={mercadoPresencePlanAdminLabel(application.presence_plan)}

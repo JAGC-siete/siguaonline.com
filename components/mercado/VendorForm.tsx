@@ -6,6 +6,8 @@ import { VENDOR_CATEGORIES, VENDOR_CATEGORY_LABEL, type VendorCategory } from '.
 import { VENDOR_PAYMENT_METHOD_LABEL } from '../../lib/mercado/payments'
 import { opsFetch } from '../../lib/auth/client-session'
 import { MERCADO_VENDORS_UPLOAD_API_PATH } from '../../lib/mercado/paths'
+import { MAX_PHOTOS, photoAlt, type GalleryPhoto } from '../../lib/mercado/photos'
+import { shrinkPhoto, toBase64 } from '../../lib/mercado/shrink-photo'
 import {
   parseCreateVendor,
   type CreateVendorPayload,
@@ -30,7 +32,8 @@ export interface VendorFormValues {
   phone: string
   contactEmail: string
   logoUrl: string
-  facadeUrl: string
+  /** The first one is the cover. alt '' = written from the business name when saving. */
+  photos: GalleryPhoto[]
   stallLocation: string
   address: string
   latitude: string
@@ -54,7 +57,7 @@ const EMPTY_VALUES: VendorFormValues = {
   phone: '',
   contactEmail: '',
   logoUrl: '',
-  facadeUrl: '',
+  photos: [],
   stallLocation: '',
   address: '',
   latitude: '',
@@ -75,16 +78,8 @@ function coordinateValue(text: string): number | null {
   return text.trim() === '' ? null : Number(text)
 }
 
-async function fileToBase64(file: File): Promise<string> {
-  const buffer = await file.arrayBuffer()
-  const bytes = new Uint8Array(buffer)
-  let binary = ''
-  for (const byte of bytes) binary += String.fromCharCode(byte)
-  return btoa(binary)
-}
-
-async function uploadImage(kind: 'logo' | 'facade' | 'product', file: File) {
-  const dataBase64 = await fileToBase64(file)
+async function uploadImage(kind: 'logo' | 'product', file: Blob): Promise<string> {
+  const dataBase64 = await toBase64(file)
   const res = await opsFetch(MERCADO_VENDORS_UPLOAD_API_PATH, {
     method: 'POST',
     credentials: 'include',
@@ -95,9 +90,9 @@ async function uploadImage(kind: 'logo' | 'facade' | 'product', file: File) {
       dataBase64,
     }),
   })
-  const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string; alt?: string }
+  const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string }
   if (!res.ok || !json.url) throw new Error(json.error || 'No se pudo subir')
-  return { url: json.url, alt: json.alt || kind }
+  return json.url
 }
 
 export default function VendorForm({
@@ -137,9 +132,10 @@ export default function VendorForm({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const gallery = values.facadeUrl
-      ? [{ src: values.facadeUrl, alt: `Fachada de ${values.name || 'el negocio'}` }]
-      : []
+    const gallery = values.photos.map((photo, index) => ({
+      src: photo.src,
+      alt: photo.alt || photoAlt(values.name, index + 1),
+    }))
     const vipExpiresIso = values.featured
       ? dateInputToIsoEndOfDay(values.vipExpiresAt) || defaultVipExpiresAt()
       : null
@@ -174,17 +170,30 @@ export default function VendorForm({
     await onValid(parsed.data)
   }
 
-  async function onUpload(kind: 'logo' | 'facade', file: File | undefined) {
+  async function onUploadLogo(file: File | undefined) {
     if (!file) return
-    setUploading(kind)
+    setUploading('logo')
     setError(null)
     try {
-      const uploaded = await uploadImage(kind, file)
-      setValues((current) =>
-        kind === 'logo'
-          ? { ...current, logoUrl: uploaded.url }
-          : { ...current, facadeUrl: uploaded.url }
-      )
+      const logoUrl = await uploadImage('logo', file)
+      setValues((current) => ({ ...current, logoUrl }))
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Error al subir')
+    } finally {
+      setUploading(null)
+    }
+  }
+
+  async function onUploadPhotos(files: File[]) {
+    if (files.length === 0) return
+    const room = MAX_PHOTOS - values.photos.length
+    setUploading('photos')
+    setError(files.length > room ? `Caben hasta ${MAX_PHOTOS} fotos. Subimos las primeras.` : null)
+    try {
+      for (const file of files.slice(0, room)) {
+        const src = await uploadImage('product', await shrinkPhoto(file))
+        setValues((current) => ({ ...current, photos: [...current.photos, { src, alt: '' }] }))
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al subir')
     } finally {
@@ -369,50 +378,96 @@ export default function VendorForm({
         </div>
       </fieldset>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="vendor-logo" className="mb-1 block text-sm font-medium text-gray-200">
-            Logo / retrato
-          </label>
-          <Input
-            id="vendor-logo"
-            value={values.logoUrl}
-            onChange={(event) => setValues((current) => ({ ...current, logoUrl: event.target.value }))}
-            placeholder="Enlace o sube un archivo"
-            className={fieldClass}
-          />
-          <input
-            type="file"
-            aria-label="Subir logo o retrato"
-            accept="image/jpeg,image/png,image/webp"
-            className="mt-2 block w-full text-xs text-gray-300"
-            onChange={(event) => void onUpload('logo', event.target.files?.[0])}
-          />
-          {uploading === 'logo' ? <p className="mt-1 text-xs text-amber-200">Subiendo…</p> : null}
-        </div>
-        <div>
-          <label htmlFor="vendor-facade" className="mb-1 block text-sm font-medium text-gray-200">
-            Foto de la fachada
-          </label>
-          <Input
-            id="vendor-facade"
-            value={values.facadeUrl}
-            onChange={(event) =>
-              setValues((current) => ({ ...current, facadeUrl: event.target.value }))
-            }
-            placeholder="Enlace o sube un archivo"
-            className={fieldClass}
-          />
-          <input
-            type="file"
-            aria-label="Subir foto de la fachada"
-            accept="image/jpeg,image/png,image/webp"
-            className="mt-2 block w-full text-xs text-gray-300"
-            onChange={(event) => void onUpload('facade', event.target.files?.[0])}
-          />
-          {uploading === 'facade' ? <p className="mt-1 text-xs text-amber-200">Subiendo…</p> : null}
-        </div>
+      <div>
+        <label htmlFor="vendor-logo" className="mb-1 block text-sm font-medium text-gray-200">
+          Logo / retrato
+        </label>
+        <Input
+          id="vendor-logo"
+          value={values.logoUrl}
+          onChange={(event) => setValues((current) => ({ ...current, logoUrl: event.target.value }))}
+          placeholder="Enlace o sube un archivo"
+          className={fieldClass}
+        />
+        <input
+          type="file"
+          aria-label="Subir logo o retrato"
+          accept="image/jpeg,image/png,image/webp"
+          className="mt-2 block w-full text-xs text-gray-300"
+          onChange={(event) => void onUploadLogo(event.target.files?.[0])}
+        />
+        {uploading === 'logo' ? <p className="mt-1 text-xs text-amber-200">Subiendo…</p> : null}
       </div>
+
+      <fieldset>
+        <legend className="mb-1 text-sm font-medium text-gray-200">
+          Fotos ({values.photos.length} de {MAX_PHOTOS})
+        </legend>
+        <p className="mb-2 text-xs text-white/60">
+          La primera es la portada: sale en el directorio y cuando alguien comparte la ficha.
+        </p>
+        {values.photos.length > 0 ? (
+          <ul className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {values.photos.map((photo, index) => (
+              <li key={photo.src} className="space-y-1">
+                <img
+                  src={photo.src}
+                  alt={photo.alt || `Foto ${index + 1}`}
+                  className="aspect-[4/3] w-full rounded-lg object-cover ring-1 ring-white/20"
+                />
+                <div className="flex flex-wrap gap-x-3 text-xs">
+                  {index === 0 ? (
+                    <span className="py-2 text-white/60">Portada</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="py-2 text-amber-200 underline-offset-2 hover:underline"
+                      aria-label={`Usar la foto ${index + 1} de portada`}
+                      onClick={() =>
+                        setValues((current) => ({
+                          ...current,
+                          photos: [photo, ...current.photos.filter((item) => item !== photo)],
+                        }))
+                      }
+                    >
+                      Usar de portada
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="py-2 text-amber-200 underline-offset-2 hover:underline"
+                    aria-label={`Quitar la foto ${index + 1}`}
+                    onClick={() =>
+                      setValues((current) => ({
+                        ...current,
+                        photos: current.photos.filter((item) => item !== photo),
+                      }))
+                    }
+                  >
+                    Quitar
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {values.photos.length < MAX_PHOTOS ? (
+          <input
+            type="file"
+            multiple
+            aria-label="Subir fotos del negocio"
+            accept="image/*"
+            className="block w-full text-xs text-gray-300"
+            disabled={uploading === 'photos'}
+            onChange={(event) => {
+              const files = Array.from(event.target.files ?? [])
+              event.target.value = ''
+              void onUploadPhotos(files)
+            }}
+          />
+        ) : null}
+        {uploading === 'photos' ? <p className="mt-1 text-xs text-amber-200">Subiendo…</p> : null}
+      </fieldset>
 
       <div>
         <label htmlFor="vendor-address" className="mb-1 block text-sm font-medium text-gray-200">
