@@ -19,7 +19,7 @@ export default function MercadoV2Hero() {
       <div className={v2.heroScrim} aria-hidden="true" />
       <div className={v2.heroInner}>
         <p className={v2.eyebrow}>
-          <a href={mercadoHomePath()}>{MERCADO_SEO.shortName}</a> · Siguatepeque
+          <a href={mercadoHomePath()}>{MERCADO_SEO.name}</a> · Siguatepeque
         </p>
         <h1 className={v2.name}>{MERCADO_V2_COPY.h1}</h1>
         <p className={v2.display}>{MERCADO_V2_COPY.heroDisplay}</p>

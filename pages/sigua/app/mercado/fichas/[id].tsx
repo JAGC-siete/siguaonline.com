@@ -319,7 +319,7 @@ export default function MercadoFichaEditPage({ operatorEmail }: { operatorEmail:
   return (
     <MercadoAdminShell operatorEmail={operatorEmail}>
       <Head>
-        <title>Editar ficha mercado | Mercado Digital</title>
+        <title>Editar ficha mercado | Sigua Online</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
       <div className="mx-auto w-full max-w-2xl space-y-6 p-6">

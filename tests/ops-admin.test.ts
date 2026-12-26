@@ -42,7 +42,7 @@ describe('operador de Webycitas', () => {
 
   it('aísla superficies de producto Webycitas vs Mercado', () => {
     assert.equal(PRODUCT_SURFACES.webycitas.brand, 'Webycitas')
-    assert.equal(PRODUCT_SURFACES.mercado.brand, 'Mercado Digital de Siguatepeque')
+    assert.equal(PRODUCT_SURFACES.mercado.brand, 'Sigua Online')
     assert.equal(isMercadoPublicPath('/sigua/negocios/[slug]'), true)
     assert.equal(isMercadoPublicPath('/'), false)
     assert.equal(isMercadoPublicPath('/siguatepeque'), false)

@@ -29,7 +29,7 @@ export function vendorWhatsAppLabel(category: VendorCategory): string {
 /** Only the opening line: the customer adds what they want, in their own words. */
 export function vendorReservationMessage(vendor: Pick<PublicVendorCard, 'name' | 'category'>): string {
   const ask = sellsGoods(vendor.category) ? 'Quisiera hacer un pedido.' : 'Quisiera más información.'
-  return `Hola, vi ${vendor.name} en ${MERCADO_SEO.shortName}. ${ask}`
+  return `Hola, vi ${vendor.name} en ${MERCADO_SEO.name}. ${ask}`
 }
 
 export function vendorReadyForPickupMessage(
@@ -70,6 +70,6 @@ export function directoryCorrectionHref(
   listingUrl: string,
   supportWhatsApp = MERCADO_DIRECTORY_WHATSAPP
 ): string {
-  const text = `Hola, ${MERCADO_SEO.shortName}. Quiero pedir que corrijan o quiten la ficha de ${vendorName}: ${listingUrl}`
+  const text = `Hola, ${MERCADO_SEO.name}. Quiero pedir que corrijan o quiten la ficha de ${vendorName}: ${listingUrl}`
   return `https://wa.me/${vendorWhatsAppDigits(supportWhatsApp)}?text=${encodeURIComponent(text)}`
 }

@@ -24,7 +24,7 @@ export default function AppHomePage({ email, role }: Props) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
       <Head>
-        <title>Mi negocio · Mercado Digital de Siguatepeque</title>
+        <title>Mi negocio · Sigua Online</title>
         <meta name="robots" content="noindex, nofollow" />
       </Head>
       <Card variant="glass" className="w-full max-w-lg">

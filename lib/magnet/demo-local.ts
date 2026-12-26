@@ -25,7 +25,7 @@ export const WEBYCITAS_LEAD_REFS = ['sigua-online'] as const
 export type WebycitasLeadRef = (typeof WEBYCITAS_LEAD_REFS)[number]
 
 export const WEBYCITAS_LEAD_REF_NOTE: Record<WebycitasLeadRef, string> = {
-  'sigua-online': 'Vienes del Mercado Digital de Siguatepeque (sigua-online.com).',
+  'sigua-online': 'Vienes de Sigua Online, el directorio de negocios de Siguatepeque (sigua-online.com).',
 }
 
 export function parseLeadRef(value: unknown): WebycitasLeadRef | undefined {

@@ -52,7 +52,7 @@ describe('mercado: texto de las categorías', () => {
   it('cabe en el resultado de Google y no exagera', () => {
     for (const meta of all) {
       assert.ok(meta.title.length <= 65, meta.title)
-      assert.ok(meta.title.endsWith(` | ${MERCADO_SEO.shortName}`), meta.title)
+      assert.ok(meta.title.endsWith(` | ${MERCADO_SEO.name}`), meta.title)
       assert.match(meta.title, /en Siguatepeque/)
       assert.ok(meta.description.length >= 70 && meta.description.length <= 155, meta.description)
       assert.equal(/\bmejor(es)?\b|\btodos los\b/i.test(Object.values(meta).join(' ')), false, meta.title)

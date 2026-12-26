@@ -1,9 +1,9 @@
-# Webycitas + Mercado Digital de Siguatepeque
+# Webycitas + Sigua Online
 
 Una sola app Next.js con dos productos. El host decide cuál se muestra:
 
 - **Webycitas**: lead magnet + motor de maquetas + suite del dueño. El dueño de cada site es `leads.id` (`sites.lead_id`).
-- **Mercado Digital de Siguatepeque**: directorio de negocios de Siguatepeque. Registro básico gratis; inscripción destacada L. 1,500 al año. Antes vivía en el repo `mercado-sigua`, archivado desde el 22 de diciembre de 2026.
+- **Sigua Online**: directorio de negocios de Siguatepeque. Registro básico gratis; inscripción destacada L. 1,500 al año. Antes vivía en el repo `mercado-sigua`, archivado desde el 22 de diciembre de 2026.
 
 No hay `company_id`, companies, planilla ni SuperAdmin de RRHH. `humanosisu.net` queda para Planilla (`/app/admin`) y no comparte sesión con esta app.
 
@@ -43,7 +43,7 @@ Orden en producción: migración, deploy y al final las fichas de muestra. El c�
 | Producto | Host | Funnel | Precio |
 | --- | --- | --- | --- |
 | **Webycitas** | `webycitas.humanosisu.net` | Magnet → lead → site `/p/[slug]` → suite owner | Packs desde L. 990/mes (copy en `DEMO_LOCAL_COPY` / `WEBYCITAS_PRICING_PACKS`) |
-| **Mercado Digital de Siguatepeque** | `sigua-online.com` (hoy `sigua-online.humanosisu.net`) | Directorio de negocios de Siguatepeque | Inscripción básica gratis · destacada L. 1,500/año |
+| **Sigua Online** | `sigua-online.com` (hoy `sigua-online.humanosisu.net`) | Directorio de negocios de Siguatepeque | Inscripción básica gratis · destacada L. 1,500/año |
 
 Mercado (sigua-online.com) → Webycitas: solo un CTA para dueños con `?ref=sigua-online` y el enlace al sitio de cada negocio. Comparten app y base de datos, pero no tablas de negocio (`mercado_*` no son `sites`/`leads`), ni cookies (cada host tiene las suyas), ni ads.
 

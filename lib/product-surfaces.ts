@@ -17,7 +17,7 @@ export const PRODUCT_SURFACES = {
     hostDefault: 'sigua-online.com',
     publicPath: '/',
     pagesPrefix: SIGUA_PAGES_PREFIX,
-    brand: 'Mercado Digital de Siguatepeque',
+    brand: 'Sigua Online',
   },
 } as const
 

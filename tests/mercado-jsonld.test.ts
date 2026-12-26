@@ -105,7 +105,7 @@ describe('mercado: JSON-LD de perfil', () => {
     const jsonLd = mercadoDirectoryJsonLd([PATIO_FIXTURE, CARNICERIA_FIXTURE])
     const [site, list] = jsonLd['@graph']
     assert.equal(site['@type'], 'WebSite')
-    assert.equal(site.name, 'Mercado Digital de Siguatepeque')
+    assert.equal(site.name, 'Sigua Online')
     assert.equal(list['@type'], 'ItemList')
     assert.equal(list.itemListElement.length, 2)
     assert.equal(list.itemListElement[0]?.position, 1)
@@ -117,7 +117,7 @@ describe('mercado: metadata', () => {
   it('acorta meta a 155 y arma title de específico a general', () => {
     assert.equal(
       mercadoHomeTitle(),
-      'Negocios en Siguatepeque | Mercado Digital de Siguatepeque'
+      'Negocios en Siguatepeque | Sigua Online'
     )
     assert.ok(mercadoHomeTitle().length <= 76)
     assert.ok(mercadoHomeDescription().length <= 155)

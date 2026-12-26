@@ -107,7 +107,9 @@ describe('mercado: shell público', () => {
 
 describe('mercado: marca y WhatsApp', () => {
   it('usa la marca nueva y deja San Pablo como lugar dentro del sitio', () => {
-    assert.equal(MERCADO_SEO.name, 'Mercado Digital de Siguatepeque')
+    assert.equal(MERCADO_SEO.name, 'Sigua Online')
+    assert.equal(MERCADO_SEO.title, 'Negocios en Siguatepeque | Sigua Online')
+    assert.equal(SAN_PABLO_MARKET.name, 'Mercado Municipal San Pablo')
     assert.equal(MERCADO_SEO.domain, 'sigua-online.com')
     assert.equal(/San Pablo|Municipal/.test(MERCADO_SEO.title + MERCADO_SEO.description), false)
     assert.match(SAN_PABLO_MARKET.addressLine, /Plaza la Amistad/)

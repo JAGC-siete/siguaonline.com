@@ -1,5 +1,5 @@
 /**
- * Rutas de Mercado Digital de Siguatepeque (sigua-online.com).
+ * Rutas de Sigua Online (sigua-online.com).
  * Directorio en /, fichas en /negocios/[slug]. Admin vive bajo /app/mercado.
  * Son las rutas públicas del host del directorio; los archivos viven bajo pages/sigua
  * y middleware.ts los reescribe (ver lib/hosts.ts).
