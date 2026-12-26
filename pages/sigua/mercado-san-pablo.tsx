@@ -1,6 +1,7 @@
 /**
- * Página del Mercado Municipal San Pablo (/mercado-san-pablo): visita física al recinto.
- * Sin directorio de puestos, sin WhatsApp de locatario, sin inscripción en el cuerpo.
+ * Página del Mercado Municipal San Pablo (/mercado-san-pablo): visita física al mercado.
+ * Sin directorio de puestos ni WhatsApp de un puesto. Al final invita a los dueños de puestos a
+ * registrarse y a los visitantes a ver el resto del directorio.
  */
 
 import Head from 'next/head'
@@ -8,11 +9,15 @@ import type { GetServerSideProps } from 'next'
 import MercadoV2Hero from '../../components/mercado/MercadoV2Hero'
 import MercadoV2Shell from '../../components/mercado/MercadoV2Shell'
 import { v2 } from '../../components/mercado/mv2'
-import { MERCADO_GEO, SAN_PABLO_MARKET } from '../../lib/mercado/home'
+import { MERCADO_GEO } from '../../lib/mercado/home'
 import { MERCADO_HOURS_ROWS } from '../../lib/mercado/market-hours'
 import { mercadoAssetUrl } from '../../lib/mercado/meta'
 import { mercadoStaticSrc } from '../../lib/mercado/assets'
-import { mercadoV2HomePath } from '../../lib/mercado/paths'
+import {
+  mercadoHomePath,
+  mercadoInscriptionPath,
+  mercadoV2HomePath,
+} from '../../lib/mercado/paths'
 import {
   MERCADO_V2_AREAS,
   MERCADO_V2_BENEFITS,
@@ -141,7 +146,7 @@ export default function MercadoV2HomePage({ q }: Props) {
                     <h3>{area.title}</h3>
                     <p>{area.description}</p>
                     <a href={`${mercadoV2HomePath()}#visita`} className={v2.discover}>
-                      {MERCADO_V2_COPY.discover}
+                      {MERCADO_V2_COPY.areaCta}
                     </a>
                   </div>
                 </article>
@@ -154,7 +159,7 @@ export default function MercadoV2HomePage({ q }: Props) {
           <div className={v2.hoursPanel}>
             <h2 className={v2.sectionTitle}>{MERCADO_V2_COPY.hoursTitle}</h2>
             <table className={v2.hoursTable}>
-              <caption className={v2.visuallyHidden}>Horario oficial del Mercado Municipal San Pablo</caption>
+              <caption className={v2.visuallyHidden}>Horario del Mercado Municipal San Pablo</caption>
               <tbody>
                 {MERCADO_HOURS_ROWS.map((row) => (
                   <tr key={row.days}>
@@ -172,8 +177,6 @@ export default function MercadoV2HomePage({ q }: Props) {
             <div>
               <h2 className={v2.sectionTitle}>{MERCADO_V2_COPY.visitTitle}</h2>
               <p className={v2.visitBody}>{MERCADO_V2_COPY.visitBody}</p>
-              <p className={v2.geo}>{MERCADO_GEO.label}</p>
-              <p className={v2.footerMuted}>{SAN_PABLO_MARKET.addressLine}</p>
               <div className={v2.visitActions}>
                 <a
                   href={MERCADO_GEO.mapsUrl}
@@ -196,6 +199,29 @@ export default function MercadoV2HomePage({ q }: Props) {
             >
               Mapa: {MERCADO_GEO.landmark}
             </a>
+          </div>
+        </section>
+
+        <section id="puestos" className={`${v2.section} ${v2.reveal}`}>
+          <div className={v2.visitPanel}>
+            <div>
+              <h2 className={v2.sectionTitle}>{MERCADO_V2_COPY.stallTitle}</h2>
+              <p className={v2.visitBody}>{MERCADO_V2_COPY.stallBody}</p>
+              <div className={v2.visitActions}>
+                <a href={mercadoInscriptionPath()} className={v2.btnSolid}>
+                  {MERCADO_V2_COPY.stallCta}
+                </a>
+              </div>
+            </div>
+            <div>
+              <h2 className={v2.sectionTitle}>{MERCADO_V2_COPY.cityTitle}</h2>
+              <p className={v2.visitBody}>{MERCADO_V2_COPY.cityBody}</p>
+              <div className={v2.visitActions}>
+                <a href={mercadoHomePath()} className={v2.btnGhost}>
+                  {MERCADO_V2_COPY.cityCta}
+                </a>
+              </div>
+            </div>
           </div>
         </section>
       </MercadoV2Shell>

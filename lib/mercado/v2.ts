@@ -1,6 +1,7 @@
 /**
  * Copy y datos de la página del Mercado Municipal San Pablo dentro del directorio.
- * Visita física al recinto. Sin puestos nombrados ni CTA de WhatsApp.
+ * Visita física al mercado. Sin puestos nombrados ni CTA de WhatsApp; los dueños de puestos tienen su
+ * invitación a registrarse al final.
  */
 
 import { MERCADO_GEO, MERCADO_SEO, SAN_PABLO_MARKET } from './home'
@@ -11,42 +12,45 @@ import { mercadoStaticSrc } from './assets'
 
 export const MERCADO_V2_SEO = {
   name: SAN_PABLO_MARKET.name,
-  title: 'Mercado Municipal San Pablo | Visita el corazón comercial de Siguatepeque',
+  title: `Mercado San Pablo en Siguatepeque: horario y mapa | ${MERCADO_SEO.shortName}`,
   description:
-    'Descubre colores, sabores y frescura en el Mercado San Pablo. Frutas, verduras, carnes, comida y abarrotes en el corazón de Siguatepeque.',
-  tagline:
-    'El corazón comercial de Siguatepeque. Encuentra frescura, variedad y tradición en un solo lugar.',
+    'Horario, áreas y cómo llegar al Mercado Municipal San Pablo de Siguatepeque: comedores, frutas, verduras, carnes, abarrotes y ropa.',
   heroLead:
-    'El corazón comercial de Siguatepeque. Descubre los colores, sabores y la frescura del Mercado San Pablo, a pasos de la Plaza la Amistad.',
+    'Comida caliente, verdura fresca y el mandado de la semana, a 100 metros de la Plaza la Amistad.',
   heroImage: MERCADO_SEO.heroImage,
 } as const
 
 export const MERCADO_V2_COPY = {
   h1: 'Mercado Municipal San Pablo',
   heroDisplay: 'El corazón comercial de Siguatepeque',
-  enterCta: 'Entrar al recinto',
+  enterCta: 'Mira qué hay',
   findTitle: 'Lo que encontrarás',
   findBody:
-    'Recorre las áreas del recinto. Cada pasillo junta a muchos locatarios: lo que ves es la oferta del mercado, no un puesto en particular.',
+    'Cada área tiene varios puestos. Lo que ves aquí es una muestra: los productos cambian según el día.',
   visitTitle: 'Cómo llegar',
-  visitBody: MERCADO_GEO.howToArrive,
-  hoursTitle: 'Horario de atención',
+  visitBody: 'Está a 100 metros de la Plaza la Amistad, junto al Escenario al Aire Libre.',
+  hoursTitle: 'Horario',
   hoursCompact: 'Lun–Sáb 5–4 · Dom 6–12',
   benefitsTitle: 'Por qué venir al mercado',
   searchTitle: '¿Qué quieres encontrar?',
   searchPlaceholder: 'Ej. sopa, tomate, carne',
-  searchHint: 'Te indicamos el pasillo o el área. La compra se hace en el recinto.',
-  discover: 'Descubrir',
-  catalogClear: 'Ver todo el recinto',
-  mapsCta: 'Ver cómo llegar',
-  hoursCta: 'Conoce los horarios',
-  locatariosPortal: 'Portal para locatarios',
+  searchHint: 'Te decimos en qué pasillo o área está. La compra la haces en el mercado.',
+  areaCta: 'Cómo llegar',
+  catalogClear: 'Ver todo el mercado',
+  mapsCta: 'Abrir en Google Maps',
+  hoursCta: 'Ver horario',
+  stallTitle: '¿Tienes un puesto en el mercado?',
+  stallBody: `Crea gratis la página de tu negocio en ${MERCADO_SEO.shortName}, con fotos, WhatsApp y el pasillo donde estás. No necesitas crear una cuenta.`,
+  stallCta: 'Registra tu negocio gratis',
+  cityTitle: '¿Buscas otro negocio?',
+  cityBody: `En ${MERCADO_SEO.shortName} encuentras más negocios de Siguatepeque y los contactas directo.`,
+  cityCta: 'Ver negocios de Siguatepeque',
 } as const
 
 export const MERCADO_V2_STORY = {
-  kicker: 'La madrugada llega primero',
+  kicker: 'Desde temprano',
   body:
-    'Antes de que abra la plaza, el recinto ya huele a caldo, a cilantro recién cortado y a carbón. Aquí se mueve la economía de Siguatepeque: productor, locatario y vecino, bajo el mismo techo municipal. Venir al mercado no es pasar a un anaquel: es recorrer el corazón de la ciudad.',
+    'Temprano ya huele a caldo, a culantro recién cortado y a carbón. Vienes por el almuerzo, la verdura y el mandado, y lo haces en una sola vuelta.',
   photos: [
     {
       src: '/mercado/verduras-dona-marta-mesa.png',
@@ -83,7 +87,7 @@ export const MERCADO_V2_AREAS: MercadoV2Area[] = [
     title: 'Área de Comedores',
     aisle: 'Pasillo 1',
     description:
-      'Caldo del día, tortillas al comal y el plato corrido que se pide solo. Varios fogones, una sola área para sentarte a comer en el mercado.',
+      'Caldo del día, tortillas al comal y comida corrida. Te sientas y comes ahí mismo.',
     image: '/mercado/comedor-el-patio-plato.png',
     imageAlt: 'Caldo y tortillas en el área de comedores del Mercado San Pablo',
     cta: 'Descubre nuestra gastronomía',
@@ -94,7 +98,7 @@ export const MERCADO_V2_AREAS: MercadoV2Area[] = [
     title: 'Frutas y Verduras',
     aisle: 'Pasillo de verduras y frutas',
     description:
-      'Tomate, chile, culantro, piña y banano del día. La cosecha llega al pasillo: frescura y variedad de toda el área, no de un solo puesto.',
+      'Tomate, chile, culantro, piña y banano. Llega temprano para escoger mejor.',
     image: '/mercado/verduras-dona-marta-mesa.png',
     imageAlt: 'Mesa de verduras frescas en el Mercado Municipal San Pablo',
     cta: 'Ver ubicación del área',
@@ -105,7 +109,7 @@ export const MERCADO_V2_AREAS: MercadoV2Area[] = [
     title: 'Carnicería',
     aisle: 'Ala de carnes',
     description:
-      'Cortes de res, cerdo y pollo para la olla o la parrilla. Carne del día en el ala de carnes, con la variedad que junta el recinto.',
+      'Res, cerdo y pollo para la olla o la parrilla. Pide el corte que necesitas.',
     image: '/mercado/carniceria-la-esquina-cortes.png',
     imageAlt: 'Cortes frescos de res, cerdo y pollo en la carnicería del mercado',
     cta: 'Ver ubicación del área',
@@ -116,7 +120,7 @@ export const MERCADO_V2_AREAS: MercadoV2Area[] = [
     title: 'Abarrotes',
     aisle: 'Pasillo 4',
     description:
-      'Frijol, arroz, aceite, azúcar y el mandado seco del mes. Precios de recinto y anaquel completo en el pasillo de abarrotes.',
+      'Frijol, arroz, aceite y azúcar: el mandado seco de la semana o del mes.',
     image: '/mercado/abarrotes-el-ahorro-anaquel.png',
     imageAlt: 'Anaquel de granos, aceite y abarrotes en el Mercado San Pablo',
     cta: 'Ver ubicación del área',
@@ -127,7 +131,7 @@ export const MERCADO_V2_AREAS: MercadoV2Area[] = [
     title: 'Ropa y telas',
     aisle: 'Pasillo central',
     description:
-      'Ropa de diario, uniformes y tela por yarda. El pasillo central reúne variedad para la casa y el trabajo.',
+      'Ropa de diario, uniformes y tela por yarda.',
     image: '/mercado/ropa-pasillo-central-tela.png',
     imageAlt: 'Telas y ropa de diario en el pasillo central del mercado',
     cta: 'Ver ubicación del área',
@@ -176,34 +180,19 @@ export interface MercadoV2Benefit {
 
 export const MERCADO_V2_BENEFITS: MercadoV2Benefit[] = [
   {
-    title: 'Economía local',
-    body: 'La compra queda en Siguatepeque: productor, locatario y recinto municipal.',
+    title: 'Comparas antes de comprar',
+    body: 'Hay varios puestos en cada área. Miras, preguntas el precio y eliges.',
     mark: '01',
   },
   {
-    title: 'Precios de recinto',
-    body: 'Variedad de puestos en el mismo pasillo. Comparas y llevas al precio del mercado.',
+    title: 'Un viaje, varias compras',
+    body: 'Comida, verdura, carne, abarrotes y ropa bajo el mismo techo.',
     mark: '02',
   },
   {
-    title: 'Frescura del día',
-    body: 'Verdura, fruta y carne que llegan al pasillo por la mañana.',
+    title: 'Compras a gente de aquí',
+    body: 'Le compras directo a quien atiende el puesto.',
     mark: '03',
-  },
-  {
-    title: 'Todo en un lugar',
-    body: 'Comida, abarrotes, ropa y frescos bajo el mismo techo.',
-    mark: '04',
-  },
-  {
-    title: 'Centro de la ciudad',
-    body: 'A 100 metros de la Plaza la Amistad, junto al Escenario al Aire Libre.',
-    mark: '05',
-  },
-  {
-    title: 'Abierto toda la semana',
-    body: 'Lunes a sábado 5:00 AM – 4:00 PM. Domingo 6:00 AM – 12:00 PM.',
-    mark: '06',
   },
 ]
 
