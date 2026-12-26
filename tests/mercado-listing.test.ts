@@ -16,7 +16,7 @@ import { mercadoVendorJsonLd } from '../lib/mercado/jsonld'
 import { mercadoVendorShareImage } from '../lib/mercado/meta'
 import { fitWithin, photoAlt } from '../lib/mercado/photos'
 import { vendorGallerySchema } from '../lib/mercado/schema'
-import { searchVendors } from '../lib/mercado/search'
+import { isSanPabloMarketSearch, searchVendors } from '../lib/mercado/search'
 import { CARNICERIA_FIXTURE, FERRETERIA_FIXTURE, PATIO_FIXTURE } from './fixtures/vendors'
 
 describe('mercado: ubicación de la ficha', () => {
@@ -136,5 +136,16 @@ describe('mercado: buscador', () => {
   it('sin texto muestra todos y sin coincidencias, ninguno', () => {
     assert.equal(find('  ').length, vendors.length)
     assert.deepEqual(find('zapatería espacial'), [])
+  })
+
+  it('reconoce cuando buscan el Mercado San Pablo', () => {
+    for (const query of ['MERCADO', 'merca', 'san pablo', 'San  Pablo ', 'el mercado', 'mercado municipal', 'Mercado San Pablo']) {
+      assert.equal(isSanPabloMarketSearch(query), true, query)
+    }
+    for (const query of ['', '   ', 'san', 'me', 'supermercado', 'marketing', 'ferreteria', 'San Pedro']) {
+      assert.equal(isSanPabloMarketSearch(query), false, query)
+    }
+    const home = readFileSync(join(process.cwd(), 'pages/sigua/index.tsx'), 'utf8')
+    assert.match(home, /\{sanPabloSearch && /)
   })
 })

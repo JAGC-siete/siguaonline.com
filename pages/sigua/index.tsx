@@ -38,7 +38,7 @@ import {
 } from '../../lib/mercado/paths'
 import { mercadoStaticSrc } from '../../lib/mercado/assets'
 import type { PublicVendorCard } from '../../lib/mercado/schema'
-import { searchVendors } from '../../lib/mercado/search'
+import { isSanPabloMarketSearch, searchVendors } from '../../lib/mercado/search'
 import {
   MERCADO_ISR_REVALIDATE_SECONDS,
   resolvePublicVendors,
@@ -96,6 +96,7 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
   }
 
   const searching = search.trim() !== ''
+  const sanPabloSearch = isSanPabloMarketSearch(search)
   const title = mercadoHomeTitle()
   const description = mercadoHomeDescription()
   const canonical = mercadoHomeCanonical()
@@ -146,6 +147,22 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
         </div>
       )}
     </section>
+  )
+
+  // It closes the page, or answers a search for the market.
+  const sanPabloPanel = (
+    <div className={`${styles.panelLocal} flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between`}>
+      <div className="max-w-2xl">
+        <h2 className={styles.sectionTitle}>{MERCADO_HOME_COPY.sanPabloTitle}</h2>
+        <SanPabloMarketStatus />
+        <p className="mt-3" style={{ color: 'var(--mercado-muted)' }}>
+          {MERCADO_HOME_COPY.sanPabloBody}
+        </p>
+      </div>
+      <Link href={mercadoV2HomePath()} className={styles.ctaSolid}>
+        {MERCADO_HOME_COPY.sanPabloCta}
+      </Link>
+    </div>
   )
 
   return (
@@ -230,6 +247,7 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
                   ? 'Resultados de tu búsqueda'
                   : MERCADO_HOME_COPY.directoryTitle}
             </h2>
+            {sanPabloSearch && <div className="mb-6">{sanPabloPanel}</div>}
             {vendors.length === 0 ? (
               <div
                 className="rounded-xl border px-4 py-10 text-center"
@@ -241,16 +259,18 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
                 </Link>
               </div>
             ) : visible.length === 0 ? (
-              <p
-                className="rounded-xl border px-4 py-10 text-center"
-                style={{ borderColor: 'var(--mercado-line)', color: 'var(--mercado-muted)' }}
-              >
-                No encontramos negocios con esa búsqueda. Prueba con otra palabra o{' '}
-                <button type="button" className="font-semibold underline" onClick={showAll}>
-                  mira todos
-                </button>
-                .
-              </p>
+              !sanPabloSearch && (
+                <p
+                  className="rounded-xl border px-4 py-10 text-center"
+                  style={{ borderColor: 'var(--mercado-line)', color: 'var(--mercado-muted)' }}
+                >
+                  No encontramos negocios con esa búsqueda. Prueba con otra palabra o{' '}
+                  <button type="button" className="font-semibold underline" onClick={showAll}>
+                    mira todos
+                  </button>
+                  .
+                </p>
+              )
             ) : (
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {visible.map((vendor) => (
@@ -312,20 +332,11 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
             </div>
           </MercadoInscriptionBanner>
 
-          <section id="mercado-san-pablo" className={`${styles.homeSection} mx-auto max-w-6xl px-4 pb-16`}>
-            <div className={`${styles.panelLocal} flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between`}>
-              <div className="max-w-2xl">
-                <h2 className={styles.sectionTitle}>{MERCADO_HOME_COPY.sanPabloTitle}</h2>
-                <SanPabloMarketStatus />
-                <p className="mt-3" style={{ color: 'var(--mercado-muted)' }}>
-                  {MERCADO_HOME_COPY.sanPabloBody}
-                </p>
-              </div>
-              <Link href={mercadoV2HomePath()} className={styles.ctaSolid}>
-                {MERCADO_HOME_COPY.sanPabloCta}
-              </Link>
-            </div>
-          </section>
+          {!sanPabloSearch && (
+            <section id="mercado-san-pablo" className={`${styles.homeSection} mx-auto max-w-6xl px-4 pb-16`}>
+              {sanPabloPanel}
+            </section>
+          )}
         </div>
       </MercadoPublicShell>
     </>

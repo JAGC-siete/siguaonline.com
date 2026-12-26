@@ -76,7 +76,13 @@ describe('mercado: shell público', () => {
     const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
     assert.equal(/marketOpenStatus|MarketStatus/.test(read('components/mercado/MercadoPublicShell.tsx')), false)
     const home = read('pages/sigua/index.tsx')
-    assert.ok(home.indexOf('<SanPabloMarketStatus />') > home.indexOf('id="mercado-san-pablo"'))
+    const panel = home.slice(home.indexOf('const sanPabloPanel'), home.indexOf('  return (\n    <>'))
+    assert.ok(panel.includes('<SanPabloMarketStatus />'))
+    assert.equal(home.split('<SanPabloMarketStatus />').length, 2)
+    // The panel shows in its own section, or in the results of a search for the market.
+    assert.equal(home.split('{sanPabloPanel}').length, 3)
+    assert.match(home, /\{sanPabloSearch && <div className="mb-6">\{sanPabloPanel\}<\/div>\}/)
+    assert.match(home, /id="mercado-san-pablo"[^>]*>\s*\{sanPabloPanel\}/)
   })
 
   it('el precio del Destacado se lee en la inscripción, no en la portada', () => {
