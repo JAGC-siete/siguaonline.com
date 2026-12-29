@@ -21,7 +21,7 @@ const CALL_CLASS: Record<ContactSize, string> = {
 
 const buttonBase = 'flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-bold'
 
-function trackContact(vendorId: string | undefined, channel: 'whatsapp' | 'phone') {
+export function trackContact(vendorId: string | undefined, channel: 'whatsapp' | 'phone') {
   if (!vendorId) return
   const body = JSON.stringify({ vendorId, channel })
   try {

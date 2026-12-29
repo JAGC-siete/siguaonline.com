@@ -25,28 +25,24 @@ describe('mercado: shell público', () => {
     assert.equal(mercadoStaticSrc('/otro.png'), '/otro.png')
   })
 
-  it('home muestra las categorías antes que los negocios, salvo al buscar, y no trae datos de ejemplo', () => {
+  it('home sigue el orden del brief y no trae datos de ejemplo', () => {
     const home = readFileSync(join(process.cwd(), 'pages/sigua/index.tsx'), 'utf8')
-    const negocios = home.indexOf('id="negocios"')
-    const before = home.indexOf('{!searching && categoriesSection}')
-    const after = home.indexOf('{searching && <div')
-    assert.match(home, /id="categorias"/)
-    assert.ok(before > 0)
-    assert.ok(before < negocios)
-    assert.ok(negocios < after)
+    const order = ['id="negocios"', 'id="categorias"', 'id="para-duenos"', 'id="como-funciona"', 'id="por-que"', 'id="mercado-san-pablo"', 'id="planes"', 'id="cierre-titulo"']
+    const positions = order.map((marker) => home.indexOf(marker))
+    positions.forEach((position, index) => assert.ok(position > 0, order[index]))
+    assert.deepEqual([...positions].sort((x, y) => x - y), positions)
+    assert.equal(home.match(/<h1/g)?.length, 1)
+    assert.match(home, /<h1[^>]*>\{MERCADO_HOME_COPY\.h1\}/)
     assert.match(home, /MERCADO_HOME_COPY.directoryTitle/)
     assert.match(home, /MERCADO_HOME_COPY.emptyDirectory/)
-    assert.match(home, /<h1[^>]*>\{MERCADO_HOME_COPY\.h1\}/)
-    // The footer links here.
-    assert.match(home, /id="como-funciona-negocios"/)
-    assert.match(home, /id="como-comprar"/)
+    // The footer of the other pages links here.
+    assert.match(home, /id: 'como-funciona-negocios'/)
+    assert.match(home, /id: 'como-comprar'/)
     assert.match(home, /id="mercado-search"/)
-    assert.match(home, /id="mercado-san-pablo"/)
-    assert.equal(home.includes('mercado-header-search'), false)
     assert.equal(/PREVIEW|SearchHints|FEATURED_GROUPS/.test(home), false)
-    assert.match(home, /styles\.categoryStrip/)
     assert.match(home, /mercadoCategoryPath\(key\)/)
-    assert.match(MERCADO_HOME_COPY.h1, /Negocios en Siguatepeque/)
+    assert.equal(MERCADO_HOME_COPY.h1, 'Mira qué ofrece Siguatepeque')
+    assert.equal(MERCADO_HOME_COPY.directoryTitle, 'Negocios en Siguatepeque')
   })
 
   it('invita a registrarse con el mismo texto en header, pie y llamados', () => {
@@ -72,20 +68,17 @@ describe('mercado: shell público', () => {
     assert.ok(categorias < sanPablo)
   })
 
-  it('el estado del Mercado San Pablo va en su sección, no sobre todo el directorio', () => {
+  it('el Mercado San Pablo va en su sección y responde a quien lo busca', () => {
     const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
     assert.equal(/marketOpenStatus|MarketStatus/.test(read('components/mercado/MercadoPublicShell.tsx')), false)
     const home = read('pages/sigua/index.tsx')
-    const panel = home.slice(home.indexOf('const sanPabloPanel'), home.indexOf('  return (\n    <>'))
-    assert.ok(panel.includes('<SanPabloMarketStatus />'))
-    assert.equal(home.split('<SanPabloMarketStatus />').length, 2)
-    // The panel shows in its own section, or in the results of a search for the market.
-    assert.equal(home.split('{sanPabloPanel}').length, 3)
-    assert.match(home, /\{sanPabloSearch && <div className="mb-6">\{sanPabloPanel\}<\/div>\}/)
-    assert.match(home, /id="mercado-san-pablo"[^>]*>\s*\{sanPabloPanel\}/)
+    assert.match(home, /id="mercado-san-pablo"/)
+    assert.match(home, /MERCADO_GEO\.mapsUrl/)
+    assert.match(home, /\{sanPabloSearch && /)
   })
 
-  it('el precio del Destacado se lee en la inscripción, no en la portada', () => {
+  it('el precio del Destacado sale de un solo lugar: la portada lo lee de MERCADO_PRESENCE_PLAN_COPY', () => {
+    assert.match(readFileSync(join(process.cwd(), 'pages/sigua/index.tsx'), 'utf8'), /featured: MERCADO_PRESENCE_PLAN_COPY\.featured_vip/)
     for (const path of [
       'pages/sigua/index.tsx',
       'components/mercado/InscriptionCta.tsx',
@@ -97,17 +90,11 @@ describe('mercado: shell público', () => {
 
   it('la portada del inicio se va al bajar; la de los sitios de clientes sigue fija', () => {
     const css = readFileSync(join(process.cwd(), 'components/mercado/mercado.module.css'), 'utf8')
-    assert.equal(css.includes('.headerSearch'), false)
     assert.match(css, /\.hero\s*\{[^}]*position:\s*sticky/)
-    assert.match(css, /\.homeHero\s*\{[^}]*position:\s*relative/)
-    const home = readFileSync(join(process.cwd(), 'pages/sigua/index.tsx'), 'utf8')
-    assert.match(home, /styles\.homeHero\b/)
-    assert.equal(/styles\.hero\b/.test(home), false)
-    assert.match(css, /top:\s*var\(--mercado-chrome-h\)/)
-    assert.match(css, /\.homeSection\s*\{[^}]*scroll-margin-top/)
-    assert.match(css, /\.searchHints\s*\{[^}]*max-height/)
-    assert.match(css, /\.categoryStrip\s*\{[^}]*overflow-x:\s*auto/)
-    assert.match(css, /\.categoryIcon\s*\{[^}]*border-radius:\s*999px/)
+    const home = readFileSync(join(process.cwd(), 'components/mercado/sigua-home.module.css'), 'utf8')
+    assert.match(home, /\.hero\s*\{[^}]*position:\s*relative/)
+    assert.match(home, /\.header\s*\{[^}]*position:\s*sticky/)
+    assert.match(home, /scroll-margin-top/)
   })
 })
 

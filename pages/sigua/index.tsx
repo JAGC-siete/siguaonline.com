@@ -1,5 +1,5 @@
 /**
- * Home de Sigua Online: directorio público de negocios en /.
+ * Home de Sigua Online: el directorio de negocios de Siguatepeque, con la línea gráfica de los toldos.
  * Solo fichas reales de la base; sin filas pinta el estado vacío con CTA de inscripción.
  */
 
@@ -8,21 +8,20 @@ import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { GetStaticProps } from 'next'
 import { useRouter } from 'next/router'
-import { Search } from 'lucide-react'
-import MercadoPublicShell from '../../components/mercado/MercadoPublicShell'
-import { MERCADO_REGISTER_LABEL, MercadoInscriptionBanner } from '../../components/mercado/InscriptionCta'
-import SanPabloMarketStatus from '../../components/mercado/SanPabloMarketStatus'
-import VendorCard from '../../components/mercado/VendorCard'
-import styles from '../../components/mercado/mercado.module.css'
+import { MERCADO_REGISTER_LABEL } from '../../components/mercado/InscriptionCta'
+import { Awning, CategoryArt, LogoMark, SceneDrawing, type SceneArt } from '../../components/mercado/SiguaArt'
+import { trackContact } from '../../components/mercado/VendorWhatsAppButton'
+import styles from '../../components/mercado/sigua-home.module.css'
 import {
+  VENDOR_CATEGORIES_WITH_PAGE,
   VENDOR_CATEGORY_LABEL,
-  hasCategoryPage,
-  isVendorCategory,
+  type VendorCategoryWithPage,
 } from '../../lib/mercado/categories'
-import { categoriesWithListings, categoryFromQuery } from '../../lib/mercado/category-meta'
-import { VENDOR_CATEGORY_ICON } from '../../lib/mercado/category-icons'
-import { MERCADO_HERO_PHOTO, MERCADO_HOME_COPY, MERCADO_SEO } from '../../lib/mercado/home'
-import { mercadoDirectoryJsonLd, serializeJsonLd } from '../../lib/mercado/jsonld'
+import { categoryFromQuery } from '../../lib/mercado/category-meta'
+import { MERCADO_GEO, MERCADO_HOME_COPY, MERCADO_SEO, SAN_PABLO_MARKET, SIGUA_SOCIAL_LINKS } from '../../lib/mercado/home'
+import { MERCADO_PLAN_PAYMENT_NOTE, MERCADO_PRESENCE_PLAN_COPY } from '../../lib/mercado/inscription-schema'
+import { mercadoDirectoryJsonLd, mercadoVendorJsonLd, serializeJsonLd } from '../../lib/mercado/jsonld'
+import { vendorLocationLine } from '../../lib/mercado/location'
 import {
   mercadoAssetUrl,
   mercadoHomeCanonical,
@@ -35,31 +34,153 @@ import {
   mercadoHomePath,
   mercadoInscriptionPath,
   mercadoV2HomePath,
+  mercadoVendorPath,
 } from '../../lib/mercado/paths'
 import { mercadoStaticSrc } from '../../lib/mercado/assets'
+import { coverPhoto, MAX_PHOTOS } from '../../lib/mercado/photos'
 import type { PublicVendorCard } from '../../lib/mercado/schema'
 import { isSanPabloMarketSearch, searchVendors } from '../../lib/mercado/search'
 import {
   MERCADO_ISR_REVALIDATE_SECONDS,
   resolvePublicVendors,
 } from '../../lib/mercado/vendors-db'
+import {
+  MERCADO_DIRECTORY_WHATSAPP,
+  vendorPhoneHref,
+  vendorReservationHref,
+  vendorWhatsAppLabel,
+} from '../../lib/mercado/whatsapp'
+import { PRIVACY_PUBLIC_PATH, TERMS_PUBLIC_PATH } from '../../lib/marketing/legal-paths'
 
-const PHONE = '(max-width: 430px)'
+const FONTS_HREF =
+  'https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600&family=Nunito:wght@700;800;900&display=swap'
+const LOAD_FONTS = `(function(){var l=document.createElement('link');l.rel='stylesheet';l.href='${FONTS_HREF}';document.head.appendChild(l)})()`
+const OG_IMAGE = '/mercado/og-sigua-online.png'
+
+const QUICK_CATEGORIES: VendorCategoryWithPage[] = ['comida', 'ferreteria', 'salud', 'belleza', 'hospedaje']
+
+const NAV = [
+  { href: '/#negocios', label: 'Negocios' },
+  { href: '/#categorias', label: 'Categorías' },
+  { href: mercadoV2HomePath(), label: 'Mercado San Pablo' },
+  { href: '/#como-funciona', label: '¿Cómo funciona?' },
+]
+
+const REASON_ART: SceneArt[] = ['chat', 'canasta', 'carrito']
+
+const BASIC_FEATURES = [
+  'Página propia',
+  `Hasta ${MAX_PHOTOS} fotos`,
+  'Descripción, dirección y horario',
+  'Botones para que te escriban y te llamen',
+]
+
+const supportHref = (text: string) =>
+  `https://wa.me/${MERCADO_DIRECTORY_WHATSAPP}?text=${encodeURIComponent(text)}`
+
+const HELP_HREF = supportHref('SIGUA')
+const RECOMMEND_HREF = supportHref(`Hola, ${MERCADO_SEO.name}. Les recomiendo este negocio de Siguatepeque: `)
+
+// jsonLd and plans come from getStaticProps: their modules (zod among them) stay off the phone.
+type PlanCopy = { title: string; price: string }
 
 interface MercadoHomeProps {
   vendors: PublicVendorCard[]
+  jsonLd: string
+  plans: { basic: PlanCopy; featured: PlanCopy; note: string }
 }
 
-export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
-  const router = useRouter()
-  const rawCategory = typeof router.query.categoria === 'string' ? router.query.categoria : ''
-  // Only "otros" has no page of its own, so it is the one category still filtered here.
-  const category = isVendorCategory(rawCategory) && !hasCategoryPage(rawCategory) ? rawCategory : null
-  const stripCategories = useMemo(() => categoriesWithListings(vendors), [vendors])
-  const [search, setSearch] = useState('')
-  const searchInput = useRef<HTMLInputElement>(null)
+function PinIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" className={styles.metaIcon}>
+      <path d="M12 22s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12Z" fill="#B93C0B" stroke="#2A1810" strokeWidth="2" />
+      <circle cx="12" cy="10" r="2.6" fill="#FFFAF3" />
+    </svg>
+  )
+}
 
-  // Old filter links. The page is static, so only the browser sees the query.
+function ClockIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" className={styles.metaIcon}>
+      <circle cx="12" cy="12" r="9" fill="#F2B632" stroke="#2A1810" strokeWidth="2" />
+      <path d="M12 7v5l3 2" fill="none" stroke="#2A1810" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function BusinessCard({ vendor }: { vendor: PublicVendorCard }) {
+  const cover = coverPhoto(vendor)
+  const location = vendorLocationLine(vendor)
+  const whatsappHref = vendorReservationHref(vendor)
+
+  return (
+    <article className={styles.card}>
+      {cover ? (
+        <img
+          src={mercadoStaticSrc(cover.src)}
+          alt={cover.alt}
+          width={640}
+          height={400}
+          loading="lazy"
+          decoding="async"
+          className={styles.cardPhoto}
+        />
+      ) : (
+        <div className={styles.photoSlot}>Aquí va la foto de {vendor.name}</div>
+      )}
+      <div className={styles.cardBody}>
+        <p className={styles.cardCategory}>{VENDOR_CATEGORY_LABEL[vendor.category]}</p>
+        <h3 className={styles.cardName}>
+          <Link href={mercadoVendorPath(vendor.slug)}>{vendor.name}</Link>
+        </h3>
+        {location && (
+          <p className={styles.cardMeta}>
+            <PinIcon />
+            {location}
+          </p>
+        )}
+        {vendor.hoursNote && (
+          <p className={styles.cardMeta}>
+            <ClockIcon />
+            {vendor.hoursNote}
+          </p>
+        )}
+        <div className={styles.cardActions}>
+          {whatsappHref && (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.btnWhatsapp}
+              onClick={() => trackContact(vendor.id, 'whatsapp')}
+            >
+              {vendorWhatsAppLabel(vendor.category)}
+            </a>
+          )}
+          {vendor.phone && (
+            <a
+              href={vendorPhoneHref(vendor.phone)}
+              className={styles.btnCall}
+              onClick={() => trackContact(vendor.id, 'phone')}
+            >
+              Llamar al <span className={styles.phone}>{vendor.phone}</span>
+            </a>
+          )}
+        </div>
+      </div>
+    </article>
+  )
+}
+
+export default function MercadoHomePage({ vendors, jsonLd, plans }: MercadoHomeProps) {
+  const router = useRouter()
+  const [search, setSearch] = useState('')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [ownersCtaVisible, setOwnersCtaVisible] = useState(false)
+  const searchInput = useRef<HTMLInputElement>(null)
+  const ownersCta = useRef<HTMLAnchorElement>(null)
+
+  // Old filter links (?categoria=). The page is static, so only the browser sees the query.
   useEffect(() => {
     const target = categoryFromQuery(router.query.categoria)
     if (target) void router.replace(mercadoCategoryPath(target))
@@ -69,25 +190,26 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
     if (typeof router.query.q === 'string') setSearch(router.query.q)
   }, [router.query.q])
 
-  const byCategory = useMemo(() => {
-    if (!category) return vendors
-    return vendors.filter((vendor) => vendor.category === category)
-  }, [vendors, category])
+  // The bottom button would repeat the owners' one right under it.
+  useEffect(() => {
+    const target = ownersCta.current
+    if (!target || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => setOwnersCtaVisible(Boolean(entry?.isIntersecting)))
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [])
 
-  const visible = useMemo(() => searchVendors(byCategory, search), [byCategory, search])
+  const visible = useMemo(() => searchVendors(vendors, search), [vendors, search])
 
   const onSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const nextQuery: Record<string, string> = {}
-    if (category) nextQuery.categoria = category
-    if (search.trim()) nextQuery.q = search.trim()
-    void router.push({ pathname: mercadoHomePath(), query: nextQuery }, undefined, {
-      shallow: true,
-      scroll: false,
-    })
-    // The cover fills most of a phone: close the keyboard and take people to the results.
+    const q = search.trim()
+    // On a phone the keyboard covers the results: close it and take people there.
     searchInput.current?.blur()
-    document.getElementById('negocios')?.scrollIntoView()
+    void router
+      .push({ pathname: mercadoHomePath(), query: q ? { q } : {} }, undefined, { shallow: true, scroll: false })
+      // After the route change, which would otherwise move the page again.
+      .then(() => document.getElementById('negocios')?.scrollIntoView())
   }
 
   const showAll = () => {
@@ -95,75 +217,13 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
     void router.push(mercadoHomePath(), undefined, { shallow: true, scroll: false })
   }
 
+  const stickyHidden = ownersCtaVisible || menuOpen
   const searching = search.trim() !== ''
   const sanPabloSearch = isSanPabloMarketSearch(search)
   const title = mercadoHomeTitle()
   const description = mercadoHomeDescription()
   const canonical = mercadoHomeCanonical()
-  const ogImage = mercadoAssetUrl(MERCADO_SEO.heroImage)
-  const jsonLd = mercadoDirectoryJsonLd(vendors)
-
-  // While searching, the results take the place right under the search box.
-  const categoriesSection = (
-    <section id="categorias" className={`${styles.homeSection} mx-auto max-w-6xl px-4 pt-12`}>
-      <div className="mb-6 flex items-end justify-between gap-4">
-        <h2 className={styles.sectionTitle}>{MERCADO_HOME_COPY.categoriesTitle}</h2>
-        {category && (
-          <Link
-            href={mercadoHomePath()}
-            className="text-sm font-semibold underline"
-            style={{ color: 'var(--mercado-chile)' }}
-          >
-            Ver todas
-          </Link>
-        )}
-      </div>
-      {stripCategories.length === 0 ? (
-        <p style={{ color: 'var(--mercado-muted)' }}>
-          Las categorías aparecen aquí cuando se publican los primeros negocios.
-        </p>
-      ) : (
-        <div className={styles.categoryStrip}>
-          {stripCategories.map((key) => {
-            const active = category === key
-            const Icon = VENDOR_CATEGORY_ICON[key]
-            return (
-              <Link
-                key={key}
-                href={
-                  hasCategoryPage(key)
-                    ? mercadoCategoryPath(key)
-                    : { pathname: mercadoHomePath(), query: { categoria: key } }
-                }
-                className={`${styles.categoryCard} ${active ? styles.categoryCardActive : ''}`}
-              >
-                <span className={styles.categoryIcon} aria-hidden>
-                  <Icon className="h-9 w-9" strokeWidth={1.75} />
-                </span>
-                <p>{VENDOR_CATEGORY_LABEL[key]}</p>
-              </Link>
-            )
-          })}
-        </div>
-      )}
-    </section>
-  )
-
-  // It closes the page, or answers a search for the market.
-  const sanPabloPanel = (
-    <div className={`${styles.panelLocal} flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between`}>
-      <div className="max-w-2xl">
-        <h2 className={styles.sectionTitle}>{MERCADO_HOME_COPY.sanPabloTitle}</h2>
-        <SanPabloMarketStatus />
-        <p className="mt-3" style={{ color: 'var(--mercado-muted)' }}>
-          {MERCADO_HOME_COPY.sanPabloBody}
-        </p>
-      </div>
-      <Link href={mercadoV2HomePath()} className={styles.ctaSolid}>
-        {MERCADO_HOME_COPY.sanPabloCta}
-      </Link>
-    </div>
-  )
+  const ogImage = mercadoAssetUrl(OG_IMAGE)
 
   return (
     <>
@@ -172,7 +232,15 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
         <meta name="description" content={description} />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="robots" content="index, follow" />
+        <meta name="theme-color" content="#FFFAF3" />
         <link rel="canonical" href={canonical} />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* Added by script so the fonts never hold back the first paint; font-display: swap does the rest. */}
+        <script dangerouslySetInnerHTML={{ __html: LOAD_FONTS }} />
+        <noscript>
+          <link rel="stylesheet" href={FONTS_HREF} />
+        </noscript>
         <meta property="og:type" content="website" />
         <meta property="og:locale" content="es_HN" />
         <meta property="og:site_name" content={MERCADO_SEO.name} />
@@ -180,175 +248,387 @@ export default function MercadoHomePage({ vendors }: MercadoHomeProps) {
         <meta property="og:description" content={description} />
         <meta property="og:url" content={canonical} />
         {ogImage && <meta property="og:image" content={ogImage} />}
-        {ogImage && <meta property="og:image:alt" content={MERCADO_SEO.name} />}
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Sigua Online: Mira qué ofrece Siguatepeque" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
         {ogImage && <meta name="twitter:image" content={ogImage} />}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
-        />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       </Head>
-      <MercadoPublicShell>
-        <div className={styles.home}>
-          <section className={styles.homeHero}>
-            <picture>
-              <source media={PHONE} type="image/avif" srcSet={mercadoStaticSrc(MERCADO_HERO_PHOTO.phoneAvif)} />
-              <source media={PHONE} type="image/webp" srcSet={mercadoStaticSrc(MERCADO_HERO_PHOTO.phoneWebp)} />
-              <source type="image/avif" srcSet={mercadoStaticSrc(MERCADO_HERO_PHOTO.avif)} />
-              <img
-                className={styles.heroPhoto}
-                src={mercadoStaticSrc(MERCADO_HERO_PHOTO.webp)}
-                alt=""
-                width={1280}
-                height={720}
-                fetchPriority="high"
+
+      <div className={styles.page}>
+        <a href="#contenido" className={styles.skip}>
+          Saltar al contenido
+        </a>
+        <header className={styles.header}>
+          <Link href={mercadoHomePath()} className={styles.logo}>
+            <LogoMark width={64} />
+            <span className={styles.logoWords}>
+              <span className={styles.logoSigua}>Sigua</span> <span className={styles.logoOnline}>Online</span>
+            </span>
+          </Link>
+          <nav aria-label="Principal" className={styles.navDesktop}>
+            {NAV.map((item) => (
+              <Link key={item.href} href={item.href}>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <Link href={mercadoInscriptionPath()} className={`${styles.btnBrand} ${styles.headerCta}`}>
+            {MERCADO_REGISTER_LABEL}
+          </Link>
+          <button
+            type="button"
+            className={styles.menuButton}
+            aria-expanded={menuOpen}
+            aria-controls="menu-movil"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <svg aria-hidden="true" width="24" height="20" viewBox="0 0 24 20">
+              <path
+                d={menuOpen ? 'M4 2L20 18M20 2L4 18' : 'M3 3H21M3 10H21M3 17H21'}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="4"
+                strokeLinecap="round"
               />
-            </picture>
-            <div className={styles.homeHeroInner}>
-              <h1 className={styles.homeHeroName}>{MERCADO_HOME_COPY.h1}</h1>
-              <p className={`${styles.homeHeroTitle} text-balance`}>{MERCADO_HOME_COPY.headline}</p>
-              <p className={styles.homeHeroLead}>{MERCADO_HOME_COPY.lead}</p>
-              <form
-                onSubmit={onSearchSubmit}
-                className={styles.searchForm}
-                role="search"
-              >
-                <div className={styles.searchBar}>
-                  <Search className="ml-4 h-6 w-6 shrink-0 text-stone-400" aria-hidden />
-                  <label htmlFor="mercado-search" className="sr-only">
-                    ¿Qué buscas hoy?
-                  </label>
-                  <input
-                    id="mercado-search"
-                    ref={searchInput}
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Hotel, ferretería…"
-                    className="h-14 min-w-0 flex-1 text-ellipsis border-0 bg-transparent px-4 text-lg text-stone-800 shadow-none ring-0 placeholder:text-stone-400 focus:border-0 focus:outline-none focus:ring-0"
-                    autoComplete="off"
-                  />
-                  <button type="submit" className={styles.searchSubmit}>
-                    Buscar
-                  </button>
-                </div>
+            </svg>
+            {menuOpen ? 'Cerrar' : 'Menú'}
+          </button>
+          {menuOpen && (
+            <nav id="menu-movil" aria-label="Principal" className={styles.menuPanel}>
+              {NAV.map((item) => (
+                <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          )}
+        </header>
+
+        <main id="contenido">
+          <section className={styles.hero}>
+            <Awning left="orange" right="green" className={styles.heroAwning} />
+            <div className={styles.heroText}>
+              <h1 className={styles.h1}>{MERCADO_HOME_COPY.h1}</h1>
+              <p className={styles.lead}>{MERCADO_HOME_COPY.lead}</p>
+              <form role="search" onSubmit={onSearchSubmit} className={styles.search}>
+                <label htmlFor="mercado-search" className={styles.srOnly}>
+                  ¿Qué buscas hoy?
+                </label>
+                <input
+                  id="mercado-search"
+                  ref={searchInput}
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="¿Qué buscas hoy?"
+                  autoComplete="off"
+                  enterKeyHint="search"
+                />
+                <button type="submit">Buscar</button>
               </form>
             </div>
+            <nav aria-label="Categorías rápidas" className={styles.counter}>
+              <ul className={styles.counterGoods}>
+                {QUICK_CATEGORIES.map((key) => (
+                  <li key={key}>
+                    <Link href={mercadoCategoryPath(key)}>
+                      <CategoryArt category={key} size={128} />
+                      <span>{VENDOR_CATEGORY_LABEL[key]}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link href={mercadoInscriptionPath()} className={styles.counterLink}>
+                ¿Tienes un negocio? Regístralo gratis
+              </Link>
+            </nav>
           </section>
 
-          {!searching && categoriesSection}
-
-          <section id="negocios" className={`${styles.homeSection} mx-auto max-w-6xl px-4 py-12`}>
-            <h2 className={`${styles.sectionTitle} mb-6`}>
-              {category
-                ? VENDOR_CATEGORY_LABEL[category]
-                : searching
-                  ? 'Resultados de tu búsqueda'
-                  : MERCADO_HOME_COPY.directoryTitle}
-            </h2>
-            {sanPabloSearch && <div className="mb-6">{sanPabloPanel}</div>}
-            {vendors.length === 0 ? (
-              <div
-                className="rounded-xl border px-4 py-10 text-center"
-                style={{ borderColor: 'var(--mercado-line)', color: 'var(--mercado-muted)' }}
-              >
-                <p>{MERCADO_HOME_COPY.emptyDirectory}</p>
-                <Link href={mercadoInscriptionPath()} className={`${styles.ctaSolid} mt-4`}>
-                  {MERCADO_REGISTER_LABEL}
+          <section id="negocios" className={styles.section} aria-labelledby="negocios-titulo">
+            <div className={styles.inner}>
+              <h2 id="negocios-titulo" className={styles.h2}>
+                {searching ? 'Resultados de tu búsqueda' : MERCADO_HOME_COPY.directoryTitle}
+              </h2>
+              {sanPabloSearch && (
+                <p className={styles.notice}>
+                  ¿Buscas el Mercado San Pablo?{' '}
+                  <Link href={mercadoV2HomePath()}>Mira sus horarios y cómo llegar</Link>.
+                </p>
+              )}
+              {vendors.length === 0 ? (
+                <p className={styles.notice}>{MERCADO_HOME_COPY.emptyDirectory}</p>
+              ) : (
+                searching &&
+                visible.length === 0 &&
+                !sanPabloSearch && (
+                  <p className={styles.notice}>
+                    No encontramos negocios con esa búsqueda. Prueba con otra palabra o{' '}
+                    <button type="button" onClick={showAll}>
+                      mira todos
+                    </button>
+                    .
+                  </p>
+                )
+              )}
+              <div className={styles.cards}>
+                {visible.map((vendor) => (
+                  <BusinessCard key={vendor.slug} vendor={vendor} />
+                ))}
+                <Link href={mercadoInscriptionPath()} className={styles.cardInvite}>
+                  <span className={styles.inviteTitle}>Tu negocio puede estar aquí</span>
+                  <span className={styles.inviteAction}>{MERCADO_REGISTER_LABEL}</span>
                 </Link>
               </div>
-            ) : visible.length === 0 ? (
-              !sanPabloSearch && (
-                <p
-                  className="rounded-xl border px-4 py-10 text-center"
-                  style={{ borderColor: 'var(--mercado-line)', color: 'var(--mercado-muted)' }}
-                >
-                  No encontramos negocios con esa búsqueda. Prueba con otra palabra o{' '}
-                  <button type="button" className="font-semibold underline" onClick={showAll}>
-                    mira todos
-                  </button>
-                  .
+            </div>
+          </section>
+
+          <section id="categorias" className={styles.section} aria-labelledby="categorias-titulo">
+            <div className={styles.inner}>
+              <h2 id="categorias-titulo" className={styles.h2}>
+                {MERCADO_HOME_COPY.categoriesTitle}
+              </h2>
+              <ul className={styles.categories}>
+                {VENDOR_CATEGORIES_WITH_PAGE.map((key) => (
+                  <li key={key}>
+                    <Link href={mercadoCategoryPath(key)}>
+                      <CategoryArt category={key} size={64} />
+                      <span>{VENDOR_CATEGORY_LABEL[key]}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          <section id="para-duenos" className={`${styles.band} ${styles.withAwning} ${styles.orange}`} aria-labelledby="duenos-titulo">
+            <Awning left="yellow" right="green" className={styles.bandAwning} />
+            <div className={`${styles.inner} ${styles.ownersGrid}`}>
+              <div className={styles.ownersText}>
+                <h2 id="duenos-titulo" className={styles.h2}>
+                  {MERCADO_HOME_COPY.ownersTitle}
+                </h2>
+                <p className={styles.bodyLarge}>{MERCADO_HOME_COPY.ownersBody}</p>
+                <Link ref={ownersCta} href={mercadoInscriptionPath()} className={styles.btnCream}>
+                  {MERCADO_REGISTER_LABEL}
+                </Link>
+                <p className={styles.help}>
+                  ¿Prefieres que te ayudemos?{' '}
+                  <a href={HELP_HREF} target="_blank" rel="noopener noreferrer">
+                    Escribe SIGUA al <span className={styles.phoneOnDark}>3222-6773</span>
+                  </a>
                 </p>
-              )
-            ) : (
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {visible.map((vendor) => (
-                  <VendorCard key={vendor.slug} vendor={vendor} />
+              </div>
+              <figure className={styles.sample} aria-label="Ejemplo de cómo se ve la página de un negocio">
+                <div className={styles.sampleArt}>
+                  <SceneDrawing scene="sopa" size={150} />
+                </div>
+                <figcaption className={styles.sampleText}>
+                  <span className={styles.sampleName}>Tu comedor aquí</span>
+                  <span className={styles.sampleLine}>Fotos, horario y cómo llegar</span>
+                  <span className={styles.sampleButton} aria-hidden="true">
+                    Escribir por WhatsApp
+                  </span>
+                </figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <section id="como-funciona" className={styles.section} aria-labelledby="como-titulo">
+            <div className={styles.inner}>
+              <h2 id="como-titulo" className={styles.h2}>
+                {MERCADO_HOME_COPY.howItWorksTitle}
+              </h2>
+              <div className={styles.howGrid}>
+                {[
+                  { id: 'como-comprar', title: 'Para vecinos', steps: MERCADO_HOW_IT_WORKS_STEPS },
+                  { id: 'como-funciona-negocios', title: 'Para dueños', steps: MERCADO_LISTING_STEPS },
+                ].map((column) => (
+                  <div key={column.id} id={column.id} className={styles.howColumn}>
+                    <h3 className={styles.h3}>{column.title}</h3>
+                    <ol className={styles.steps}>
+                      {column.steps.map((step) => (
+                        <li key={step.n}>
+                          <span className={styles.stepNumber} aria-hidden="true">
+                            {step.n}
+                          </span>
+                          <span>
+                            <strong>{step.title}</strong>
+                            {step.body}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
                 ))}
               </div>
-            )}
+            </div>
           </section>
 
-          {searching && <div className="pb-12">{categoriesSection}</div>}
+          <section id="por-que" className={`${styles.band} ${styles.yellow}`} aria-labelledby="por-que-titulo">
+            <div className={styles.inner}>
+              <h2 id="por-que-titulo" className={styles.h2}>
+                {MERCADO_HOME_COPY.reasonsTitle}
+              </h2>
+              <ul className={styles.reasons}>
+                {MERCADO_HOME_COPY.reasons.map((reason, index) => (
+                  <li key={reason.title} className={styles.reason}>
+                    <SceneDrawing scene={REASON_ART[index]!} size={88} />
+                    <h3 className={styles.h3}>{reason.title}</h3>
+                    <p>{reason.body}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
 
-          <section id="por-que" className={`${styles.homeSection} mx-auto max-w-6xl px-4 pb-12`}>
-            <p className={styles.homeKicker}>{MERCADO_HOME_COPY.reasonsKicker}</p>
-            <h2 className={`${styles.sectionTitle} mt-2`}>{MERCADO_HOME_COPY.reasonsTitle}</h2>
-            <p className={styles.homeLead}>{MERCADO_HOME_COPY.reasonsLead}</p>
-            <div className={styles.homeReasons}>
-              {MERCADO_HOME_COPY.reasons.map((reason) => (
-                <article key={reason.title} className={styles.homeReason}>
-                  <h3>{reason.title}</h3>
-                  <p>{reason.body}</p>
+          <section id="mercado-san-pablo" className={`${styles.band} ${styles.green}`} aria-labelledby="mercado-titulo">
+            <div className={`${styles.inner} ${styles.marketGrid}`}>
+              <div className={styles.marketText}>
+                <h2 id="mercado-titulo" className={styles.h2}>
+                  {MERCADO_HOME_COPY.sanPabloTitle}
+                </h2>
+                <dl className={styles.marketFacts}>
+                  <div>
+                    <dt>Horario</dt>
+                    <dd>
+                      Lunes a sábado de <span className={styles.nowrap}>5:00 a. m. a 4:00 p. m.</span>
+                    </dd>
+                    <dd>
+                      Domingo de <span className={styles.nowrap}>6:00 a. m. a 12:00 p. m.</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Ubicación</dt>
+                    <dd>A 100 metros de la Plaza la Amistad.</dd>
+                  </div>
+                </dl>
+                <div className={styles.buttonRow}>
+                  <Link href={mercadoV2HomePath()} className={styles.btnCream}>
+                    {MERCADO_HOME_COPY.sanPabloCta}
+                  </Link>
+                  <a href={MERCADO_GEO.mapsUrl} target="_blank" rel="noopener noreferrer" className={styles.btnOutlineLight}>
+                    Ver en Maps
+                  </a>
+                </div>
+              </div>
+              <div className={`${styles.photoSlot} ${styles.marketPhoto}`}>Foto vertical del {SAN_PABLO_MARKET.shortName}</div>
+            </div>
+          </section>
+
+          <section id="planes" className={styles.section} aria-labelledby="planes-titulo">
+            <div className={styles.inner}>
+              <h2 id="planes-titulo" className={styles.h2}>
+                Planes
+              </h2>
+              <div className={styles.plans}>
+                <article className={`${styles.plan} ${styles.planBasic}`}>
+                  <h3 className={styles.h3}>{plans.basic.title}</h3>
+                  <p className={styles.planPrice}>{plans.basic.price}</p>
+                  <ul className={styles.planList}>
+                    {BASIC_FEATURES.map((feature) => (
+                      <li key={feature}>{feature}</li>
+                    ))}
+                  </ul>
+                  <Link href={mercadoInscriptionPath()} className={styles.btnBrand}>
+                    {MERCADO_REGISTER_LABEL}
+                  </Link>
                 </article>
+                <article className={styles.plan}>
+                  <h3 className={styles.h3}>{plans.featured.title}</h3>
+                  <p className={styles.planPrice}>{plans.featured.price}</p>
+                  <ul className={styles.planList}>
+                    <li>Todo lo del plan Básico</li>
+                    <li>Tu negocio sale antes en las listas durante un año</li>
+                  </ul>
+                  <Link href={mercadoInscriptionPath()} className={styles.btnOutline}>
+                    Elegir el Destacado
+                  </Link>
+                </article>
+              </div>
+              <p className={styles.planNote}>{plans.note}</p>
+            </div>
+          </section>
+
+          <section className={`${styles.band} ${styles.withAwning} ${styles.yellow} ${styles.closing}`} aria-labelledby="cierre-titulo">
+            <Awning left="orange" right="green" className={styles.bandAwning} />
+            <div className={styles.inner}>
+              <h2 id="cierre-titulo" className={styles.h2}>
+                {MERCADO_HOME_COPY.closingTitle}
+              </h2>
+              <div className={styles.buttonRow}>
+                <Link href={mercadoInscriptionPath()} className={styles.btnBrand}>
+                  {MERCADO_REGISTER_LABEL}
+                </Link>
+                <a href={RECOMMEND_HREF} target="_blank" rel="noopener noreferrer" className={styles.btnWhatsapp}>
+                  Recomienda uno por WhatsApp
+                </a>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <footer className={styles.footer}>
+          <div className={`${styles.inner} ${styles.footerGrid}`}>
+            <Link href={mercadoHomePath()} className={styles.logo}>
+              <LogoMark width={64} />
+              <span className={styles.logoWords}>
+                <span className={styles.logoSigua}>Sigua</span> <span className={styles.logoOnline}>Online</span>
+              </span>
+            </Link>
+            <p>{MERCADO_HOME_COPY.footerNote}</p>
+            <nav aria-label="Pie de página" className={styles.footerLinks}>
+              <Link href={PRIVACY_PUBLIC_PATH}>Privacidad</Link>
+              <Link href={TERMS_PUBLIC_PATH}>Términos</Link>
+              {SIGUA_SOCIAL_LINKS.map((link) => (
+                <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">
+                  {link.label}
+                </a>
               ))}
-            </div>
-          </section>
+            </nav>
+            <p className={styles.footerPlace}>
+              {MERCADO_SEO.city}, {MERCADO_SEO.region}, Honduras
+            </p>
+          </div>
+        </footer>
 
-          <section id="como-comprar" className={`${styles.homeSection} mx-auto max-w-6xl px-4 pb-12`}>
-            <div className={styles.panelLocal}>
-              <h2 className={styles.sectionTitle}>{MERCADO_HOME_COPY.howItWorksTitle}</h2>
-              <ol className="mt-5 grid gap-3 text-sm sm:grid-cols-3" style={{ color: 'var(--mercado-muted)' }}>
-                {MERCADO_HOW_IT_WORKS_STEPS.map((step) => (
-                  <li key={step.n}>
-                    <strong style={{ color: 'var(--mercado-cacao)' }}>
-                      {step.n}. {step.title}
-                    </strong>
-                    <p className="mt-1">{step.body}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </section>
-
-          <MercadoInscriptionBanner>
-            <div
-              id="como-funciona-negocios"
-              className={`${styles.homeSection} mt-8 border-t pt-6`}
-              style={{ borderColor: 'var(--mercado-line)' }}
-            >
-              <h3 className={styles.groupTitle}>Cómo aparece tu negocio</h3>
-              <ol className="mt-4 grid gap-3 text-sm sm:grid-cols-3" style={{ color: 'var(--mercado-muted)' }}>
-                {MERCADO_LISTING_STEPS.map((step) => (
-                  <li key={step.n}>
-                    <strong style={{ color: 'var(--mercado-cacao)' }}>
-                      {step.n}. {step.title}
-                    </strong>
-                    <p className="mt-1">{step.body}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </MercadoInscriptionBanner>
-
-          {!sanPabloSearch && (
-            <section id="mercado-san-pablo" className={`${styles.homeSection} mx-auto max-w-6xl px-4 pb-16`}>
-              {sanPabloPanel}
-            </section>
-          )}
+        {/* Slides away instead of vanishing; inert keeps it out of the tab order while hidden. */}
+        <div
+          className={`${styles.stickyCta} ${stickyHidden ? styles.stickyCtaHidden : ''}`}
+          aria-hidden={stickyHidden}
+          inert={stickyHidden}
+        >
+          <Link href={mercadoInscriptionPath()} className={styles.btnBrand}>
+            {MERCADO_REGISTER_LABEL}
+          </Link>
         </div>
-      </MercadoPublicShell>
+      </div>
     </>
   )
 }
 
 export const getStaticProps: GetStaticProps<MercadoHomeProps> = async () => {
   const resolved = await resolvePublicVendors(null)
+  const vendors = resolved.vendors
+  const directory = mercadoDirectoryJsonLd(vendors)
+  // Every listed business also gets its own LocalBusiness entry.
+  const businesses = vendors.map((vendor) => {
+    const { '@context': _context, ...business } = mercadoVendorJsonLd(vendor)
+    return business
+  })
 
   return {
     props: {
-      vendors: resolved.vendors,
+      vendors,
+      jsonLd: serializeJsonLd({ ...directory, '@graph': [...directory['@graph'], ...businesses] }),
+      plans: {
+        basic: MERCADO_PRESENCE_PLAN_COPY.basic,
+        featured: MERCADO_PRESENCE_PLAN_COPY.featured_vip,
+        note: MERCADO_PLAN_PAYMENT_NOTE,
+      },
     },
     revalidate: MERCADO_ISR_REVALIDATE_SECONDS,
   }
