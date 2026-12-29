@@ -500,15 +500,16 @@ export const demoLocalLeadSchema = z.object({
     .trim()
     .min(2, 'Escribe el nombre del negocio.')
     .max(120, 'El nombre del negocio es demasiado largo.'),
+  // Optional: the form leads with WhatsApp. An empty field means no email.
   email: z
     .string()
     .trim()
-    .min(5, 'Correo no válido.')
     .max(254, 'El correo es demasiado largo.')
-    .refine((value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), {
+    .optional()
+    .transform((value) => (value ? value.toLowerCase() : undefined))
+    .refine((value) => value === undefined || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), {
       message: 'Correo no válido.',
-    })
-    .transform((value) => value.toLowerCase()),
+    }),
   phone: z
     .string()
     .trim()
@@ -678,7 +679,7 @@ export function buildDemoLocalInternalEmail(
       { label: 'Negocio', value: lead.businessName },
       { label: 'Rubro', value: catalog.label },
       { label: 'Zona', value: lead.city },
-      { label: 'Correo', value: lead.email },
+      { label: 'Correo', value: lead.email || '—' },
       { label: 'Teléfono / WhatsApp', value: lead.phone },
       { label: 'Servicios', value: formatDemoLocalServices(lead.services) },
       { label: 'Nota', value: lead.note || '—' },

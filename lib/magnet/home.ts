@@ -147,6 +147,7 @@ export const HOME_FORM_COPY = {
   successNoCharge: 'No te cobramos nada hasta que lo apruebes.',
   successDraft: 'Ver el primer borrador de tu página',
   mapsIncluded: 'El perfil de Google Maps va incluido sin costo.',
+  emailHint: 'Si lo dejas, ahí te mandamos el acceso a tu panel.',
   whatsappLabel: 'Tu WhatsApp',
   whatsappHint: '8 dígitos, por ejemplo 9876 5432',
   whatsappError: 'Escribe tu WhatsApp de 8 dígitos, por ejemplo 9876 5432.',

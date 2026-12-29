@@ -379,16 +379,15 @@ export default function HomeLeadForm({
                       />
                     </Field>
                   </div>
-                  <Field id="hf-email" label="Correo" error={errors.email}>
+                  <Field id="hf-email" label="Correo (opcional)" hint={formCopy.emailHint} error={errors.email}>
                     <input
                       id="hf-email"
                       type="email"
                       inputMode="email"
                       className={cn(inputClass, errors.email ? 'border-red-400' : 'border-wyc-line')}
                       autoComplete="email"
-                      required
                       aria-invalid={Boolean(errors.email)}
-                      aria-describedby={describedBy('hf-email', errors.email)}
+                      aria-describedby={describedBy('hf-email', errors.email, true)}
                       value={form.email}
                       onChange={(e) => patch({ email: e.target.value })}
                     />

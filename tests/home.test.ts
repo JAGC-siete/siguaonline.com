@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { WEBYCITAS_PRICING_PACKS, formatLempiras } from '../lib/magnet/demo-local'
+import { WEBYCITAS_PRICING_PACKS, formatLempiras, parseDemoLocalLead } from '../lib/magnet/demo-local'
 import {
   HOME_FAQ,
   HOME_FAQ_PENDING,
@@ -59,5 +59,30 @@ describe('home de Webycitas', () => {
     assert.equal(offers.length, 3)
     assert.ok(offers.every((offer) => offer.priceCurrency === 'HNL'))
     assert.deepEqual(offers.map((offer) => offer.price), [375, 250, 1250])
+  })
+
+  it('el correo es opcional, pero si viene debe ser válido', () => {
+    const base = {
+      ownerName: 'Ana López',
+      businessName: 'Barbería Ana',
+      phone: '9876 5432',
+      rubro: 'barberia',
+      city: 'Siguatepeque',
+      services: ['landing'],
+      consent: true,
+    }
+    const without = parseDemoLocalLead(base)
+    assert.ok(without.success)
+    if (without.success) assert.equal(without.data.email, undefined)
+
+    const blank = parseDemoLocalLead({ ...base, email: '   ' })
+    assert.ok(blank.success)
+    if (blank.success) assert.equal(blank.data.email, undefined)
+
+    const valid = parseDemoLocalLead({ ...base, email: 'Ana@Example.com' })
+    assert.ok(valid.success)
+    if (valid.success) assert.equal(valid.data.email, 'ana@example.com')
+
+    assert.equal(parseDemoLocalLead({ ...base, email: 'ana@' }).success, false)
   })
 })

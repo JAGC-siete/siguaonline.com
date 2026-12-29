@@ -61,7 +61,7 @@ export async function publishLeadSite(params: {
         content_json: content,
         published_content_json: content,
         published_at: now,
-        lead_notify_email: params.lead.email,
+        lead_notify_email: params.lead.email ?? null,
       })
       .select('id, slug')
       .single()

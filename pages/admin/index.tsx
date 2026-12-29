@@ -20,7 +20,7 @@ interface LeadRow {
   id: string
   owner_name: string
   business_name: string
-  email: string
+  email: string | null
   phone: string
   rubro: string
   city: string
@@ -206,7 +206,7 @@ export default function OpsLeadsPage({ operatorEmail }: { operatorEmail: string 
                     {row.owner_name} · {row.city} · {row.rubro}
                   </p>
                   <p className="text-sm text-white/70">
-                    {row.email} · {row.phone}
+                    {[row.email, row.phone].filter(Boolean).join(' · ')}
                   </p>
                   <p className="text-xs text-white/50">
                     {row.services.join(', ')} · {formatDateTimeForHonduras(row.created_at)}
