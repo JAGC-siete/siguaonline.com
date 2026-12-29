@@ -159,11 +159,8 @@ export default function DemoLocalLanding({
             {copy.offer.steps.map((step, index) => {
               const badge = 'badge' in step ? step.badge : undefined
               return (
-                // 3 core steps on the first row, the optional modules split the second
-                <li
-                  key={step.title}
-                  className={`glass-modern relative h-full rounded-2xl p-5 sm:p-6 ${index < 3 ? 'md:col-span-2' : 'md:col-span-3'}`}
-                >
+                // Three per row: the core steps, then the optional modules
+                <li key={step.title} className="glass-modern relative h-full rounded-2xl p-5 sm:p-6 md:col-span-2">
                   <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-sm font-semibold text-white/75">
                       {index + 1}
@@ -203,22 +200,15 @@ export default function DemoLocalLanding({
           </div>
           <ul className="mt-8 grid gap-4 md:grid-cols-3">
             {WEBYCITAS_PRICING_PACKS.map((pack) => {
-              const badge = 'badge' in pack ? pack.badge : undefined
               return (
                 <li key={pack.id} className="glass-modern relative flex h-full flex-col rounded-2xl p-5 sm:p-6">
-                  <div className="mb-4 flex flex-wrap items-center gap-2">
-                    <h3 className="text-lg font-semibold text-white">{pack.name}</h3>
-                    {badge ? (
-                      <span className="rounded-full border border-amber-400/30 bg-amber-400/15 px-2.5 py-1 text-xs font-semibold text-amber-200">
-                        {badge}
-                      </span>
-                    ) : null}
-                  </div>
+                  <h3 className="mb-4 text-lg font-semibold text-white">{pack.name}</h3>
                   <p className="text-3xl font-bold tracking-tight text-white">
                     {pack.priceLabel}
                     <span className="ml-1 text-base font-medium text-white/60">{pack.period}</span>
                   </p>
-                  <p className="mt-2 flex-1 text-sm leading-relaxed text-white/75">{pack.blurb}</p>
+                  <p className="mt-1 text-sm text-white/60">{pack.yearlyNote}</p>
+                  <p className="mt-3 flex-1 text-sm leading-relaxed text-white/75">{pack.blurb}</p>
                   <Button
                     type="button"
                     size="lg"
@@ -233,9 +223,6 @@ export default function DemoLocalLanding({
               )
             })}
           </ul>
-          <p className="mt-4 text-center text-xs text-white/60">
-            ¿Llevas tus cuentas? Suma contabilidad a cualquier plan: {WEBYCITAS_MODULE_PRICES.accounting}
-          </p>
         </div>
       </section>
 
@@ -610,6 +597,7 @@ function DemoLocalLeadForm({
             </span>
           </div>
         </div>
+        <p className="text-xs leading-relaxed text-white/60">{copy.form.services.crmNote}</p>
         {errors.services ? <p className="text-xs text-red-300">{errors.services}</p> : null}
       </fieldset>
       <div>
