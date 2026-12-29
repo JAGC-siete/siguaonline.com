@@ -45,7 +45,22 @@ Orden en producción: migración, deploy y al final las fichas de muestra. El c�
 | **Webycitas** | `webycitas.humanosisu.net` | Magnet → lead → site `/p/[slug]` → suite owner | Página L. 375/mes, cada módulo + L. 250, todo incluido L. 1,250; el año vale 10 meses (`WEBYCITAS_PRICES`) |
 | **Sigua Online** | `sigua-online.com` (hoy `sigua-online.humanosisu.net`) | Directorio de negocios de Siguatepeque | Inscripción básica gratis · destacada L. 1,500/año |
 
-Mercado (sigua-online.com) → Webycitas: solo un CTA para dueños con `?ref=sigua-online` y el enlace al sitio de cada negocio. Comparten app y base de datos, pero no tablas de negocio (`mercado_*` no son `sites`/`leads`), ni cookies (cada host tiene las suyas), ni ads.
+Comparten app y base de datos (Supabase `webycitas`). Antes cada producto tenía su base y la regla era no cruzar nada; desde el 29 de diciembre de 2026 hay un puente, y solo uno:
+
+| Qué | Cómo |
+| --- | --- |
+| Ficha ↔ página | `mercado_vendors.site_id` → `sites.id` (índice único: una ficha por site). La crea un `super_admin` desde la página publicada: en Sigua Online con «¿Ya es cliente de Webycitas?» en Nueva ficha, o desde `/admin/sites`. |
+| Quién escribe el puente | Solo el servidor: lee el site y guarda `site_id` y `website_url` (https). El body del formulario no puede ponerlos. `anon` solo lee `website_url`; nadie más tiene UPDATE. |
+| Qué se copia | Lo que la página ya muestra al público (nombre, lema, WhatsApp, teléfono, logo https, dirección, horario). Del lead, nada: ni correo, ni teléfono, ni nombre del dueño. |
+| Actualizar | «Traer datos de su página» en la ficha, a mano. Cada guardado recalcula `website_url`. |
+
+Lo que sigue separado:
+
+- Tablas: fuera del puente, `mercado_*` no son `sites`/`leads`. Una ficha no crea un lead y un lead no crea una ficha solo.
+- Sesiones: cookies por host, cada producto con su login (ver Login).
+- Ads y píxeles: los del magnet no apuntan al directorio, ni al revés.
+- Precios: el Destacado se vende en Sigua Online y los planes de Webycitas en Webycitas.
+- CTAs: Sigua Online → Webycitas solo con el CTA para dueños (`?ref=sigua-online`) y «Ver su página web» en cada ficha.
 
 Atribución: `/?ref=` acepta solo los valores de `WEBYCITAS_LEAD_REFS` (`lib/magnet/demo-local.ts`); cualquier otro se ignora. El valor se guarda en `leads.source` (por defecto `webycitas`) y `/admin` muestra el origen de cada lead y cuántos vienen de sigua-online.com.
 
