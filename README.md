@@ -84,7 +84,7 @@ Un solo login (`lib/auth/*`) para los dos hosts: misma tabla `site_user_profiles
 | `/app/landings` | Editor de páginas (`/[id]/edit`). Solo `super_admin` |
 | `/admin/login` | 301 → `/app/login?redirect=/admin` |
 | `/admin` | Leads + métricas (`received` / `reviewed` / `rejected`). Solo `super_admin` |
-| `/admin/sites` | Sites y enlace a `/p/[slug]` |
+| `/admin/sites` | Sites y enlace a `/p/[slug]`. Un site publicado se lista en Sigua Online con «Publicar en Sigua Online» (`mercado_vendors.site_id`, una ficha por site) |
 | `/admin/inquiries` | Consultas de los sites |
 | `/admin/users` | Operadores `super_admin` (activar/desactivar) |
 

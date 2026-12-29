@@ -100,6 +100,16 @@ export default function VendorLanding({ vendor }: { vendor: PublicVendorCard }) 
           <Badge className="border-amber-800/20 bg-amber-50 text-amber-900">{categoryLabel}</Badge>
           <h1 className="mt-3 text-4xl font-semibold tracking-tight text-stone-900">{vendor.name}</h1>
           <p className="mt-4 text-lg text-stone-600">{vendor.description}</p>
+          {vendor.websiteUrl && (
+            <a
+              href={vendor.websiteUrl}
+              target="_blank"
+              rel="noopener"
+              className="mt-3 block w-fit font-semibold text-amber-900 underline"
+            >
+              Ver su página web
+            </a>
+          )}
         </div>
       </header>
 

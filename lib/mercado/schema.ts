@@ -277,6 +277,8 @@ export const publicVendorCardSchema = z.object({
   featured: z.boolean(),
   /** Listed from public sources; the owner has not confirmed it. */
   isUnclaimed: z.boolean(),
+  /** The business's own Webycitas page. Set by the server from the linked site, never typed. */
+  websiteUrl: z.string().startsWith('https://').max(300).nullable().optional(),
 })
 
 export type PublicVendorCard = z.infer<typeof publicVendorCardSchema>
