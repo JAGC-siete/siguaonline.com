@@ -77,7 +77,7 @@ Un solo login (`lib/auth/*`) para los dos hosts: misma tabla `site_user_profiles
 | `/app/reservas` | Agenda día/semana, citas manuales, bloqueos |
 | `/app/reservas/equipo` | Staff, horarios y servicios |
 | `/app/sitio` | Mini CMS: servicios, negocio, galería, publicar |
-| `/app/clientes` | Mini CRM + export CSV |
+| `/app/clientes` | Mini CRM (servicio `crm`): alta, notas y export CSV |
 | `/app/inventario` | Productos y saldo. El saldo cambia con movimientos, no editando la celda |
 | `/app/ventas` | Ventas del día (descuenta inventario; anular devuelve). Módulo `inventario` |
 | `/app/contabilidad` | Plan de cuentas, asientos (`/asientos`, `/asientos/[id]`), `/cuentas` y `/reportes` |
@@ -100,6 +100,7 @@ Lo que ve cada dueño sale de `leads.services` (`lib/suite/modules.ts`): el side
 | `booking` | `/app/reservas` | Reservas, Negocio |
 | `inventory` | `/app/inventario`, `/app/ventas` | Negocio |
 | `accounting` | `/app/contabilidad` | Ninguno todavía |
+| `crm` | `/app/clientes` | Ninguno todavía (la migración `crm_service` lo suma a quien ya tenía `booking`) |
 
 No hay cobro dentro de la app. Para activar un módulo, el dueño escribe por WhatsApp (`lib/suite/upgrade.ts`) y un operador actualiza `leads.services`.
 

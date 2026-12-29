@@ -68,6 +68,28 @@ describe('contratos públicos', () => {
     }
   })
 
+  it('acepta los cinco servicios y retail conserva crm', () => {
+    const base = {
+      ownerName: 'Chepe',
+      businessName: 'Mercadito Don Chepe',
+      email: 'chepe@example.com',
+      phone: '32226773',
+      city: 'Comayagüela',
+      services: ['landing', 'booking', 'inventory', 'accounting', 'crm'],
+      consent: true,
+    }
+    const service = parseDemoLocalLead({ ...base, rubro: 'barberia' })
+    assert.equal(service.success, true)
+    if (service.success) {
+      assert.deepEqual(service.data.services, ['landing', 'booking', 'inventory', 'accounting', 'crm'])
+    }
+    const retail = parseDemoLocalLead({ ...base, rubro: 'mercadito' })
+    assert.equal(retail.success, true)
+    if (retail.success) {
+      assert.deepEqual(retail.data.services, ['landing', 'inventory', 'accounting', 'crm'])
+    }
+  })
+
   it('inquiry de site pide slug o landingId y contacto', () => {
     const parsed = parseLandingLead({
       slug: 'barberia-el-corte-4f8a',

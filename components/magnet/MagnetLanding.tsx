@@ -310,7 +310,7 @@ function DemoLocalLeadForm({
         ...prev,
         services: [
           'landing',
-          ...prev.services.filter((s) => s === 'inventory' || s === 'accounting'),
+          ...prev.services.filter((s) => s !== 'landing' && s !== 'booking'),
         ],
       }))
     }
@@ -328,7 +328,7 @@ function DemoLocalLeadForm({
       services: retail
         ? ([
             'landing',
-            ...form.services.filter((s) => s === 'inventory' || s === 'accounting'),
+            ...form.services.filter((s) => s !== 'landing' && s !== 'booking'),
           ] as DemoLocalService[])
         : form.services,
       note: form.note.trim() || undefined,
@@ -557,6 +557,11 @@ function DemoLocalLeadForm({
                 id: 'accounting' as const,
                 title: copy.form.services.accountingTitle,
                 body: copy.form.services.accountingBody,
+              },
+              {
+                id: 'crm' as const,
+                title: copy.form.services.crmTitle,
+                body: copy.form.services.crmBody,
               },
             ] as const
           ).map((option) => {
