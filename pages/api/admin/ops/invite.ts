@@ -34,10 +34,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .maybeSingle()
     if (error || !lead) return res.status(404).json({ error: 'Lead no encontrado' })
     if (lead.status === 'rejected') return res.status(400).json({ error: 'Lead descartado' })
-    email = normalizeEmail(lead.email)
+    // Leads may come without email: then only an email typed by ops can be invited.
+    email = normalizeEmail(lead.email) || email
     businessName = lead.business_name
   }
 
+  if (!email) {
+    return res.status(400).json({ error: 'Este lead no dejó correo. Pídeselo por WhatsApp para darle acceso al panel.' })
+  }
   if (!email.includes('@')) return res.status(400).json({ error: 'Correo inválido' })
 
   try {

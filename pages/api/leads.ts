@@ -17,6 +17,7 @@ import {
   parseDemoLocalLead,
   rubroLabel,
   LEADS_TABLE,
+  type DemoLocalLead,
 } from '../../lib/magnet/demo-local'
 import { publishLeadSite } from '../../lib/magnet/publish'
 
@@ -64,107 +65,21 @@ async function sendResendEmail(params: {
   return sent.error ? { ok: false, error: sent.error.message } : { ok: true }
 }
 
-async function handler(req: NextApiRequest, res: NextApiResponse) {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST')
-    return res.status(405).json({ success: false, error: 'Método no permitido' })
-  }
-
-  const contentLength = Number(req.headers['content-length'] ?? 0)
-  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
-    return res.status(413).json({ success: false, error: 'Solicitud demasiado grande' })
-  }
-
-  const started = Date.now()
-  const parsed = parseDemoLocalLead(req.body)
-  if (!parsed.success) {
-    const first = parsed.error.issues[0]?.message || 'Parámetros inválidos'
-    logger.warn('Validación fallida en lead webycitas', { error: first })
-    return res.status(400).json({
-      success: false,
-      error: first,
-      fields: demoLocalFieldErrors(parsed.error),
-    })
-  }
-
-  const lead = parsed.data
-
-  if (looksLikeDemoLocalBot(lead)) {
-    logger.info('Lead webycitas descartado por honeypot')
-    return res.status(200).json({ success: true })
-  }
-
-  if (!(await consumeRateLimit(`lead:email:${lead.email}`, PUBLIC_LEAD_EMAIL_LIMIT))) {
-    logger.warn('Lead webycitas frenado por correo', { email: maskEmail(lead.email) })
-    return res.status(429).json({ success: false, error: 'Demasiados envíos. Intenta en unos minutos.' })
-  }
-
-  let supabase: Supabase
-  try {
-    supabase = createAdminClient()
-  } catch (err: unknown) {
-    logger.error('Cliente admin no disponible', {
-      error: err instanceof Error ? err.message : 'Unknown',
-    })
-    return res.status(503).json({ success: false, error: 'No se pudo registrar la solicitud' })
-  }
-
-  const receivedAt = new Date()
-
-  if (await hasRecentBurst(supabase)) {
-    logger.warn('Ráfaga de leads webycitas')
-    return res.status(429).json({ success: false, error: 'Demasiados envíos. Intenta en unos minutos.' })
-  }
-
-  let leadId: string
-  try {
-    const { data, error } = await supabase
-      .from(LEADS_TABLE)
-      .insert({
-        owner_name: lead.ownerName,
-        business_name: lead.businessName,
-        email: lead.email,
-        phone: normalizeSoftPhone(lead.phone),
-        rubro: lead.rubro,
-        city: lead.city,
-        note: lead.note ?? null,
-        services: [...lead.services],
-        status: 'received',
-        source: leadSourceForRef(lead.ref),
-        consented_at: receivedAt.toISOString(),
-      })
-      .select('id')
-      .single()
-
-    if (error) throw new Error(error.message)
-    leadId = (data as { id: string }).id
-  } catch (err: unknown) {
-    logger.error('No se pudo guardar lead', {
-      email: maskEmail(lead.email),
-      error: err instanceof Error ? err.message : 'Unknown',
-    })
-    return res.status(500).json({ success: false, error: 'No se pudo registrar la solicitud' })
-  }
-
-  let publicPath: string | undefined
-  try {
-    const preview = await publishLeadSite({
-      adminClient: supabase,
-      leadId,
-      lead,
-    })
-    if (preview) publicPath = preview.publicPath
-  } catch (err: unknown) {
-    logger.error('No se pudo publicar maqueta', {
-      leadId,
-      error: err instanceof Error ? err.message : 'Unknown',
-    })
-  }
-
-  const publicUrl = publicPath ? siteAbsoluteUrl(publicPath) : undefined
-  const panelUrl = authAbsoluteUrl('/app/login')
-  const notify = getNotifyEmail()
-
+async function provisionAndWelcomeOwner({
+  supabase,
+  leadId,
+  lead,
+  publicUrl,
+  panelUrl,
+  notify,
+}: {
+  supabase: Supabase
+  leadId: string
+  lead: DemoLocalLead & { email: string }
+  publicUrl: string | undefined
+  panelUrl: string
+  notify: string | null
+}) {
   let accessUrl: string | undefined
   try {
     const provisioned = await provisionOwnerAccess(supabase, {
@@ -214,6 +129,116 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       error: error instanceof Error ? error.message : 'Unknown',
     })
   }
+}
+
+async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST')
+    return res.status(405).json({ success: false, error: 'Método no permitido' })
+  }
+
+  const contentLength = Number(req.headers['content-length'] ?? 0)
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return res.status(413).json({ success: false, error: 'Solicitud demasiado grande' })
+  }
+
+  const started = Date.now()
+  const parsed = parseDemoLocalLead(req.body)
+  if (!parsed.success) {
+    const first = parsed.error.issues[0]?.message || 'Parámetros inválidos'
+    logger.warn('Validación fallida en lead webycitas', { error: first })
+    return res.status(400).json({
+      success: false,
+      error: first,
+      fields: demoLocalFieldErrors(parsed.error),
+    })
+  }
+
+  const lead = parsed.data
+
+  if (looksLikeDemoLocalBot(lead)) {
+    logger.info('Lead webycitas descartado por honeypot')
+    return res.status(200).json({ success: true })
+  }
+
+  const contactKey = lead.email ? `lead:email:${lead.email}` : `lead:phone:${lead.phone.replace(/\D/g, '')}`
+  if (!(await consumeRateLimit(contactKey, PUBLIC_LEAD_EMAIL_LIMIT))) {
+    logger.warn('Lead webycitas frenado por contacto', { email: maskEmail(lead.email ?? '') })
+    return res.status(429).json({ success: false, error: 'Demasiados envíos. Intenta en unos minutos.' })
+  }
+
+  let supabase: Supabase
+  try {
+    supabase = createAdminClient()
+  } catch (err: unknown) {
+    logger.error('Cliente admin no disponible', {
+      error: err instanceof Error ? err.message : 'Unknown',
+    })
+    return res.status(503).json({ success: false, error: 'No se pudo registrar la solicitud' })
+  }
+
+  const receivedAt = new Date()
+
+  if (await hasRecentBurst(supabase)) {
+    logger.warn('Ráfaga de leads webycitas')
+    return res.status(429).json({ success: false, error: 'Demasiados envíos. Intenta en unos minutos.' })
+  }
+
+  let leadId: string
+  try {
+    const { data, error } = await supabase
+      .from(LEADS_TABLE)
+      .insert({
+        owner_name: lead.ownerName,
+        business_name: lead.businessName,
+        email: lead.email ?? null,
+        phone: normalizeSoftPhone(lead.phone),
+        rubro: lead.rubro,
+        city: lead.city,
+        note: lead.note ?? null,
+        services: [...lead.services],
+        status: 'received',
+        source: leadSourceForRef(lead.ref),
+        consented_at: receivedAt.toISOString(),
+      })
+      .select('id')
+      .single()
+
+    if (error) throw new Error(error.message)
+    leadId = (data as { id: string }).id
+  } catch (err: unknown) {
+    logger.error('No se pudo guardar lead', {
+      email: maskEmail(lead.email ?? ''),
+      error: err instanceof Error ? err.message : 'Unknown',
+    })
+    return res.status(500).json({ success: false, error: 'No se pudo registrar la solicitud' })
+  }
+
+  let publicPath: string | undefined
+  try {
+    const preview = await publishLeadSite({
+      adminClient: supabase,
+      leadId,
+      lead,
+    })
+    if (preview) publicPath = preview.publicPath
+  } catch (err: unknown) {
+    logger.error('No se pudo publicar maqueta', {
+      leadId,
+      error: err instanceof Error ? err.message : 'Unknown',
+    })
+  }
+
+  const publicUrl = publicPath ? siteAbsoluteUrl(publicPath) : undefined
+  const panelUrl = authAbsoluteUrl('/app/login')
+  const notify = getNotifyEmail()
+
+  // Without an email there is no owner account or welcome mail: ops follows up by WhatsApp.
+  if (lead.email) {
+    await provisionAndWelcomeOwner({ supabase, leadId, lead: { ...lead, email: lead.email }, publicUrl, panelUrl, notify })
+  } else {
+    logger.info('Lead webycitas sin correo: acceso al panel queda para ops', { leadId })
+  }
 
   if (notify) {
     const internalMail = buildDemoLocalInternalEmail(
@@ -245,7 +270,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
   logger.info('Lead webycitas capturado', {
     leadId,
-    email: maskEmail(lead.email),
+    email: maskEmail(lead.email ?? ''),
     rubro: rubroLabel(lead.rubro),
     services: formatDemoLocalServices(lead.services),
     source: leadSourceForRef(lead.ref),

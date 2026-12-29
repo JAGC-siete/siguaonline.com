@@ -115,6 +115,8 @@ export const WEBYCITAS_PRICING_PACKS = [
   {
     id: 'pagina',
     name: 'Página propia',
+    monthly: WEBYCITAS_PRICES.pageMonthly,
+    perModule: false,
     priceLabel: formatLempiras(WEBYCITAS_PRICES.pageMonthly),
     period: '/mes',
     blurb: 'Tu página web y tu perfil en Google Maps.',
@@ -123,6 +125,8 @@ export const WEBYCITAS_PRICING_PACKS = [
   {
     id: 'modulos',
     name: 'Página + módulos',
+    monthly: WEBYCITAS_PRICES.moduleMonthly,
+    perModule: true,
     priceLabel: `+ ${formatLempiras(WEBYCITAS_PRICES.moduleMonthly)}`,
     period: '/mes por módulo',
     blurb: 'Suma a tu página lo que necesites: reservas, inventario y ventas, clientes (CRM) o contabilidad.',
@@ -131,6 +135,8 @@ export const WEBYCITAS_PRICING_PACKS = [
   {
     id: 'todo',
     name: 'Todo incluido',
+    monthly: WEBYCITAS_PRICES.allInMonthly,
+    perModule: false,
     priceLabel: formatLempiras(WEBYCITAS_PRICES.allInMonthly),
     period: '/mes',
     blurb: 'Página, reservas, inventario y ventas, clientes (CRM) y contabilidad.',
@@ -494,15 +500,16 @@ export const demoLocalLeadSchema = z.object({
     .trim()
     .min(2, 'Escribe el nombre del negocio.')
     .max(120, 'El nombre del negocio es demasiado largo.'),
+  // Optional: the form leads with WhatsApp. An empty field means no email.
   email: z
     .string()
     .trim()
-    .min(5, 'Correo no válido.')
     .max(254, 'El correo es demasiado largo.')
-    .refine((value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), {
+    .optional()
+    .transform((value) => (value ? value.toLowerCase() : undefined))
+    .refine((value) => value === undefined || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), {
       message: 'Correo no válido.',
-    })
-    .transform((value) => value.toLowerCase()),
+    }),
   phone: z
     .string()
     .trim()
@@ -673,7 +680,7 @@ export function buildDemoLocalInternalEmail(
       { label: 'Negocio', value: lead.businessName },
       { label: 'Rubro', value: catalog.label },
       { label: 'Zona', value: lead.city },
-      { label: 'Correo', value: lead.email },
+      { label: 'Correo', value: lead.email || '—' },
       { label: 'Teléfono / WhatsApp', value: lead.phone },
       { label: 'Servicios', value: formatDemoLocalServices(lead.services) },
       { label: 'Nota', value: lead.note || '—' },
