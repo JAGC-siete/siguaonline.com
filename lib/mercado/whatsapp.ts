@@ -26,10 +26,10 @@ export function vendorWhatsAppLabel(category: VendorCategory): string {
   return sellsGoods(category) ? 'Pedir por WhatsApp' : 'Escribir por WhatsApp'
 }
 
-/** Only the opening line: the customer adds what they want, in their own words. */
+/** Only the opening line, said to the business: the customer adds what they want, in their own words. */
 export function vendorReservationMessage(vendor: Pick<PublicVendorCard, 'name' | 'category'>): string {
   const ask = sellsGoods(vendor.category) ? 'Quisiera hacer un pedido.' : 'Quisiera más información.'
-  return `Hola, vi ${vendor.name} en ${MERCADO_SEO.name}. ${ask}`
+  return `Hola, te vi en ${MERCADO_SEO.name}. ${ask}`
 }
 
 export function vendorReadyForPickupMessage(

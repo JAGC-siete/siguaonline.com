@@ -46,17 +46,16 @@ export const MERCADO_GEO = {
 } as const
 
 export const MERCADO_HOME_COPY = {
-  /** The small line above the headline: it carries the words people type in Google. */
-  h1: 'Negocios en Siguatepeque',
-  headline: 'Mira qué ofrece Siguatepeque',
-  lead: 'Comida, ferreterías, belleza, salud y hospedaje. Encuentra un negocio y contáctalo directo.',
-  categoriesTitle: '¿Qué necesitas hoy?',
-  directoryTitle: 'Negocios de Siguatepeque',
+  h1: 'Mira qué ofrece Siguatepeque',
+  lead: 'Comida, ferreterías, belleza, salud y hospedaje. Encuentra un negocio y escríbele directo.',
+  directoryTitle: 'Negocios en Siguatepeque',
   emptyDirectory:
     'Todavía estamos sumando negocios al directorio. Si tienes uno en Siguatepeque, inscríbelo gratis y aparece aquí.',
-  reasonsKicker: 'Compra local',
-  reasonsTitle: 'Por qué comprar en Siguatepeque',
-  reasonsLead: 'Lo que buscas puede estar a unas cuadras de tu casa.',
+  categoriesTitle: 'Categorías',
+  ownersTitle: 'Pon tu negocio en la vitrina',
+  ownersBody:
+    'Tu negocio puede tener su propia página, con fotos, horario, dirección y un botón para que te escriban. Es gratis y no necesitas crear una cuenta.',
+  reasonsTitle: 'Por qué comprar aquí',
   reasons: [
     {
       title: 'Hablas con el negocio',
@@ -72,8 +71,13 @@ export const MERCADO_HOME_COPY = {
     },
   ],
   howItWorksTitle: '¿Cómo funciona?',
-  sanPabloTitle: 'Mercado Municipal San Pablo',
-  sanPabloBody:
-    'El corazón comercial de Siguatepeque, a pasos de la Plaza la Amistad. Conoce sus áreas, horarios y cómo llegar.',
+  sanPabloTitle: 'El Mercado San Pablo, desde las 5 de la mañana',
   sanPabloCta: 'Conocer el Mercado San Pablo',
+  closingTitle: '¿Qué negocio no puede faltar en Sigua?',
+  footerNote: 'Sigua Online es un directorio. Los pedidos, pagos y entregas se acuerdan con cada negocio.',
 } as const
+
+/** Social accounts of the brand. Facebook joins once its Page exists. */
+export const SIGUA_SOCIAL_LINKS = [
+  { label: 'Instagram', href: 'https://www.instagram.com/siguaonline/' },
+] as const

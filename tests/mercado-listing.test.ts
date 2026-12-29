@@ -48,7 +48,7 @@ describe('mercado: contacto de la ficha', () => {
     for (const category of ['ferreteria', 'salud', 'belleza', 'hospedaje', 'servicios'] as const) {
       const vendor = { ...FERRETERIA_FIXTURE, category }
       const message = vendorReservationMessage(vendor)
-      assert.equal(message, `Hola, vi ${vendor.name} en Sigua Online. Quisiera más información.`)
+      assert.equal(message, 'Hola, te vi en Sigua Online. Quisiera más información.')
       assert.equal(vendorWhatsAppLabel(category), 'Escribir por WhatsApp')
       assert.equal(sellsGoods(category), false)
     }
@@ -59,7 +59,7 @@ describe('mercado: contacto de la ficha', () => {
     const vendor = { ...CARNICERIA_FIXTURE, name: 'El Torito Steak House', category: 'comida', products: ['Carnes'] } as const
     assert.equal(
       vendorReservationMessage(vendor),
-      'Hola, vi El Torito Steak House en Sigua Online. Quisiera hacer un pedido.'
+      'Hola, te vi en Sigua Online. Quisiera hacer un pedido.'
     )
   })
 
