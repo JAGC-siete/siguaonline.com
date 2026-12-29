@@ -2,8 +2,11 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   DEMO_LOCAL_COPY,
+  DEMO_LOCAL_SERVICES,
   WEBYCITAS_MODULE_PRICES,
+  WEBYCITAS_PRICES,
   WEBYCITAS_PRICING_PACKS,
+  webycitasYearlyNote,
   parseDemoLocalLead,
 } from '../lib/magnet/demo-local'
 import { parseLandingLead } from '../lib/landings/lead-schema'
@@ -101,10 +104,37 @@ describe('contratos públicos', () => {
   })
 
   it('publica precios en Lempiras para packs y módulos', () => {
-    assert.match(WEBYCITAS_MODULE_PRICES.landing, /L\.\s*990/)
-    assert.match(WEBYCITAS_PRICING_PACKS[1].priceLabel, /L\.\s*1,490/)
+    assert.match(WEBYCITAS_MODULE_PRICES.landing, /L\.\s*375/)
+    for (const service of ['booking', 'inventory', 'accounting'] as const) {
+      assert.equal(WEBYCITAS_MODULE_PRICES[service], '+ L. 250/mes')
+    }
+    assert.deepEqual(
+      WEBYCITAS_PRICING_PACKS.map((pack) => pack.priceLabel),
+      ['L. 375', '+ L. 250', 'L. 1,250']
+    )
     assert.match(DEMO_LOCAL_COPY.pricing.title, /lempiras/i)
-    assert.match(DEMO_LOCAL_COPY.seo.description, /L\.\s*990/)
+    assert.match(DEMO_LOCAL_COPY.seo.description, /L\.\s*375/)
+  })
+
+  it('el pago anual vale 10 meses y dice el ahorro en lempiras', () => {
+    assert.equal(webycitasYearlyNote(1250), 'o L. 12,500 al año: te ahorras L. 2,500')
+    assert.deepEqual(
+      WEBYCITAS_PRICING_PACKS.map((pack) => pack.yearlyNote),
+      [
+        'o L. 3,750 al año: te ahorras L. 750',
+        'o L. 2,500 al año por módulo: te ahorras L. 500',
+        'o L. 12,500 al año: te ahorras L. 2,500',
+      ]
+    )
+    // Everything included costs less than the page and the four modules apart.
+    assert.ok(WEBYCITAS_PRICES.allInMonthly < WEBYCITAS_PRICES.pageMonthly + 4 * WEBYCITAS_PRICES.moduleMonthly)
+  })
+
+  it('el CRM es un servicio del formulario con precio de módulo', () => {
+    assert.equal(WEBYCITAS_MODULE_PRICES.crm, '+ L. 250/mes')
+    assert.ok(DEMO_LOCAL_COPY.offer.steps.some((step) => step.title === 'Clientes (CRM)'))
+    assert.equal(DEMO_LOCAL_COPY.form.services.crmTitle, 'Clientes (CRM)')
+    assert.equal((DEMO_LOCAL_SERVICES as readonly string[]).includes('crm'), true)
   })
 
   it('hero lidera con más clientes en la web, nombra Maps y la marca es Webycitas', () => {

@@ -42,7 +42,7 @@ Orden en producción: migración, deploy y al final las fichas de muestra. El c�
 
 | Producto | Host | Funnel | Precio |
 | --- | --- | --- | --- |
-| **Webycitas** | `webycitas.humanosisu.net` | Magnet → lead → site `/p/[slug]` → suite owner | Packs desde L. 990/mes (copy en `DEMO_LOCAL_COPY` / `WEBYCITAS_PRICING_PACKS`) |
+| **Webycitas** | `webycitas.humanosisu.net` | Magnet → lead → site `/p/[slug]` → suite owner | Página L. 375/mes, cada módulo + L. 250, todo incluido L. 1,250; el año vale 10 meses (`WEBYCITAS_PRICES`) |
 | **Sigua Online** | `sigua-online.com` (hoy `sigua-online.humanosisu.net`) | Directorio de negocios de Siguatepeque | Inscripción básica gratis · destacada L. 1,500/año |
 
 Mercado (sigua-online.com) → Webycitas: solo un CTA para dueños con `?ref=sigua-online` y el enlace al sitio de cada negocio. Comparten app y base de datos, pero no tablas de negocio (`mercado_*` no son `sites`/`leads`), ni cookies (cada host tiene las suyas), ni ads.
@@ -94,13 +94,15 @@ Un solo login (`lib/auth/*`) para los dos hosts: misma tabla `site_user_profiles
 
 Lo que ve cada dueño sale de `leads.services` (`lib/suite/modules.ts`): el sidebar, el guard del servidor y la UI leen de ahí.
 
-| Servicio | Módulo | Pack que lo incluye (`WEBYCITAS_PRICING_PACKS`) |
+| Servicio | Módulo | Precio (`WEBYCITAS_MODULE_PRICES`) |
 | --- | --- | --- |
-| `landing` | `/app/sitio` | Presencia, Reservas, Negocio |
-| `booking` | `/app/reservas` | Reservas, Negocio |
-| `inventory` | `/app/inventario`, `/app/ventas` | Negocio |
-| `accounting` | `/app/contabilidad` | Ninguno todavía |
-| `crm` | `/app/clientes` | Ninguno todavía (la migración `crm_service` lo suma a quien ya tenía `booking`) |
+| `landing` | `/app/sitio` | L. 375/mes |
+| `booking` | `/app/reservas` | + L. 250/mes |
+| `inventory` | `/app/inventario`, `/app/ventas` | + L. 250/mes |
+| `accounting` | `/app/contabilidad` | + L. 250/mes |
+| `crm` | `/app/clientes` | + L. 250/mes |
+
+La migración `crm_service` sumó `crm` a todo lead que ya tenía `booking`, para que no perdiera Clientes.
 
 No hay cobro dentro de la app. Para activar un módulo, el dueño escribe por WhatsApp (`lib/suite/upgrade.ts`) y un operador actualiza `leads.services`.
 

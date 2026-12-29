@@ -81,46 +81,65 @@ export type DemoLocalService = (typeof DEMO_LOCAL_SERVICES)[number]
 
 /**
  * Precios públicos Webycitas (HNL). Ancla comercial sales-led — no billing self-serve.
+ * The monthly price is the list price; paying the year up front costs 10 months.
  * Maps incluido en cualquier plan con página o reservas.
  */
+export const WEBYCITAS_PRICES = {
+  pageMonthly: 375,
+  moduleMonthly: 250,
+  allInMonthly: 1250,
+  paidMonthsPerYear: 10,
+} as const
+
+export function formatLempiras(amount: number): string {
+  return `L. ${amount.toLocaleString('en-US')}`
+}
+
+/** "o L. 12,500 al año: te ahorras L. 2,500" — the saving in lempiras reads better than a percentage. */
+export function webycitasYearlyNote(monthly: number, per = ''): string {
+  const yearly = monthly * WEBYCITAS_PRICES.paidMonthsPerYear
+  return `o ${formatLempiras(yearly)} al año${per}: te ahorras ${formatLempiras(monthly * 12 - yearly)}`
+}
+
+const MODULE_PRICE = `+ ${formatLempiras(WEBYCITAS_PRICES.moduleMonthly)}/mes`
+
 export const WEBYCITAS_MODULE_PRICES: Record<DemoLocalService, string> = {
-  landing: 'Desde L. 990/mes',
-  booking: '+ L. 500/mes',
-  inventory: '+ L. 500/mes',
-  accounting: '+ L. 690/mes',
-  crm: '+ L. 500/mes',
+  landing: `Desde ${formatLempiras(WEBYCITAS_PRICES.pageMonthly)}/mes`,
+  booking: MODULE_PRICE,
+  inventory: MODULE_PRICE,
+  accounting: MODULE_PRICE,
+  crm: MODULE_PRICE,
 }
 
 export const WEBYCITAS_PRICING_PACKS = [
   {
-    id: 'presencia',
-    name: 'Presencia',
-    priceLabel: 'L. 990',
+    id: 'pagina',
+    name: 'Página propia',
+    priceLabel: formatLempiras(WEBYCITAS_PRICES.pageMonthly),
     period: '/mes',
-    blurb: 'Página web + Google Maps',
-    services: ['landing'] as const satisfies readonly DemoLocalService[],
+    blurb: 'Tu página web y tu perfil en Google Maps.',
+    yearlyNote: webycitasYearlyNote(WEBYCITAS_PRICES.pageMonthly),
   },
   {
-    id: 'reservas',
-    name: 'Reservas',
-    priceLabel: 'L. 1,490',
-    period: '/mes',
-    blurb: 'Página + citas online + Maps',
-    badge: 'Más pedido',
-    services: ['landing', 'booking'] as const satisfies readonly DemoLocalService[],
+    id: 'modulos',
+    name: 'Página + módulos',
+    priceLabel: `+ ${formatLempiras(WEBYCITAS_PRICES.moduleMonthly)}`,
+    period: '/mes por módulo',
+    blurb: 'Suma a tu página lo que necesites: reservas, inventario y ventas, clientes (CRM) o contabilidad.',
+    yearlyNote: webycitasYearlyNote(WEBYCITAS_PRICES.moduleMonthly, ' por módulo'),
   },
   {
-    id: 'negocio',
-    name: 'Negocio',
-    priceLabel: 'L. 1,990',
+    id: 'todo',
+    name: 'Todo incluido',
+    priceLabel: formatLempiras(WEBYCITAS_PRICES.allInMonthly),
     period: '/mes',
-    blurb: 'Página + citas online + inventario + Maps',
-    services: ['landing', 'booking', 'inventory'] as const satisfies readonly DemoLocalService[],
+    blurb: 'Página, reservas, inventario y ventas, clientes (CRM) y contabilidad.',
+    yearlyNote: webycitasYearlyNote(WEBYCITAS_PRICES.allInMonthly),
   },
 ] as const
 
 export const WEBYCITAS_PRICING_NOTE =
-  'Maps incluido. Sin comisión por cita. El boceto es gratis y no te cobramos nada hasta que lo apruebes por WhatsApp.'
+  'Maps incluido. Sin comisión por cita. Pagas al mes, o el año completo con 2 meses gratis. El boceto es gratis y no te cobramos nada hasta que lo apruebes por WhatsApp.'
 
 const SERVICE_LABEL: Record<DemoLocalService, string> = {
   landing: 'Página web',
@@ -350,7 +369,7 @@ export const DEMO_LOCAL_COPY = {
   seo: {
     title: 'Más clientes con tu negocio en la web | Página, Maps y reservas en Honduras | Webycitas',
     description:
-      'Página, reservas y Google Maps para negocios de barrio en Honduras, con inventario y contabilidad si los necesitas. Desde L. 990/mes. Boceto gratis; precios claros en Lempiras.',
+      'Página, reservas y Google Maps para negocios de barrio en Honduras, con inventario, clientes y contabilidad si los necesitas. Desde L. 375/mes. Boceto gratis; precios claros en Lempiras.',
     keywords:
       'más clientes negocio local Honduras, Google Maps barbería, reservas citas negocio, ferretería cerca de mí, perfil de empresa Google, landing negocio de barrio, inventario negocio pequeño, contabilidad negocio pequeño Honduras',
   },
@@ -401,11 +420,17 @@ export const DEMO_LOCAL_COPY = {
       {
         title: 'Reservas en línea',
         body: 'Tus clientes eligen la hora que les queda. Tú confirmas desde tu panel.',
+        badge: `Opcional · ${WEBYCITAS_MODULE_PRICES.booking}`,
       },
       {
         title: 'Inventario',
         body: 'Tus productos con foto, precio y existencias. Anotas lo que entra y lo que vendes, y tu página avisa «Agotado» sola cuando ya no queda.',
         badge: `Opcional · ${WEBYCITAS_MODULE_PRICES.inventory}`,
+      },
+      {
+        title: 'Clientes (CRM)',
+        body: 'Cada cliente con su teléfono, su historial y tus notas, en un solo lugar. Sabes quién vuelve y a quién escribirle.',
+        badge: `Opcional · ${WEBYCITAS_MODULE_PRICES.crm}`,
       },
       {
         title: 'Contabilidad',
@@ -446,7 +471,7 @@ export const DEMO_LOCAL_COPY = {
     },
     successTitle: 'Propuesta en camino',
     successBody:
-      'Revisa tu correo (y spam). Te escribimos con el boceto y para confirmar el plan (desde L. 990/mes), Maps y dominio.',
+      'Revisa tu correo (y spam). Te escribimos con el boceto y para confirmar el plan (desde L. 375/mes), Maps y dominio.',
     consent:
       'Acepto que Webycitas me contacte sobre este servicio de página, reservas y Google Maps, y reciba información comercial. Puedo darme de baja cuando quiera.',
     privacy: 'Política de privacidad',
