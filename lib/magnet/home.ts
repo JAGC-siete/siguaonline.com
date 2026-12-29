@@ -75,3 +75,108 @@ export const HOME_PRICING_COPY = {
   cta: 'Quiero mi boceto',
   whatsapp: '¿Dudas? Pregúntanos por WhatsApp',
 } as const
+
+/** One-line fix under each pain point from DEMO_LOCAL_COPY.problem, in the same order. */
+export const HOME_PROBLEM_SOLUTIONS = [
+  'Apareces en Google Maps',
+  'Tus clientes reservan solos',
+  'Tu lista de precios y un botón de WhatsApp',
+  'Inventario y cuentas en tu panel',
+] as const
+
+export const HOME_OFFER_COPY = {
+  included: 'Incluido',
+} as const
+
+export type HomeExampleId = 'barberia' | 'ferreteria' | 'clinica'
+
+export const HOME_EXAMPLE_IDS: readonly HomeExampleId[] = ['barberia', 'ferreteria', 'clinica']
+
+export function homeExamplePath(id: HomeExampleId): string {
+  return `/ejemplos/${id}`
+}
+
+export const HOME_EXAMPLES_COPY = {
+  title: 'Mira cómo queda',
+  lead: 'Tres páginas de ejemplo, una por tipo de negocio. Toca una para verla completa.',
+  badge: 'Ejemplo',
+  open: 'Ver ejemplo completo',
+  kinds: {
+    barberia: 'Servicio con cita',
+    ferreteria: 'Comercio con inventario',
+    clinica: 'Servicio con reservas',
+  } satisfies Record<HomeExampleId, string>,
+  soldOut: 'Agotado',
+} as const
+
+export const HOME_STEPS_COPY = {
+  title: 'Cómo trabajamos',
+  steps: [
+    { title: 'Nos cuentas de tu negocio', body: 'Llenas el formulario en dos minutos o nos escribes por WhatsApp.' },
+    { title: 'Te mandamos tu boceto por WhatsApp', body: 'Ves tu página armada con tu nombre, tus precios y tu horario.' },
+    { title: 'Lo apruebas y lo publicamos', body: 'Si quieres cambiar algo, nos dices y lo ajustamos antes.' },
+    { title: 'Pagas desde ese momento', body: 'Antes de aprobar no te cobramos nada.' },
+  ],
+  delivery: 'Tiempo de entrega: [días]',
+} as const
+
+export const HOME_FAQ_PENDING = '[Respuesta pendiente]'
+
+export const HOME_FAQ = [
+  { question: '¿Quién hace mi página?', answer: HOME_FAQ_PENDING },
+  { question: '¿Cuánto tarda?', answer: HOME_FAQ_PENDING },
+  {
+    question: '¿Necesito saber de computadoras?',
+    answer: 'No. Nos mandas tus datos y fotos por WhatsApp y nosotros la armamos.',
+  },
+  { question: '¿Puedo cambiar precios y fotos después?', answer: HOME_FAQ_PENDING },
+  { question: '¿Qué pasa si dejo de pagar?', answer: HOME_FAQ_PENDING },
+  { question: '¿Tengo mi propio dominio, como minegocio.com?', answer: HOME_FAQ_PENDING },
+  { question: '¿Cómo pago?', answer: HOME_FAQ_PENDING },
+] as const
+
+export const HOME_FORM_COPY = {
+  lead: 'Dos pasos y listo. Te respondemos por WhatsApp.',
+  step1: 'Tu negocio',
+  step2: 'Contacto y extras',
+  stepOf: (n: number) => `Paso ${n} de 2`,
+  next: 'Siguiente',
+  back: 'Volver',
+  promise: 'Te escribimos por WhatsApp en [plazo] con tu boceto. No te cobramos nada hasta que lo apruebes.',
+  success: (phone: string) => `Listo. Te escribimos por WhatsApp al ${phone}.`,
+  successNoCharge: 'No te cobramos nada hasta que lo apruebes.',
+  successDraft: 'Ver el primer borrador de tu página',
+  mapsIncluded: 'El perfil de Google Maps va incluido sin costo.',
+  whatsappLabel: 'Tu WhatsApp',
+  whatsappHint: '8 dígitos, por ejemplo 9876 5432',
+  whatsappError: 'Escribe tu WhatsApp de 8 dígitos, por ejemplo 9876 5432.',
+  networkError: 'No se pudo enviar. Revisa tu conexión e intenta de nuevo.',
+} as const
+
+/**
+ * Honduran mobile or landline: 8 digits starting with 2, 3, 7, 8 or 9, with an optional +504 in front.
+ * Returns the 8 digits formatted "9876 5432", or null.
+ */
+export function parseHondurasPhone(value: string): string | null {
+  let digits = value.replace(/\D/g, '')
+  if (digits.length === 11 && digits.startsWith('504')) digits = digits.slice(3)
+  if (!/^[23789]\d{7}$/.test(digits)) return null
+  return `${digits.slice(0, 4)} ${digits.slice(4)}`
+}
+
+export const HOME_FOOTER_COPY = {
+  tagline: 'Más clientes con tu negocio en la web',
+  whatsapp: 'WhatsApp [número de Webycitas]',
+  email: '[correo de Webycitas]',
+  country: 'Honduras',
+} as const
+
+export const HOME_FLOAT_LABEL = 'Escríbenos por WhatsApp'
+
+export const EXAMPLE_BAND_COPY = {
+  text: 'Esto es un ejemplo de página hecha con Webycitas.',
+  textShort: 'Página de ejemplo',
+  cta: 'Pide la tuya',
+  back: 'Volver a Webycitas',
+  testimonialsSuffix: ' (ejemplo)',
+} as const

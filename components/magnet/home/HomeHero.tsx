@@ -1,4 +1,5 @@
-import { CalendarCheck, Check, MapPin, MessageCircle, Search } from 'lucide-react'
+import { Check, MapPin, MessageCircle, Search } from 'lucide-react'
+import { ExampleScreen } from './ExampleScreens'
 import PhoneFrame from './PhoneFrame'
 import { Container, focusRing, primaryButton } from './ui'
 import { DEMO_LOCAL_CATALOGS, DEMO_LOCAL_COPY, WEBYCITAS_LEAD_REF_NOTE, type WebycitasLeadRef } from '../../../lib/magnet/demo-local'
@@ -68,7 +69,7 @@ function HeroVisual() {
     <div className="relative mx-auto w-full max-w-[420px] pb-28 pt-4">
       <SearchCard className="absolute bottom-0 left-0 z-30 w-[82%] sm:-left-6 lg:-left-14" />
       <PhoneFrame label={HOME_HERO_COPY.exampleBadge} className="ml-auto mr-1 sm:mr-6">
-        <BarberiaScreen />
+        <ExampleScreen id="barberia" />
       </PhoneFrame>
     </div>
   )
@@ -93,48 +94,6 @@ function SearchCard({ className }: { className?: string }) {
       <p className="mt-3 font-display text-base font-extrabold tracking-[-0.01em] text-wyc-amber-soft">
         {copy.mapsBenefit}
       </p>
-    </div>
-  )
-}
-
-/** Static, decorative mock: the real interactive example lives on its own page. */
-function BarberiaScreen() {
-  return (
-    <div className="h-[460px] bg-white text-wyc-ink" aria-hidden>
-      {/* The example business has its own colors so it never reads as Webycitas itself */}
-      <div className="bg-[#7C2D12] px-4 pb-5 pt-10 text-white">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-white/60">{barberia.label}</p>
-        <p className="mt-1 font-display text-xl font-extrabold tracking-[-0.02em]">{barberia.shopName}</p>
-        <p className="mt-1 flex items-center gap-1 text-xs text-white/75">
-          <MapPin className="h-3.5 w-3.5" strokeWidth={1.75} />
-          {barberia.neighborhood}
-        </p>
-        <p className="mt-0.5 text-xs text-white/60">{barberia.hours}</p>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <span className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-white text-xs font-bold text-[#7C2D12]">
-            <CalendarCheck className="h-4 w-4" strokeWidth={1.75} />
-            Reservar
-          </span>
-          <span className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-wyc-whatsapp text-xs font-bold text-white">
-            <MessageCircle className="h-4 w-4" strokeWidth={1.75} />
-            WhatsApp
-          </span>
-        </div>
-      </div>
-      <div className="px-4 py-4">
-        <p className="text-xs font-bold uppercase tracking-wider text-wyc-gray">Servicios</p>
-        <ul className="mt-2 divide-y divide-slate-200">
-          {barberia.items.map((item) => (
-            <li key={item.name} className="flex items-baseline justify-between gap-3 py-2.5">
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold">{item.name}</span>
-                <span className="block truncate text-[11px] text-wyc-gray">{item.detail}</span>
-              </span>
-              <span className="shrink-0 text-sm font-bold tabular-nums">{item.price}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
 import { MapPin } from 'lucide-react'
@@ -8,6 +8,7 @@ import { trackCTAClick } from '../../lib/analytics/googleAds'
 import { APP_LOGIN_PATH } from '../../lib/ops/paths'
 import { serializeJsonLd } from '../../lib/seo/schema'
 import { siteAbsoluteUrl } from '../../lib/site'
+import { HOME_OG_IMAGE } from '../../lib/magnet/home-seo'
 import { cn } from '../../lib/utils'
 
 export default function MagnetChrome({
@@ -29,6 +30,29 @@ export default function MagnetChrome({
 }) {
   const canonical = siteAbsoluteUrl(canonicalPath)
 
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return
+    // Only sections still below the fold, so nothing already on screen blinks.
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('main > section')).filter(
+      (section) => section.getBoundingClientRect().top > window.innerHeight
+    )
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          entry.target.classList.add('is-visible')
+          observer.unobserve(entry.target)
+        }
+      },
+      { rootMargin: '0px 0px -10% 0px' }
+    )
+    for (const section of sections) {
+      section.classList.add('wyc-reveal')
+      observer.observe(section)
+    }
+    return () => observer.disconnect()
+  }, [])
+
   function scrollToForm() {
     trackCTAClick(ctaLabel, 'header')
     document.getElementById('solicitud')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -46,6 +70,13 @@ export default function MagnetChrome({
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={canonical} />
+        <meta property="og:locale" content="es_HN" />
+        <meta property="og:site_name" content="Webycitas" />
+        <meta property="og:image" content={siteAbsoluteUrl(HOME_OG_IMAGE.path)} />
+        <meta property="og:image:width" content={String(HOME_OG_IMAGE.width)} />
+        <meta property="og:image:height" content={String(HOME_OG_IMAGE.height)} />
+        <meta property="og:image:alt" content="Webycitas: más clientes con tu negocio en la web" />
+        <meta name="twitter:card" content="summary_large_image" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}

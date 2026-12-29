@@ -114,3 +114,21 @@ body {
     background: rgba(255, 255, 255, 0.18);
   }
 }
+
+/* Webycitas home: sections below the fold fade in once (added by MagnetChrome only when motion is allowed) */
+.wyc-reveal {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
+}
+.wyc-reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wyc-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
