@@ -1,4 +1,4 @@
-import { isServiceCategory } from './buy-flow'
+import { vendorOfferType } from './buy-flow'
 import { hasCategoryPage, VENDOR_CATEGORY_LABEL, type VendorCategory } from './categories'
 import { MERCADO_GEO, MERCADO_SEO, SAN_PABLO_MARKET } from './home'
 import { isInSanPabloMarket } from './location'
@@ -29,7 +29,8 @@ export function vendorSchemaType(category: VendorCategory) {
     case 'hospedaje':
       return 'Hotel'
     case 'belleza':
-      return 'BeautySalon'
+      // Not BeautySalon: the category also holds perfume and cosmetics shops.
+      return 'HealthAndBeautyBusiness'
     case 'salud':
       return 'MedicalBusiness'
     case 'verduras':
@@ -134,7 +135,7 @@ export function mercadoVendorJsonLd(vendor: PublicVendorCard) {
     : inMarket
       ? MERCADO_GEO.mapsUrl
       : null
-  const offered = isServiceCategory(category) ? 'Service' : 'Product'
+  const offered = vendorOfferType(category)
 
   return {
     '@context': 'https://schema.org',

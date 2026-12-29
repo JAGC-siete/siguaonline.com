@@ -22,7 +22,7 @@ export const VENDOR_TITLE_HOOK: Record<VendorCategory, string> = {
   artesanias: 'Artesanías',
   ferreteria: 'Ferretería',
   salud: 'Salud',
-  belleza: 'Salón de belleza',
+  belleza: 'Belleza y cuidado personal',
   hospedaje: 'Hotel',
   servicios: 'Servicios',
   otros: 'Negocio local',

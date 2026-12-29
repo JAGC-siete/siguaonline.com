@@ -112,12 +112,12 @@ export const MERCADO_CATEGORY_META: Record<VendorCategoryWithPage, CategoryMeta>
       'Clínicas, consultorios y negocios de salud de Siguatepeque. Confirma horarios y citas directo con cada uno.',
   },
   belleza: {
-    title: 'Salones de belleza en Siguatepeque | Sigua Online',
-    h1: 'Salones de belleza en Siguatepeque',
+    title: 'Belleza y cuidado personal en Siguatepeque | Sigua Online',
+    h1: 'Belleza y cuidado personal en Siguatepeque',
     description:
-      'Salones de belleza y barberías en Siguatepeque: mira sus servicios y contáctalos directo para apartar tu cita.',
+      'Salones de belleza, barberías, perfumerías y tiendas de cosméticos en Siguatepeque: mira lo que ofrecen y contáctalos directo.',
     intro:
-      'Salones de belleza, barberías y negocios de cuidado personal de Siguatepeque. Aparta tu cita directo con ellos.',
+      'Salones, barberías, perfumerías y tiendas de belleza de Siguatepeque. Escríbeles directo para tu cita o tu pedido.',
   },
   hospedaje: {
     title: 'Hoteles en Siguatepeque | Sigua Online',
