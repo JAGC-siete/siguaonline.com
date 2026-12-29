@@ -148,7 +148,7 @@ RLS: `anon` lee fichas `status='active'` (GRANT por columna). El dueño autentic
 ## Destinos (aislados de Planilla)
 
 - GitHub: https://github.com/JAGC-siete/siguaonline.com (antes `JAGC-siete/webycitas`; GitHub redirige el nombre viejo)
-- Supabase: proyecto `cthzofskbfpcgapdauac` (us-east-2; en el panel se llama "sandbox"). Tiene las tablas de los dos productos y también las `profe_*` de Profe App.
+- Supabase: proyecto `cthzofskbfpcgapdauac` (us-east-2; en el panel se llama "sigua-online.com"). Tiene las tablas de los dos productos y también las `profe_*` de Profe App.
 - Railway: project `handsome-forgiveness` (`d41dc0fb-8441-457b-8f83-77b7ffdd1416`), servicio `webycitas`, URL https://webycitas-production.up.railway.app
 
 El Postgres que Railway añadió en ese project **no se usa**. La app habla solo con Supabase.
