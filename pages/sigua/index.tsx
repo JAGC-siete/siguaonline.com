@@ -217,6 +217,7 @@ export default function MercadoHomePage({ vendors, jsonLd, plans }: MercadoHomeP
     void router.push(mercadoHomePath(), undefined, { shallow: true, scroll: false })
   }
 
+  const stickyHidden = ownersCtaVisible || menuOpen
   const searching = search.trim() !== ''
   const sanPabloSearch = isSanPabloMarketSearch(search)
   const title = mercadoHomeTitle()
@@ -379,7 +380,6 @@ export default function MercadoHomePage({ vendors, jsonLd, plans }: MercadoHomeP
                 ))}
                 <Link href={mercadoInscriptionPath()} className={styles.cardInvite}>
                   <span className={styles.inviteTitle}>Tu negocio puede estar aquí</span>
-                  <span className={styles.inviteBody}>Con fotos, horario, dirección y un botón para que te escriban.</span>
                   <span className={styles.inviteAction}>{MERCADO_REGISTER_LABEL}</span>
                 </Link>
               </div>
@@ -427,7 +427,6 @@ export default function MercadoHomePage({ vendors, jsonLd, plans }: MercadoHomeP
                   <SceneDrawing scene="sopa" size={150} />
                 </div>
                 <figcaption className={styles.sampleText}>
-                  <span className={styles.sampleLabel}>Así se ve tu página</span>
                   <span className={styles.sampleName}>Tu comedor aquí</span>
                   <span className={styles.sampleLine}>Fotos, horario y cómo llegar</span>
                   <span className={styles.sampleButton} aria-hidden="true">
@@ -596,7 +595,12 @@ export default function MercadoHomePage({ vendors, jsonLd, plans }: MercadoHomeP
           </div>
         </footer>
 
-        <div className={styles.stickyCta} hidden={ownersCtaVisible || menuOpen}>
+        {/* Slides away instead of vanishing; inert keeps it out of the tab order while hidden. */}
+        <div
+          className={`${styles.stickyCta} ${stickyHidden ? styles.stickyCtaHidden : ''}`}
+          aria-hidden={stickyHidden}
+          inert={stickyHidden}
+        >
           <Link href={mercadoInscriptionPath()} className={styles.btnBrand}>
             {MERCADO_REGISTER_LABEL}
           </Link>
