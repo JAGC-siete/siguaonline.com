@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import {
   DEMO_LOCAL_COPY,
   DEMO_LOCAL_SERVICES,
-  WEBYCITAS_CRM_PRICE,
   WEBYCITAS_MODULE_PRICES,
   WEBYCITAS_PRICES,
   WEBYCITAS_PRICING_PACKS,
@@ -72,6 +71,28 @@ describe('contratos públicos', () => {
     }
   })
 
+  it('acepta los cinco servicios y retail conserva crm', () => {
+    const base = {
+      ownerName: 'Chepe',
+      businessName: 'Mercadito Don Chepe',
+      email: 'chepe@example.com',
+      phone: '32226773',
+      city: 'Comayagüela',
+      services: ['landing', 'booking', 'inventory', 'accounting', 'crm'],
+      consent: true,
+    }
+    const service = parseDemoLocalLead({ ...base, rubro: 'barberia' })
+    assert.equal(service.success, true)
+    if (service.success) {
+      assert.deepEqual(service.data.services, ['landing', 'booking', 'inventory', 'accounting', 'crm'])
+    }
+    const retail = parseDemoLocalLead({ ...base, rubro: 'mercadito' })
+    assert.equal(retail.success, true)
+    if (retail.success) {
+      assert.deepEqual(retail.data.services, ['landing', 'inventory', 'accounting', 'crm'])
+    }
+  })
+
   it('inquiry de site pide slug o landingId y contacto', () => {
     const parsed = parseLandingLead({
       slug: 'barberia-el-corte-4f8a',
@@ -109,11 +130,11 @@ describe('contratos públicos', () => {
     assert.ok(WEBYCITAS_PRICES.allInMonthly < WEBYCITAS_PRICES.pageMonthly + 4 * WEBYCITAS_PRICES.moduleMonthly)
   })
 
-  it('el CRM se ofrece como cuarto módulo sin ser un servicio del formulario', () => {
-    assert.equal(WEBYCITAS_CRM_PRICE, '+ L. 250/mes')
+  it('el CRM es un servicio del formulario con precio de módulo', () => {
+    assert.equal(WEBYCITAS_MODULE_PRICES.crm, '+ L. 250/mes')
     assert.ok(DEMO_LOCAL_COPY.offer.steps.some((step) => step.title === 'Clientes (CRM)'))
-    assert.match(DEMO_LOCAL_COPY.form.services.crmNote, /CRM/)
-    assert.equal((DEMO_LOCAL_SERVICES as readonly string[]).includes('crm'), false)
+    assert.equal(DEMO_LOCAL_COPY.form.services.crmTitle, 'Clientes (CRM)')
+    assert.equal((DEMO_LOCAL_SERVICES as readonly string[]).includes('crm'), true)
   })
 
   it('hero lidera con más clientes en la web, nombra Maps y la marca es Webycitas', () => {

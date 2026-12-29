@@ -297,7 +297,7 @@ function DemoLocalLeadForm({
         ...prev,
         services: [
           'landing',
-          ...prev.services.filter((s) => s === 'inventory' || s === 'accounting'),
+          ...prev.services.filter((s) => s !== 'landing' && s !== 'booking'),
         ],
       }))
     }
@@ -315,7 +315,7 @@ function DemoLocalLeadForm({
       services: retail
         ? ([
             'landing',
-            ...form.services.filter((s) => s === 'inventory' || s === 'accounting'),
+            ...form.services.filter((s) => s !== 'landing' && s !== 'booking'),
           ] as DemoLocalService[])
         : form.services,
       note: form.note.trim() || undefined,
@@ -545,6 +545,11 @@ function DemoLocalLeadForm({
                 title: copy.form.services.accountingTitle,
                 body: copy.form.services.accountingBody,
               },
+              {
+                id: 'crm' as const,
+                title: copy.form.services.crmTitle,
+                body: copy.form.services.crmBody,
+              },
             ] as const
           ).map((option) => {
                 const checked =
@@ -597,7 +602,6 @@ function DemoLocalLeadForm({
             </span>
           </div>
         </div>
-        <p className="text-xs leading-relaxed text-white/60">{copy.form.services.crmNote}</p>
         {errors.services ? <p className="text-xs text-red-300">{errors.services}</p> : null}
       </fieldset>
       <div>

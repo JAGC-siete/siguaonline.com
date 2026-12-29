@@ -38,6 +38,7 @@ export default function SuiteShell({
   const hasSitio = tenant.modules.includes('sitio')
   const hasInventario = tenant.modules.includes('inventario')
   const hasContabilidad = tenant.modules.includes('contabilidad')
+  const hasClientes = tenant.modules.includes('clientes')
 
   async function logout() {
     await signOutClient()
@@ -62,7 +63,7 @@ export default function SuiteShell({
     { href: SUITE_INVENTARIO_PATH, label: 'Inventario', show: hasInventario },
     { href: SUITE_VENTAS_PATH, label: 'Ventas', show: hasInventario },
     { href: SUITE_CONTABILIDAD_PATH, label: 'Contabilidad', show: hasContabilidad },
-    { href: SUITE_CLIENTES_PATH, label: 'Clientes', show: hasBooking },
+    { href: SUITE_CLIENTES_PATH, label: 'Clientes', show: hasClientes },
   ].filter((link) => link.show)
 
   const isActive = (path: string) =>

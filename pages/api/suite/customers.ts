@@ -1,9 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { requireSuiteApi } from '../../../lib/suite/tenant'
-import { customerPatchSchema } from '../../../lib/suite/schemas'
+import { upsertCustomerByPhone } from '../../../lib/suite/customers'
+import { customerCreateSchema, customerPatchSchema } from '../../../lib/suite/schemas'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const ctx = await requireSuiteApi(req, res, { module: 'reservas' })
+  const ctx = await requireSuiteApi(req, res, { module: 'clientes' })
   if (!ctx) return
   if (!ctx.tenant.site) return res.status(400).json({ error: 'Sin sitio' })
   const siteId = ctx.tenant.site.id
@@ -62,6 +63,45 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json({ customers: data ?? [] })
     }
 
+    if (req.method === 'POST') {
+      const parsed = customerCreateSchema.safeParse(req.body)
+      if (!parsed.success) return res.status(400).json({ error: 'Revisa los datos del cliente.' })
+      const phone = parsed.data.phone?.trim() || null
+      // upsertCustomerByPhone would overwrite an existing customer's name and email;
+      // a manual "new customer" must never do that silently, so stop and point to them.
+      if (phone) {
+        const { data: existing, error: lookupError } = await ctx.supabase
+          .from('customers')
+          .select('id, name')
+          .eq('site_id', siteId)
+          .eq('phone', phone)
+          .maybeSingle()
+        if (lookupError) throw lookupError
+        if (existing) return res.status(409).json(duplicatePhone(existing))
+      }
+      try {
+        const id = await upsertCustomerByPhone(ctx.supabase, siteId, {
+          name: parsed.data.name,
+          phone,
+          email: parsed.data.email || null,
+          notes: parsed.data.notes?.trim() || null,
+        })
+        return res.status(201).json({ customer: { id } })
+      } catch (err: unknown) {
+        // Someone saved the same phone between the lookup and the insert.
+        if ((err as { code?: string })?.code === '23505' && phone) {
+          const { data: existing } = await ctx.supabase
+            .from('customers')
+            .select('id, name')
+            .eq('site_id', siteId)
+            .eq('phone', phone)
+            .maybeSingle()
+          if (existing) return res.status(409).json(duplicatePhone(existing))
+        }
+        throw err
+      }
+    }
+
     if (req.method === 'PATCH') {
       const parsed = customerPatchSchema.safeParse(req.body)
       if (!parsed.success) return res.status(400).json({ error: 'Datos inválidos' })
@@ -83,10 +123,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json({ customer: data })
     }
 
-    res.setHeader('Allow', 'GET, PATCH')
+    res.setHeader('Allow', 'GET, POST, PATCH')
     return res.status(405).json({ error: 'Método no permitido' })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Error en clientes'
     return res.status(500).json({ error: message })
+  }
+}
+
+function duplicatePhone(existing: { id: string; name: string }) {
+  return {
+    error: `Ya tienes un cliente con ese teléfono: ${existing.name}.`,
+    existing: { id: existing.id, name: existing.name },
   }
 }

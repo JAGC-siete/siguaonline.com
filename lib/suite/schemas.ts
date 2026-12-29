@@ -79,6 +79,13 @@ export const serviceUpsertSchema = z.object({
   is_active: z.boolean().optional(),
 })
 
+export const customerCreateSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  phone: z.string().trim().min(7).max(30).nullable().optional().or(z.literal('')),
+  email: z.string().trim().email().nullable().optional().or(z.literal('')),
+  notes: z.string().max(1000).nullable().optional(),
+})
+
 export const customerPatchSchema = z.object({
   id: z.string().uuid(),
   name: z.string().trim().min(1).max(120).optional(),
