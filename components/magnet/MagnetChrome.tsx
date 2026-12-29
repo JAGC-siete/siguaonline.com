@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react'
 import Head from 'next/head'
 import Link from 'next/link'
-import { Button } from '../ui/button'
+import { MapPin } from 'lucide-react'
+import { bodyFont, displayFont } from './home/fonts'
+import { focusRing, primaryButton } from './home/ui'
 import { trackCTAClick } from '../../lib/analytics/googleAds'
 import { APP_LOGIN_PATH } from '../../lib/ops/paths'
 import { serializeJsonLd } from '../../lib/seo/schema'
 import { siteAbsoluteUrl } from '../../lib/site'
+import { cn } from '../../lib/utils'
 
 export default function MagnetChrome({
   title,
@@ -32,7 +35,7 @@ export default function MagnetChrome({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-mesh text-white">
+    <div className={cn(displayFont.variable, bodyFont.variable, 'flex min-h-screen flex-col bg-wyc-night font-body text-white')}>
       <Head>
         <title>{title}</title>
         <meta name="description" content={description} />
@@ -48,28 +51,28 @@ export default function MagnetChrome({
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       </Head>
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-slate-950/70 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Link href="/" className="text-sm font-semibold tracking-wide text-white">
-            Webycitas
+      <header className="sticky top-0 z-40 border-b border-wyc-line bg-wyc-night/90 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6">
+          <Link href="/" className={cn('flex items-center gap-2 rounded-lg', focusRing)}>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-wyc-green">
+              <MapPin className="h-[18px] w-[18px] text-wyc-night" strokeWidth={2.25} aria-hidden />
+            </span>
+            {/* Below 360px only the pin fits next to the CTA; the name stays for screen readers */}
+            <span className="font-display text-lg font-extrabold tracking-[-0.02em] text-white max-[359px]:sr-only">
+              Webycitas
+            </span>
           </Link>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Button asChild variant="outline" size="sm" className="min-h-[40px] px-3 sm:px-4">
-              <Link
-                href={APP_LOGIN_PATH}
-                onClick={() => trackCTAClick('iniciar_sesion', 'header')}
-              >
-                Iniciar sesión
-              </Link>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="min-h-[40px] bg-green-600 px-4 font-semibold hover:bg-green-700"
-              onClick={scrollToForm}
+          <div className="flex items-center gap-5">
+            <Link
+              href={APP_LOGIN_PATH}
+              onClick={() => trackCTAClick('iniciar_sesion', 'header')}
+              className={cn('hidden rounded text-sm font-semibold text-white/75 hover:text-white sm:inline', focusRing)}
             >
+              Iniciar sesión
+            </Link>
+            <button type="button" className={cn(primaryButton, 'whitespace-nowrap px-4 text-[15px]')} onClick={scrollToForm}>
               {ctaLabel}
-            </Button>
+            </button>
           </div>
         </div>
       </header>

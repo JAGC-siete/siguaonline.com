@@ -117,6 +117,8 @@ export const WEBYCITAS_PRICING_PACKS = [
   {
     id: 'pagina',
     name: 'Página propia',
+    monthly: WEBYCITAS_PRICES.pageMonthly,
+    perModule: false,
     priceLabel: formatLempiras(WEBYCITAS_PRICES.pageMonthly),
     period: '/mes',
     blurb: 'Tu página web y tu perfil en Google Maps.',
@@ -125,6 +127,8 @@ export const WEBYCITAS_PRICING_PACKS = [
   {
     id: 'modulos',
     name: 'Página + módulos',
+    monthly: WEBYCITAS_PRICES.moduleMonthly,
+    perModule: true,
     priceLabel: `+ ${formatLempiras(WEBYCITAS_PRICES.moduleMonthly)}`,
     period: '/mes por módulo',
     blurb: 'Suma a tu página lo que necesites: reservas, inventario y ventas, clientes (CRM) o contabilidad.',
@@ -133,6 +137,8 @@ export const WEBYCITAS_PRICING_PACKS = [
   {
     id: 'todo',
     name: 'Todo incluido',
+    monthly: WEBYCITAS_PRICES.allInMonthly,
+    perModule: false,
     priceLabel: formatLempiras(WEBYCITAS_PRICES.allInMonthly),
     period: '/mes',
     blurb: 'Página, reservas, inventario y ventas, clientes (CRM) y contabilidad.',

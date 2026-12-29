@@ -1,9 +1,10 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
-import { MapPinIcon } from '@heroicons/react/24/outline'
 import MagnetChrome from './MagnetChrome'
 import LivePreview from './LivePreview'
+import HomeHero from './home/HomeHero'
+import HomePricing from './home/HomePricing'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Textarea } from '../ui/textarea'
@@ -15,12 +16,9 @@ import {
   DEMO_LOCAL_COPY,
   DEMO_LOCAL_MARKETING_SOURCE,
   DEMO_LOCAL_PUBLIC_PATH,
-  WEBYCITAS_LEAD_REF_NOTE,
   WEBYCITAS_MODULE_PRICES,
-  WEBYCITAS_PRICING_PACKS,
   WEBYCITAS_RETAIL_RUBROS,
   WEBYCITAS_SERVICE_RUBROS,
-  catalogForRubro,
   demoLocalFieldErrors,
   isRetailRubro,
   parseDemoLocalLead,
@@ -55,7 +53,6 @@ export default function DemoLocalLanding({
 }) {
   const [rubro, setRubro] = useState<WebycitasFormRubro>(initialRubro)
   const [draft, setDraft] = useState({ businessName: '', phone: '', city: '' })
-  const catalog = catalogForRubro(rubro)
   const previewPage = useMemo(
     () =>
       buildWebycitasPreviewPage({
@@ -87,52 +84,10 @@ export default function DemoLocalLanding({
       ctaLabel={copy.form.submit}
     >
 
-      <section className="relative overflow-hidden px-4 sm:px-6 pt-6 sm:pt-10 pb-10 sm:pb-16">
-        <div className="relative mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-12">
-          <div>
-            {leadRef ? (
-              <p className="mb-5 inline-flex max-w-full items-center rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-sm leading-snug text-white/75">
-                {WEBYCITAS_LEAD_REF_NOTE[leadRef]}
-              </p>
-            ) : null}
-            <h1 className="text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-5xl">
-              {copy.hero.headline}
-            </h1>
-            <p className="mt-5 max-w-2xl text-base text-white/75 sm:text-lg">
-              {copy.hero.subheadlineLead}{' '}
-              <strong className="font-semibold text-white">{copy.hero.subheadlineFeatures}</strong>{' '}
-              {copy.hero.subheadlineTail}
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button
-                type="button"
-                size="lg"
-                className="min-h-[48px] bg-green-600 px-6 text-base font-semibold hover:bg-green-700"
-                onClick={() => scrollToId('solicitud', 'demo_local_probar_gratis', 'demo_local_hero')}
-              >
-                {copy.hero.ctaPrimary}
-              </Button>
-            </div>
-          </div>
-
-          <div className="glass-modern relative overflow-hidden rounded-2xl p-5 sm:p-6">
-            <p className="text-lg font-semibold text-white">“{catalog.mapsQuery}”</p>
-            <p className="mt-2 text-sm leading-relaxed text-white/75">{copy.hero.mapsBenefit}</p>
-            <div className="mt-4 rounded-xl border border-white/10 bg-black/20 p-4">
-              <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5">
-                  <MapPinIcon className="h-5 w-5 text-white/75" aria-hidden />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-white">{catalog.shopName}</p>
-                  <p className="mt-1 text-sm text-white/60">{catalog.neighborhood}</p>
-                  <p className="mt-1 text-sm text-white/60">{catalog.hours}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HomeHero
+        leadRef={leadRef}
+        onCta={() => scrollToId('solicitud', 'demo_local_probar_gratis', 'demo_local_hero')}
+      />
 
       <section id="problema" className="scroll-mt-28 px-4 sm:px-6 pb-12 sm:pb-16">
         <div className="mx-auto max-w-7xl">
@@ -190,41 +145,7 @@ export default function DemoLocalLanding({
         </div>
       </section>
 
-      <section id="precios" className="scroll-mt-28 px-4 sm:px-6 pb-12 sm:pb-16">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-3 text-center">
-            <h2 className="text-2xl font-bold text-white sm:text-3xl">{copy.pricing.title}</h2>
-            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-white/60">
-              {copy.pricing.note}
-            </p>
-          </div>
-          <ul className="mt-8 grid gap-4 md:grid-cols-3">
-            {WEBYCITAS_PRICING_PACKS.map((pack) => {
-              return (
-                <li key={pack.id} className="glass-modern relative flex h-full flex-col rounded-2xl p-5 sm:p-6">
-                  <h3 className="mb-4 text-lg font-semibold text-white">{pack.name}</h3>
-                  <p className="text-3xl font-bold tracking-tight text-white">
-                    {pack.priceLabel}
-                    <span className="ml-1 text-base font-medium text-white/60">{pack.period}</span>
-                  </p>
-                  <p className="mt-1 text-sm text-white/60">{pack.yearlyNote}</p>
-                  <p className="mt-3 flex-1 text-sm leading-relaxed text-white/75">{pack.blurb}</p>
-                  <Button
-                    type="button"
-                    size="lg"
-                    className="mt-5 min-h-[44px] w-full bg-green-600 text-sm font-semibold hover:bg-green-700"
-                    onClick={() =>
-                      scrollToId('solicitud', 'demo_local_precio', `demo_local_pack_${pack.id}`)
-                    }
-                  >
-                    {copy.pricing.cta}
-                  </Button>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      </section>
+      <HomePricing onCta={(planId) => scrollToId('solicitud', 'demo_local_precio', `demo_local_pack_${planId}`)} />
 
       <section id="solicitud" className="scroll-mt-28 px-4 sm:px-6 pb-12 sm:pb-16">
         <div className="mx-auto max-w-7xl">
