@@ -4,7 +4,7 @@ import { MercadoInscriptionCompactCta } from './InscriptionCta'
 import { VendorAvatar } from './VendorCard'
 import VendorContactButtons from './VendorWhatsAppButton'
 import ClaimListingCta from './ClaimListingCta'
-import { isServiceCategory, vendorHowToBuy } from '../../lib/mercado/buy-flow'
+import { vendorHowToBuy, vendorOfferHeading } from '../../lib/mercado/buy-flow'
 import { hasCategoryPage, VENDOR_CATEGORY_LABEL } from '../../lib/mercado/categories'
 import { mapsSearchUrl } from '../../lib/mercado/jsonld'
 import { isInSanPabloMarket } from '../../lib/mercado/location'
@@ -64,7 +64,6 @@ function VendorPhotos({ photos }: { photos: GalleryPhoto[] }) {
 export default function VendorLanding({ vendor }: { vendor: PublicVendorCard }) {
   const category = vendor.category
   const categoryLabel = VENDOR_CATEGORY_LABEL[category]
-  const isService = isServiceCategory(category)
   const steps = vendorHowToBuy(vendor)
   const hasContact = Boolean(vendor.whatsapp || vendor.phone)
   const location = isInSanPabloMarket(vendor) ? vendor.stallLocation : vendor.address
@@ -118,7 +117,7 @@ export default function VendorLanding({ vendor }: { vendor: PublicVendorCard }) 
       {vendor.products.length > 0 && (
         <section className="mt-8" aria-labelledby="vendor-products">
           <h2 id="vendor-products" className="text-xl font-semibold text-stone-900">
-            {isService ? 'Servicios' : 'Productos principales'}
+            {vendorOfferHeading(category)}
           </h2>
           <ul className="mt-4 flex flex-wrap gap-2">
             {vendor.products.map((product) => (

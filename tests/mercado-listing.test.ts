@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isInSanPabloMarket, vendorLocationLine } from '../lib/mercado/location'
-import { sellsGoods, vendorHowToBuy } from '../lib/mercado/buy-flow'
+import { sellsGoods, vendorHowToBuy, vendorOfferHeading, vendorOfferType } from '../lib/mercado/buy-flow'
 import {
   MERCADO_DIRECTORY_WHATSAPP,
   directoryCorrectionHref,
@@ -13,7 +13,8 @@ import {
   vendorWhatsAppLabel,
 } from '../lib/mercado/whatsapp'
 import { mercadoVendorJsonLd } from '../lib/mercado/jsonld'
-import { mercadoVendorShareImage } from '../lib/mercado/meta'
+import { mercadoVendorShareImage, mercadoVendorTitle } from '../lib/mercado/meta'
+import { MERCADO_CATEGORY_META } from '../lib/mercado/category-meta'
 import { fitWithin, photoAlt } from '../lib/mercado/photos'
 import { vendorGallerySchema } from '../lib/mercado/schema'
 import { isSanPabloMarketSearch, searchVendors } from '../lib/mercado/search'
@@ -147,5 +148,23 @@ describe('mercado: buscador', () => {
     }
     const home = readFileSync(join(process.cwd(), 'pages/sigua/index.tsx'), 'utf8')
     assert.match(home, /\{sanPabloSearch && /)
+  })
+})
+
+describe('belleza mezcla salones y tiendas', () => {
+  it('nombra la oferta según la categoría', () => {
+    assert.equal(vendorOfferHeading('belleza'), 'Productos y servicios')
+    assert.equal(vendorOfferHeading('salud'), 'Servicios')
+    assert.equal(vendorOfferHeading('ropa'), 'Productos principales')
+    assert.equal(vendorOfferType('belleza'), 'Thing')
+    assert.equal(vendorOfferType('hospedaje'), 'Service')
+    assert.equal(vendorOfferType('abarrotes'), 'Product')
+  })
+
+  it('una perfumería no sale como salón de belleza en Google', () => {
+    const title = mercadoVendorTitle({ name: "Ville's Essence", category: 'belleza' })
+    assert.equal(title, "Ville's Essence: Belleza y cuidado personal en Siguatepeque")
+    assert.doesNotMatch(MERCADO_CATEGORY_META.belleza.title, /Salones de belleza/)
+    assert.match(MERCADO_CATEGORY_META.belleza.description, /perfumerías/)
   })
 })

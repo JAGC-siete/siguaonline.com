@@ -13,6 +13,21 @@ export function isServiceCategory(category: VendorCategory) {
   return SERVICE_CATEGORIES.includes(category)
 }
 
+/** Beauty holds salons and barbershops next to perfume and cosmetics shops: both words fit it. */
+const MIXED_CATEGORIES: readonly VendorCategory[] = ['belleza']
+
+/** Heading over a listing's products, which for some categories are services. */
+export function vendorOfferHeading(category: VendorCategory) {
+  if (MIXED_CATEGORIES.includes(category)) return 'Productos y servicios'
+  return isServiceCategory(category) ? 'Servicios' : 'Productos principales'
+}
+
+/** schema.org type of what a listing offers. Thing when the category mixes both. */
+export function vendorOfferType(category: VendorCategory): 'Product' | 'Service' | 'Thing' {
+  if (MIXED_CATEGORIES.includes(category)) return 'Thing'
+  return isServiceCategory(category) ? 'Service' : 'Product'
+}
+
 /** Food and goods: the businesses where placing an order by message makes sense. */
 export function sellsGoods(category: VendorCategory) {
   return !isServiceCategory(category) && category !== 'ferreteria' && category !== 'otros'

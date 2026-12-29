@@ -77,7 +77,7 @@ describe('mercado: JSON-LD de perfil', () => {
     const jsonLd = mercadoVendorJsonLd({ ...FERRETERIA_FIXTURE, category: 'salud' })
     assert.equal(jsonLd['@type'], 'MedicalBusiness')
     assert.equal(jsonLd.makesOffer?.[0]?.itemOffered['@type'], 'Service')
-    assert.equal(vendorSchemaType('belleza'), 'BeautySalon')
+    assert.equal(vendorSchemaType('belleza'), 'HealthAndBeautyBusiness')
     assert.equal(vendorSchemaType('hospedaje'), 'Hotel')
   })
 
