@@ -56,3 +56,22 @@ export function homeFaqSchema() {
   }
 }
 
+
+/** Public pages of the Webycitas host. The /ejemplos pages are noindex and stay out. */
+export const WEBYCITAS_SITEMAP_PATHS = ['/', '/privacidad', '/terminos'] as const
+
+/** Google ignores a relative Sitemap line, so it is built from the site origin. */
+export function webycitasRobots(): string {
+  return `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${siteAbsoluteUrl('/sitemap.xml')}\n`
+}
+
+export function webycitasSitemap(): string {
+  const urls = WEBYCITAS_SITEMAP_PATHS.map((path) => `  <url><loc>${siteAbsoluteUrl(path)}</loc></url>`)
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls,
+    '</urlset>',
+    '',
+  ].join('\n')
+}
