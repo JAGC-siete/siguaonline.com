@@ -88,3 +88,41 @@ export function LogoMark({ width = 64 }: { width?: number }) {
     </svg>
   )
 }
+
+/** Pin and clock for a business's place and hours. Palette fill, brown stroke, 20 px. */
+export function PinIcon({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" className={className}>
+      <path d="M12 22s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12Z" fill="#B93C0B" stroke="#2A1810" strokeWidth="2" />
+      <circle cx="12" cy="10" r="2.6" fill="#FFFAF3" />
+    </svg>
+  )
+}
+
+export function ClockIcon({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" className={className}>
+      <circle cx="12" cy="12" r="9" fill="#F2B632" stroke="#2A1810" strokeWidth="2" />
+      <path d="M12 7v5l3 2" fill="none" stroke="#2A1810" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function CashIcon({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" className={className}>
+      <rect x="2" y="6" width="20" height="12" rx="2" fill="#2F7D4F" stroke="#2A1810" strokeWidth="2" />
+      <circle cx="12" cy="12" r="3" fill="#FFFAF3" stroke="#2A1810" strokeWidth="2" />
+    </svg>
+  )
+}
+
+export function BankIcon({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" className={className}>
+      <path d="M3 9L12 3L21 9Z" fill="#F2B632" stroke="#2A1810" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M6 10V17M10 10V17M14 10V17M18 10V17" stroke="#2A1810" strokeWidth="2" />
+      <path d="M3 20H21" stroke="#2A1810" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}

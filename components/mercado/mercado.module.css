@@ -679,29 +679,9 @@
   animation: mercadoWaPulse 2.4s ease-out infinite;
 }
 
-.vendorLanding {
-  padding-bottom: 7rem;
-}
-
-.stickyReserve {
-  display: none;
-}
-
 @media (max-width: 640px) {
   .hero {
     padding: 3.25rem 1rem 4rem;
-  }
-
-  .stickyReserve {
-    display: block;
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 40;
-    border-top: 1px solid var(--mercado-line);
-    background: var(--mercado-cream);
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   }
 }
 

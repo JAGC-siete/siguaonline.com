@@ -66,3 +66,7 @@ The directory has its own brand; the Webycitas type and color rules above do not
 - Icons and drawings come from `SiguaArt.tsx` style: palette fill, brown stroke. No Heroicons here.
 - No eyebrow above a title or inside the sample card. A sentence shown in one section is not repeated in the next.
 - Elements that appear or leave (menu, sticky button) slide in 200ms and stand still under `prefers-reduced-motion`. A hidden sticky button is `inert`, not just transparent.
+- Every directory page uses `SiguaChrome` (header, menu, footer, phone sticky bar). No page builds its own header.
+- Business page: the name is the H1 at 46 (phone) / 64 (tablet up), never nowrap, because names run long. Section titles inside its cards use the `.h3` look.
+- No photo: the logo, whole (`object-fit: contain`), on the sand slot; without logo either, the category drawing. Never a "foto pendiente" placeholder on a business page.
+- The phone sticky bar on a business page carries its WhatsApp and "Llamar", and stays hidden while the same buttons are on screen.

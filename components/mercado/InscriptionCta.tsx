@@ -4,7 +4,8 @@ import { mercadoInscriptionPath } from '../../lib/mercado/paths'
 import styles from './mercado.module.css'
 
 const CTA_TITLE = 'Pon tu negocio en la vitrina'
-const CTA_BODY =
+export const MERCADO_REGISTER_TITLE = '¿Tu negocio no está en el directorio?'
+export const MERCADO_REGISTER_BODY =
   'Crea gratis la página de tu negocio con fotos, WhatsApp, dirección y horario. No necesitas crear una cuenta.'
 export const MERCADO_REGISTER_LABEL = 'Registra tu negocio gratis'
 
@@ -24,7 +25,7 @@ export function MercadoInscriptionBanner({ children }: { children?: ReactNode })
           <div className="max-w-2xl">
             <h2 className={styles.sectionTitle}>{CTA_TITLE}</h2>
             <p className="mt-3" style={{ color: 'var(--mercado-muted)' }}>
-              {CTA_BODY}
+              {MERCADO_REGISTER_BODY}
             </p>
           </div>
           <Link href={mercadoInscriptionPath()} className={styles.ctaSolid}>
@@ -34,27 +35,5 @@ export function MercadoInscriptionBanner({ children }: { children?: ReactNode })
         {children}
       </div>
     </section>
-  )
-}
-
-export function MercadoInscriptionCompactCta() {
-  return (
-    <aside
-      className="mt-12 rounded-xl border p-6"
-      style={{
-        borderColor: 'var(--mercado-line)',
-        background: 'color-mix(in srgb, var(--mercado-cream) 70%, #efe6d8)',
-      }}
-    >
-      <h2 className="text-lg font-bold" style={{ color: 'var(--mercado-cacao)' }}>
-        ¿Tu negocio no está en el directorio?
-      </h2>
-      <p className="mt-2 text-sm" style={{ color: 'var(--mercado-muted)' }}>
-        {CTA_BODY}
-      </p>
-      <Link href={mercadoInscriptionPath()} className={`${styles.ctaSolid} mt-4`}>
-        {MERCADO_REGISTER_LABEL}
-      </Link>
-    </aside>
   )
 }
