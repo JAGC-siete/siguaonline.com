@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { WEBYCITAS_PRICING_PACKS, formatLempiras, parseDemoLocalLead } from '../lib/magnet/demo-local'
+import { DEMO_LOCAL_COPY, WEBYCITAS_PRICING_PACKS, formatLempiras, parseDemoLocalLead } from '../lib/magnet/demo-local'
 import {
   HOME_FAQ,
   HOME_FAQ_PENDING,
@@ -11,7 +11,7 @@ import {
   yearlyAmount,
   yearlySaving,
 } from '../lib/magnet/home'
-import { homeFaqSchema, homeServiceSchema } from '../lib/magnet/home-seo'
+import { homeFaqSchema, homeServiceSchema, webycitasRobots, webycitasSitemap } from '../lib/magnet/home-seo'
 
 describe('home de Webycitas', () => {
   it('el selector anual cobra 10 meses y coincide con la tabla de la oferta', () => {
@@ -84,5 +84,24 @@ describe('home de Webycitas', () => {
     if (valid.success) assert.equal(valid.data.email, 'ana@example.com')
 
     assert.equal(parseDemoLocalLead({ ...base, email: 'ana@' }).success, false)
+  })
+
+  it('robots.txt apunta al sitemap con la URL completa', () => {
+    const robots = webycitasRobots()
+    assert.match(robots, /^Sitemap: https?:\/\/[^/\s]+\/sitemap\.xml$/m)
+    assert.match(robots, /Disallow: \/api\//)
+  })
+
+  it('el sitemap lista las páginas públicas y deja fuera los ejemplos', () => {
+    const xml = webycitasSitemap()
+    const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname)
+    assert.deepEqual(locs, ['/', '/privacidad', '/terminos'])
+    assert.doesNotMatch(xml, /ejemplos/)
+  })
+
+  it('título y descripción caben en el resultado de Google', () => {
+    assert.ok(DEMO_LOCAL_COPY.seo.title.length <= 65)
+    assert.ok(DEMO_LOCAL_COPY.seo.description.length <= 160)
+    assert.match(DEMO_LOCAL_COPY.seo.title, /Honduras/)
   })
 })

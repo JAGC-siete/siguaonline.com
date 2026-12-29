@@ -373,9 +373,9 @@ export function catalogForRubro(rubro: string | undefined): DemoLocalCatalog {
 
 export const DEMO_LOCAL_COPY = {
   seo: {
-    title: 'Más clientes con tu negocio en la web | Página, Maps y reservas en Honduras | Webycitas',
+    title: 'Página web y reservas para tu negocio en Honduras | Webycitas',
     description:
-      'Página, reservas y Google Maps para negocios de barrio en Honduras, con inventario, clientes y contabilidad si los necesitas. Desde L. 375/mes. Boceto gratis; precios claros en Lempiras.',
+      'Página web, perfil de Google Maps y reservas para tu negocio en Honduras. Desde L. 375/mes, precios claros en lempiras. Pide tu boceto gratis.',
     keywords:
       'más clientes negocio local Honduras, Google Maps barbería, reservas citas negocio, ferretería cerca de mí, perfil de empresa Google, landing negocio de barrio, inventario negocio pequeño, contabilidad negocio pequeño Honduras',
   },
