@@ -18,12 +18,14 @@ import {
 import { mercadoPresencePlanAdminLabel } from '../../../../../lib/mercado/inscription-schema'
 import {
   MERCADO_APPLICATIONS_ADMIN_API_PATH,
+  MERCADO_SITE_DRAFT_API_PATH,
   MERCADO_VENDORS_API_PATH,
   mercadoAdminEditPath,
   mercadoAdminListPath,
   mercadoApplicationsAdminPath,
 } from '../../../../../lib/mercado/paths'
 import type { CreateVendorPayload } from '../../../../../lib/mercado/schema'
+import type { SiteForListing } from '../../../../../lib/mercado/site-listing-db'
 import { formatDateTimeForHonduras } from '../../../../../lib/timezone'
 
 /** Why this request cannot become a new listing, and where to go instead. */
@@ -83,6 +85,27 @@ function RequestSummary({
   )
 }
 
+function SiteSummary({ source }: { source: SiteForListing }) {
+  return (
+    <div className="space-y-1 rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-gray-200">
+      <p>
+        Desde su página de Webycitas:{' '}
+        {source.websiteUrl ? (
+          <a href={source.websiteUrl} target="_blank" rel="noreferrer" className="text-amber-200 underline">
+            {source.site.title}
+          </a>
+        ) : (
+          source.site.title
+        )}
+      </p>
+      <p className="text-xs text-white/60">
+        Copiamos solo lo que su página ya muestra al público. Revisa la categoría, escribe la dirección
+        y sus productos principales, y revisa todo antes de publicar. La ficha enlazará a su página.
+      </p>
+    </div>
+  )
+}
+
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
   const auth = await requireSuperAdminPage(ctx)
   if (!auth.ok) return { redirect: auth.redirect }
@@ -92,11 +115,33 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
 export default function MercadoFichaNuevaPage({ operatorEmail }: { operatorEmail: string }) {
   const router = useRouter()
   const fromId = typeof router.query.from === 'string' ? router.query.from : ''
+  const siteId = !fromId && typeof router.query.site === 'string' ? router.query.site : ''
   const [busy, setBusy] = useState(false)
-  const [loading, setLoading] = useState(Boolean(fromId))
+  const [loading, setLoading] = useState(Boolean(fromId || siteId))
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [application, setApplication] = useState<OperatorApplication | null>(null)
+  const [siteSource, setSiteSource] = useState<SiteForListing | null>(null)
+
+  useEffect(() => {
+    if (!siteId) return
+    void (async () => {
+      setLoading(true)
+      setLoadError(null)
+      try {
+        const res = await opsFetch(`${MERCADO_SITE_DRAFT_API_PATH}?siteId=${encodeURIComponent(siteId)}`, {
+          credentials: 'include',
+        })
+        const body = (await res.json().catch(() => ({}))) as Partial<SiteForListing> & { error?: string }
+        if (!res.ok) throw new Error(body.error || 'No se pudo leer la página del negocio')
+        setSiteSource(body as SiteForListing)
+      } catch (err: unknown) {
+        setLoadError(err instanceof Error ? err.message : 'No se pudo leer la página del negocio')
+      } finally {
+        setLoading(false)
+      }
+    })()
+  }, [siteId])
 
   useEffect(() => {
     if (!fromId) return
@@ -119,10 +164,20 @@ export default function MercadoFichaNuevaPage({ operatorEmail }: { operatorEmail
     })()
   }, [fromId])
 
-  const blocked = fromId ? blockedReason(application) : null
+  const blocked = fromId
+    ? blockedReason(application)
+    : siteSource?.listing
+      ? {
+          message: `Esta página ya tiene ficha: ${siteSource.listing.name}.`,
+          href: mercadoAdminEditPath(siteSource.listing.id),
+          action: 'Ver la ficha',
+        }
+      : null
   const draft: Partial<VendorFormValues> | undefined = application
     ? { ...applicationToVendorDraft(application), isUnclaimed: false }
-    : undefined
+    : siteSource
+      ? { ...siteSource.draft, isUnclaimed: false }
+      : undefined
 
   async function onValid(payload: CreateVendorPayload) {
     setBusy(true)
@@ -137,7 +192,9 @@ export default function MercadoFichaNuevaPage({ operatorEmail }: { operatorEmail
             address: payload.address ?? '',
             hoursNote: payload.hoursNote ?? '',
           }
-        : payload
+        : siteSource
+          ? { ...payload, siteId: siteSource.site.id }
+          : payload
 
       const res = await opsFetch(MERCADO_VENDORS_API_PATH, {
         method: 'POST',
@@ -171,11 +228,13 @@ export default function MercadoFichaNuevaPage({ operatorEmail }: { operatorEmail
         <Card variant="glass">
           <CardHeader>
             <CardTitle className="text-lg text-white">
-              {fromId ? 'Crear ficha desde solicitud' : 'Alta de ficha'}
+              {fromId ? 'Crear ficha desde solicitud' : siteId ? 'Crear ficha desde su página' : 'Alta de ficha'}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {loading ? <p className="text-sm text-gray-300">Cargando solicitud…</p> : null}
+            {loading ? (
+              <p className="text-sm text-gray-300">{siteId ? 'Leyendo su página…' : 'Cargando solicitud…'}</p>
+            ) : null}
             {loadError ? (
               <p role="alert" className="text-sm text-red-400">
                 {loadError}
@@ -191,7 +250,7 @@ export default function MercadoFichaNuevaPage({ operatorEmail }: { operatorEmail
             ) : null}
             {!loading && !loadError && !blocked ? (
               <VendorForm
-                key={application?.id ?? 'blank'}
+                key={application?.id ?? siteSource?.site.id ?? 'blank'}
                 initialValues={draft}
                 submitLabel={application ? 'Publicar ficha y aprobar solicitud' : 'Crear ficha'}
                 busy={busy}
@@ -201,7 +260,9 @@ export default function MercadoFichaNuevaPage({ operatorEmail }: { operatorEmail
                     ? (values, copy) => (
                         <RequestSummary application={application} values={values} copy={copy} />
                       )
-                    : undefined
+                    : siteSource
+                      ? () => <SiteSummary source={siteSource} />
+                      : undefined
                 }
                 onValid={onValid}
               />

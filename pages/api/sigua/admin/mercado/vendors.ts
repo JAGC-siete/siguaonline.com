@@ -36,6 +36,7 @@ import {
 } from '../../../../../lib/mercado/vendors-db'
 import { resolveVipFields } from '../../../../../lib/mercado/vip'
 import { revalidateMercadoPages } from '../../../../../lib/mercado/revalidate'
+import { readSiteForListing } from '../../../../../lib/mercado/site-listing-db'
 
 const uuidSchema = z.string().uuid()
 
@@ -68,6 +69,7 @@ function duplicateMessage(error: { code?: string; message?: string } | null): st
   if (detail.includes('slug')) return 'Ya hay otra ficha con ese slug. Escribe uno distinto.'
   if (detail.includes('contact_email')) return 'Ese correo ya está en otra ficha. Usa otro o quítalo.'
   if (detail.includes('application_id')) return 'Esa solicitud ya tiene ficha.'
+  if (detail.includes('site_id')) return 'Esa página ya tiene ficha.'
   return null
 }
 
@@ -211,6 +213,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         (update.contact_email ?? previous.contact_email) === previous.contact_email
       ) {
         update.contact_email = null
+      }
+      if (previous.site_id) {
+        // Every save follows the page: a new custom domain, or a page taken down (no dead link).
+        const site = await readSiteForListing(adminClient, previous.site_id)
+        if (site.ok) update.website_url = site.value.websiteUrl ?? previous.website_url ?? null
+        else if (site.status !== 500) update.website_url = null
       }
       applyVipToUpdate(update, {
         featured: u.featured,
@@ -367,6 +375,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       })
     }
 
+    // From a Webycitas page: the link back is read from the site here, never taken from the body.
+    let fromSite: { siteId: string; websiteUrl: string | null } | null = null
+    if (req.body?.siteId !== undefined) {
+      const siteId = uuidSchema.safeParse(req.body.siteId)
+      if (!siteId.success) return res.status(404).json({ error: 'No encontramos esa página.' })
+      const site = await readSiteForListing(adminClient, siteId.data)
+      if (!site.ok) return res.status(site.status).json({ error: site.error })
+      if (site.value.listing) {
+        return res.status(409).json({ error: `Esa página ya tiene ficha: ${site.value.listing.name}.` })
+      }
+      fromSite = { siteId: site.value.site.id, websiteUrl: site.value.websiteUrl }
+    }
+
     const parsed = parseCreateVendor(req.body)
     if (!parsed.success) {
       return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Datos inválidos' })
@@ -383,6 +404,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       featured: vip.featured ?? parsed.data.featured,
       vipExpiresAt: vip.vip_expires_at ?? null,
       vipNotes: vip.vip_notes ?? null,
+      siteId: fromSite?.siteId ?? null,
+      websiteUrl: fromSite?.websiteUrl ?? null,
       userId: operatorEmail,
     })
 
