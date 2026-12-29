@@ -4,6 +4,7 @@ import type { PublicVendorCard } from '../../lib/mercado/schema'
 import { SEO_BASE_URL } from '../../lib/mercado/site'
 import { directoryCorrectionHref } from '../../lib/mercado/whatsapp'
 import { useMercadoSitePublic } from './useMercadoSitePublic'
+import styles from './sigua-home.module.css'
 
 /** For listings built from public sources: say so, and let the owner take over or ask for changes. */
 export default function ClaimListingCta({ vendor }: { vendor: Pick<PublicVendorCard, 'name' | 'slug'> }) {
@@ -12,24 +13,19 @@ export default function ClaimListingCta({ vendor }: { vendor: Pick<PublicVendorC
   const listingUrl = `${SEO_BASE_URL}${mercadoVendorPath(vendor.slug)}`
 
   return (
-    <aside className="mt-8 rounded-xl border border-amber-800/30 bg-amber-50 p-5" aria-labelledby="vendor-claim">
-      <p className="text-sm text-stone-700">
-        Tomamos estos datos de lo que el negocio publica. El dueño todavía no los ha confirmado.
-      </p>
-      <h2 id="vendor-claim" className="mt-3 text-lg font-bold text-stone-900">
+    <aside className={styles.claim} aria-labelledby="vendor-claim">
+      <p>Tomamos estos datos de lo que el negocio publica. El dueño todavía no los ha confirmado.</p>
+      <h2 id="vendor-claim" className={styles.h3}>
         ¿Es tu negocio?
       </h2>
-      <Link
-        href={mercadoClaimPath(vendor.slug)}
-        className="mt-2 flex min-h-12 w-full items-center justify-center rounded-xl bg-amber-900 px-5 py-3 font-bold text-white hover:bg-amber-950 sm:w-fit"
-      >
+      <Link href={mercadoClaimPath(vendor.slug)} className={styles.btnBrand}>
         Actualiza tus datos
       </Link>
       <a
         href={directoryCorrectionHref(vendor.name, listingUrl, supportWhatsapp)}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-3 block text-sm text-stone-700 underline"
+        className={styles.listingLink}
       >
         Escribir a Sigua Online por WhatsApp para corregir o quitar esta ficha
       </a>

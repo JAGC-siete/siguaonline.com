@@ -9,7 +9,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { GetStaticProps } from 'next'
 import { useRouter } from 'next/router'
 import { MERCADO_REGISTER_LABEL } from '../../components/mercado/InscriptionCta'
-import { Awning, CategoryArt, LogoMark, SceneDrawing, type SceneArt } from '../../components/mercado/SiguaArt'
+import SiguaChrome from '../../components/mercado/SiguaChrome'
+import { Awning, CategoryArt, ClockIcon, PinIcon, SceneDrawing, type SceneArt } from '../../components/mercado/SiguaArt'
 import { trackContact } from '../../components/mercado/VendorWhatsAppButton'
 import styles from '../../components/mercado/sigua-home.module.css'
 import {
@@ -18,7 +19,7 @@ import {
   type VendorCategoryWithPage,
 } from '../../lib/mercado/categories'
 import { categoryFromQuery } from '../../lib/mercado/category-meta'
-import { MERCADO_GEO, MERCADO_HOME_COPY, MERCADO_SEO, SAN_PABLO_MARKET, SIGUA_SOCIAL_LINKS } from '../../lib/mercado/home'
+import { MERCADO_GEO, MERCADO_HOME_COPY, MERCADO_SEO, SAN_PABLO_MARKET } from '../../lib/mercado/home'
 import { MERCADO_PLAN_PAYMENT_NOTE, MERCADO_PRESENCE_PLAN_COPY } from '../../lib/mercado/inscription-schema'
 import { mercadoDirectoryJsonLd, mercadoVendorJsonLd, serializeJsonLd } from '../../lib/mercado/jsonld'
 import { vendorLocationLine } from '../../lib/mercado/location'
@@ -50,21 +51,10 @@ import {
   vendorReservationHref,
   vendorWhatsAppLabel,
 } from '../../lib/mercado/whatsapp'
-import { PRIVACY_PUBLIC_PATH, TERMS_PUBLIC_PATH } from '../../lib/marketing/legal-paths'
 
-const FONTS_HREF =
-  'https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600&family=Nunito:wght@700;800;900&display=swap'
-const LOAD_FONTS = `(function(){var l=document.createElement('link');l.rel='stylesheet';l.href='${FONTS_HREF}';document.head.appendChild(l)})()`
 const OG_IMAGE = '/mercado/og-sigua-online.png'
 
 const QUICK_CATEGORIES: VendorCategoryWithPage[] = ['comida', 'ferreteria', 'salud', 'belleza', 'hospedaje']
-
-const NAV = [
-  { href: '/#negocios', label: 'Negocios' },
-  { href: '/#categorias', label: 'Categorías' },
-  { href: mercadoV2HomePath(), label: 'Mercado San Pablo' },
-  { href: '/#como-funciona', label: '¿Cómo funciona?' },
-]
 
 const REASON_ART: SceneArt[] = ['chat', 'canasta', 'carrito']
 
@@ -88,24 +78,6 @@ interface MercadoHomeProps {
   vendors: PublicVendorCard[]
   jsonLd: string
   plans: { basic: PlanCopy; featured: PlanCopy; note: string }
-}
-
-function PinIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" className={styles.metaIcon}>
-      <path d="M12 22s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12Z" fill="#B93C0B" stroke="#2A1810" strokeWidth="2" />
-      <circle cx="12" cy="10" r="2.6" fill="#FFFAF3" />
-    </svg>
-  )
-}
-
-function ClockIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" className={styles.metaIcon}>
-      <circle cx="12" cy="12" r="9" fill="#F2B632" stroke="#2A1810" strokeWidth="2" />
-      <path d="M12 7v5l3 2" fill="none" stroke="#2A1810" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  )
 }
 
 function BusinessCard({ vendor }: { vendor: PublicVendorCard }) {
@@ -135,13 +107,13 @@ function BusinessCard({ vendor }: { vendor: PublicVendorCard }) {
         </h3>
         {location && (
           <p className={styles.cardMeta}>
-            <PinIcon />
+            <PinIcon className={styles.metaIcon} />
             {location}
           </p>
         )}
         {vendor.hoursNote && (
           <p className={styles.cardMeta}>
-            <ClockIcon />
+            <ClockIcon className={styles.metaIcon} />
             {vendor.hoursNote}
           </p>
         )}
@@ -175,7 +147,6 @@ function BusinessCard({ vendor }: { vendor: PublicVendorCard }) {
 export default function MercadoHomePage({ vendors, jsonLd, plans }: MercadoHomeProps) {
   const router = useRouter()
   const [search, setSearch] = useState('')
-  const [menuOpen, setMenuOpen] = useState(false)
   const [ownersCtaVisible, setOwnersCtaVisible] = useState(false)
   const searchInput = useRef<HTMLInputElement>(null)
   const ownersCta = useRef<HTMLAnchorElement>(null)
@@ -217,7 +188,6 @@ export default function MercadoHomePage({ vendors, jsonLd, plans }: MercadoHomeP
     void router.push(mercadoHomePath(), undefined, { shallow: true, scroll: false })
   }
 
-  const stickyHidden = ownersCtaVisible || menuOpen
   const searching = search.trim() !== ''
   const sanPabloSearch = isSanPabloMarketSearch(search)
   const title = mercadoHomeTitle()
@@ -234,13 +204,6 @@ export default function MercadoHomePage({ vendors, jsonLd, plans }: MercadoHomeP
         <meta name="robots" content="index, follow" />
         <meta name="theme-color" content="#FFFAF3" />
         <link rel="canonical" href={canonical} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Added by script so the fonts never hold back the first paint; font-display: swap does the rest. */}
-        <script dangerouslySetInnerHTML={{ __html: LOAD_FONTS }} />
-        <noscript>
-          <link rel="stylesheet" href={FONTS_HREF} />
-        </noscript>
         <meta property="og:type" content="website" />
         <meta property="og:locale" content="es_HN" />
         <meta property="og:site_name" content={MERCADO_SEO.name} />
@@ -258,57 +221,7 @@ export default function MercadoHomePage({ vendors, jsonLd, plans }: MercadoHomeP
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       </Head>
 
-      <div className={styles.page}>
-        <a href="#contenido" className={styles.skip}>
-          Saltar al contenido
-        </a>
-        <header className={styles.header}>
-          <Link href={mercadoHomePath()} className={styles.logo}>
-            <LogoMark width={64} />
-            <span className={styles.logoWords}>
-              <span className={styles.logoSigua}>Sigua</span> <span className={styles.logoOnline}>Online</span>
-            </span>
-          </Link>
-          <nav aria-label="Principal" className={styles.navDesktop}>
-            {NAV.map((item) => (
-              <Link key={item.href} href={item.href}>
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <Link href={mercadoInscriptionPath()} className={`${styles.btnBrand} ${styles.headerCta}`}>
-            {MERCADO_REGISTER_LABEL}
-          </Link>
-          <button
-            type="button"
-            className={styles.menuButton}
-            aria-expanded={menuOpen}
-            aria-controls="menu-movil"
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <svg aria-hidden="true" width="24" height="20" viewBox="0 0 24 20">
-              <path
-                d={menuOpen ? 'M4 2L20 18M20 2L4 18' : 'M3 3H21M3 10H21M3 17H21'}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-            </svg>
-            {menuOpen ? 'Cerrar' : 'Menú'}
-          </button>
-          {menuOpen && (
-            <nav id="menu-movil" aria-label="Principal" className={styles.menuPanel}>
-              {NAV.map((item) => (
-                <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          )}
-        </header>
-
-        <main id="contenido">
+      <SiguaChrome stickyHidden={ownersCtaVisible}>
           <section className={styles.hero}>
             <Awning left="orange" right="green" className={styles.heroAwning} />
             <div className={styles.heroText}>
@@ -569,43 +482,7 @@ export default function MercadoHomePage({ vendors, jsonLd, plans }: MercadoHomeP
               </div>
             </div>
           </section>
-        </main>
-
-        <footer className={styles.footer}>
-          <div className={`${styles.inner} ${styles.footerGrid}`}>
-            <Link href={mercadoHomePath()} className={styles.logo}>
-              <LogoMark width={64} />
-              <span className={styles.logoWords}>
-                <span className={styles.logoSigua}>Sigua</span> <span className={styles.logoOnline}>Online</span>
-              </span>
-            </Link>
-            <p>{MERCADO_HOME_COPY.footerNote}</p>
-            <nav aria-label="Pie de página" className={styles.footerLinks}>
-              <Link href={PRIVACY_PUBLIC_PATH}>Privacidad</Link>
-              <Link href={TERMS_PUBLIC_PATH}>Términos</Link>
-              {SIGUA_SOCIAL_LINKS.map((link) => (
-                <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">
-                  {link.label}
-                </a>
-              ))}
-            </nav>
-            <p className={styles.footerPlace}>
-              {MERCADO_SEO.city}, {MERCADO_SEO.region}, Honduras
-            </p>
-          </div>
-        </footer>
-
-        {/* Slides away instead of vanishing; inert keeps it out of the tab order while hidden. */}
-        <div
-          className={`${styles.stickyCta} ${stickyHidden ? styles.stickyCtaHidden : ''}`}
-          aria-hidden={stickyHidden}
-          inert={stickyHidden}
-        >
-          <Link href={mercadoInscriptionPath()} className={styles.btnBrand}>
-            {MERCADO_REGISTER_LABEL}
-          </Link>
-        </div>
-      </div>
+      </SiguaChrome>
     </>
   )
 }

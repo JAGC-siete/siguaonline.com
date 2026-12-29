@@ -1014,6 +1014,227 @@
   width: 100%;
 }
 
+/* ---------- business page (/negocios/[slug]) ---------- */
+
+.listing {
+  padding: 24px 20px 56px;
+}
+
+.listingInner {
+  max-width: 880px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.crumbs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 16px;
+}
+
+.crumbs li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--brown);
+  font-weight: 800;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.listingHero {
+  border-radius: 34px;
+  overflow: hidden;
+  background: #f6ead6;
+}
+
+.listingSlot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 12px 12px 0;
+  aspect-ratio: 2 / 1;
+  border-radius: 22px;
+  background: var(--sand);
+}
+
+.listingSlotLogo {
+  width: 160px;
+  height: 160px;
+  border-radius: 22px;
+  border: 3px solid var(--brown);
+  background: var(--cream);
+  object-fit: contain;
+}
+
+.listingBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 20px 24px;
+}
+
+.listingLogo {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  border: 3px solid var(--brown);
+  background: var(--cream);
+  object-fit: contain;
+}
+
+.listingName {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 46px;
+  line-height: 1.02;
+  letter-spacing: -1.5px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.listingLead {
+  margin: 0;
+  color: var(--brown-mid);
+  font-size: 19px;
+}
+
+.listingActions {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.listingGallery {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.listingGallery img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 22px;
+  object-fit: cover;
+  background: var(--sand);
+}
+
+.listingDetails {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.listingCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 20px;
+  border-radius: 34px;
+  background: #f6ead6;
+}
+
+.listingCardWide {
+  grid-column: 1 / -1;
+}
+
+.listingCard p {
+  margin: 0;
+}
+
+.listingLink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--brown);
+  font-weight: 900;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips li {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--cream);
+  border: 2px solid var(--sand);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.payments {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.payments li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.claim {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px 20px;
+  border-radius: 34px;
+  border: 3px solid var(--brown);
+  background: var(--cream);
+}
+
+.claim p {
+  margin: 0;
+  color: var(--brown-mid);
+}
+
+.stickyRow {
+  display: flex;
+  gap: 8px;
+}
+
+.stickyRow a {
+  flex: 1;
+  padding: 12px 16px;
+}
+
 /* ---------- tablet 768 ---------- */
 
 @media (min-width: 720px) {
@@ -1118,6 +1339,36 @@
   .marketGrid {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     align-items: center;
+  }
+
+  .listing {
+    padding: 40px 40px 80px;
+  }
+
+  .listingName {
+    font-size: 64px;
+  }
+
+  .listingSlot {
+    aspect-ratio: 3 / 1;
+  }
+
+  .listingBody {
+    padding: 24px 32px 32px;
+  }
+
+  .listingActions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .listingDetails {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .listingCard,
+  .claim {
+    padding: 32px;
   }
 
   .footerGrid {

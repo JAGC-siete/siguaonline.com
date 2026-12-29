@@ -5,7 +5,6 @@
 
 import Head from 'next/head'
 import type { GetStaticPaths, GetStaticProps } from 'next'
-import MercadoPublicShell from '../../../components/mercado/MercadoPublicShell'
 import VendorLanding from '../../../components/mercado/VendorLanding'
 import { MERCADO_SEO } from '../../../lib/mercado/home'
 import { mercadoVendorBreadcrumbJsonLd, mercadoVendorJsonLd, serializeJsonLd } from '../../../lib/mercado/jsonld'
@@ -62,9 +61,7 @@ export default function MercadoVendorProfilePage({ vendor }: VendorProfileProps)
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(mercadoVendorBreadcrumbJsonLd(vendor)) }}
         />
       </Head>
-      <MercadoPublicShell>
-        <VendorLanding vendor={vendor} />
-      </MercadoPublicShell>
+      <VendorLanding vendor={vendor} />
     </>
   )
 }
