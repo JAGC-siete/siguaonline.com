@@ -123,7 +123,7 @@ export default function HomeLeadForm({
     patch({
       rubro: next,
       services: isRetailRubro(next)
-        ? ['landing', ...form.services.filter((s) => s === 'inventory' || s === 'accounting')]
+        ? ['landing', ...form.services.filter((s) => s !== 'landing' && s !== 'booking')]
         : form.services,
     })
   }
@@ -139,7 +139,7 @@ export default function HomeLeadForm({
       ...form,
       phone: phone ?? form.phone,
       services: retail
-        ? (['landing', ...form.services.filter((s) => s === 'inventory' || s === 'accounting')] as DemoLocalService[])
+        ? (['landing', ...form.services.filter((s) => s !== 'landing' && s !== 'booking')] as DemoLocalService[])
         : form.services,
       note: form.note.trim() || undefined,
       ref: leadRef,
@@ -229,6 +229,7 @@ export default function HomeLeadForm({
     ...(retail ? [] : [{ id: 'booking' as const, title: copy.services.bookingTitle, body: copy.services.bookingBody }]),
     { id: 'inventory' as const, title: copy.services.inventoryTitle, body: copy.services.inventoryBody },
     { id: 'accounting' as const, title: copy.services.accountingTitle, body: copy.services.accountingBody },
+    { id: 'crm' as const, title: copy.services.crmTitle, body: copy.services.crmBody },
   ]
 
   return (
@@ -430,7 +431,6 @@ export default function HomeLeadForm({
                         )
                       })}
                     </div>
-                    <p className="mt-3 text-sm leading-relaxed text-white/60">{copy.services.crmNote}</p>
                     {errors.services ? (
                       <p className="mt-2 text-sm font-medium text-red-300" role="alert">
                         {errors.services}

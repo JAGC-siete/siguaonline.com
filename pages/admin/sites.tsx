@@ -8,6 +8,8 @@ import { Card, CardContent } from '../../components/ui/card'
 import { requireSuperAdminPage } from '../../lib/auth/api-auth'
 import { opsFetch } from '../../lib/auth/client-session'
 import { landingAdminEditPath } from '../../lib/landings/paths'
+import { mercadoAdminEditPath, mercadoAdminNewFromSitePath } from '../../lib/mercado/paths'
+import { siguaOriginFrom } from '../../lib/mercado/site'
 import { OPS_ADMIN_SITES_API_PATH } from '../../lib/ops/paths'
 import { formatDateTimeForHonduras } from '../../lib/timezone'
 import { Button } from '../../components/ui/button'
@@ -20,6 +22,7 @@ interface SiteRow {
   status: string
   published_at: string | null
   created_at: string
+  sigua_listing: { id: string; name: string } | null
 }
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
@@ -32,6 +35,12 @@ export default function OpsSitesPage({ operatorEmail }: { operatorEmail: string 
   const [rows, setRows] = useState<SiteRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [siguaOrigin, setSiguaOrigin] = useState('')
+
+  // The Sigua Online admin is another host with its own session cookie, so these are full links.
+  useEffect(() => {
+    setSiguaOrigin(siguaOriginFrom(window.location.origin))
+  }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -81,10 +90,23 @@ export default function OpsSitesPage({ operatorEmail }: { operatorEmail: string 
                       ? `Publicado ${formatDateTimeForHonduras(row.published_at)}`
                       : `Creado ${formatDateTimeForHonduras(row.created_at)}`}
                   </p>
-                  <div className="pt-1">
+                  <div className="flex flex-wrap gap-2 pt-1">
                     <Link href={landingAdminEditPath(row.id)}>
                       <Button size="sm">Editar</Button>
                     </Link>
+                    {siguaOrigin && row.status === 'published' ? (
+                      <Button size="sm" variant="outline" asChild>
+                        <a
+                          href={`${siguaOrigin}${
+                            row.sigua_listing
+                              ? mercadoAdminEditPath(row.sigua_listing.id)
+                              : mercadoAdminNewFromSitePath(row.id)
+                          }`}
+                        >
+                          {row.sigua_listing ? 'Ver su ficha en Sigua Online' : 'Publicar en Sigua Online'}
+                        </a>
+                      </Button>
+                    ) : null}
                   </div>
                 </CardContent>
               </Card>

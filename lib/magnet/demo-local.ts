@@ -76,7 +76,7 @@ export function isWebycitasFormRubro(value: string): value is WebycitasFormRubro
   return (WEBYCITAS_FORM_RUBROS as readonly string[]).includes(value)
 }
 
-export const DEMO_LOCAL_SERVICES = ['landing', 'booking', 'inventory', 'accounting'] as const
+export const DEMO_LOCAL_SERVICES = ['landing', 'booking', 'inventory', 'accounting', 'crm'] as const
 export type DemoLocalService = (typeof DEMO_LOCAL_SERVICES)[number]
 
 /**
@@ -108,10 +108,8 @@ export const WEBYCITAS_MODULE_PRICES: Record<DemoLocalService, string> = {
   booking: MODULE_PRICE,
   inventory: MODULE_PRICE,
   accounting: MODULE_PRICE,
+  crm: MODULE_PRICE,
 }
-
-/** The CRM is sold as a module but is not a lead service yet: it is offered in copy and set up by hand. */
-export const WEBYCITAS_CRM_PRICE = MODULE_PRICE
 
 export const WEBYCITAS_PRICING_PACKS = [
   {
@@ -154,6 +152,7 @@ const SERVICE_LABEL: Record<DemoLocalService, string> = {
   booking: 'Reservas / citas',
   inventory: 'Inventario',
   accounting: 'Contabilidad',
+  crm: 'Clientes (CRM)',
 }
 
 export function formatDemoLocalServices(services: readonly DemoLocalService[]): string {
@@ -162,7 +161,7 @@ export function formatDemoLocalServices(services: readonly DemoLocalService[]): 
   return `${chosen} · Google Maps incluido`
 }
 
-/** Retail: landing fijo, sin booking; inventory/accounting opcionales. */
+/** Retail: landing fijo, sin booking; inventory/accounting/crm opcionales. */
 export function normalizeServicesForRubro(
   rubro: string,
   services: readonly DemoLocalService[]
@@ -172,7 +171,7 @@ export function normalizeServicesForRubro(
     allowed.has(item)
   )
   if (isRetailRubro(rubro)) {
-    const extras = unique.filter((item) => item === 'inventory' || item === 'accounting')
+    const extras = unique.filter((item) => item !== 'landing' && item !== 'booking')
     return ['landing', ...extras]
   }
   return unique.length > 0 ? unique : ['landing']
@@ -437,7 +436,7 @@ export const DEMO_LOCAL_COPY = {
       {
         title: 'Clientes (CRM)',
         body: 'Cada cliente con su teléfono, su historial y tus notas, en un solo lugar. Sabes quién vuelve y a quién escribirle.',
-        badge: `Opcional · ${WEBYCITAS_CRM_PRICE}`,
+        badge: `Opcional · ${WEBYCITAS_MODULE_PRICES.crm}`,
       },
       {
         title: 'Contabilidad',
@@ -460,7 +459,7 @@ export const DEMO_LOCAL_COPY = {
       legend: 'Qué armamos',
       hint: 'Elige lo que necesitas.',
       hintRetail:
-        'En este rubro armamos la página. Puedes sumar inventario y contabilidad.',
+        'En este rubro armamos la página. Puedes sumar inventario, contabilidad y clientes.',
       error: 'Elige al menos un servicio.',
       landingTitle: 'Página web',
       landingBody: 'Tu local en internet: servicios, precios y WhatsApp.',
@@ -470,7 +469,8 @@ export const DEMO_LOCAL_COPY = {
       inventoryBody: 'Productos con foto, precio y existencias. Tu página avisa «Agotado» sola.',
       accountingTitle: 'Contabilidad',
       accountingBody: 'Lo que entra y sale, con estado de resultados y balance.',
-      crmNote: `¿Quieres llevar a tus clientes en un solo lugar? Pide el módulo de clientes (CRM, ${WEBYCITAS_CRM_PRICE}) cuando te escribamos con el boceto.`,
+      crmTitle: 'Clientes (CRM)',
+      crmBody: 'Tu lista de clientes con teléfono, correo y notas, en un solo lugar.',
       mapsTitle: 'Perfil de Google Maps',
       mapsBody: 'Va incluido con cualquier opción. No se cobra aparte.',
       mapsBadge: 'Incluido',
@@ -535,7 +535,7 @@ export const demoLocalLeadSchema = z.object({
     z
       .array(z.enum(DEMO_LOCAL_SERVICES))
       .min(1, DEMO_LOCAL_COPY.form.services.error)
-      .max(4)
+      .max(DEMO_LOCAL_SERVICES.length)
       .refine((value) => new Set(value).size === value.length, {
         message: DEMO_LOCAL_COPY.form.services.error,
       })
@@ -599,6 +599,7 @@ export function buildDemoLocalOwnerEmail(
   if (hasBooking) productBits.push('sistema de citas / reservas')
   if (lead.services.includes('inventory')) productBits.push('inventario')
   if (lead.services.includes('accounting')) productBits.push('contabilidad')
+  if (lead.services.includes('crm')) productBits.push('lista de clientes')
   const productsLabel = productBits.length > 0 ? productBits.join(' y ') : formatDemoLocalServices(lead.services)
 
   const parts: string[] = [

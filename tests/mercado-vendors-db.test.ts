@@ -65,7 +65,7 @@ describe('mercado: vendors-db mapping', () => {
   })
 
   it('el público nunca pide fuentes, correo ni solicitud del dueño', () => {
-    assert.equal(/data_sources|contact_email|application_id|auth_user_id/.test(VENDOR_ANON_COLUMNS), false)
+    assert.equal(/data_sources|contact_email|application_id|auth_user_id|site_id/.test(VENDOR_ANON_COLUMNS), false)
   })
 
   it('ordena destacados primero', () => {

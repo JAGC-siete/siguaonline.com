@@ -2,13 +2,13 @@
  * Módulos del panel del cliente.
  *
  * Qué ve cada negocio sale de leads.services (landing, booking, inventory,
- * accounting). El sidebar, el guard del servidor y el gate de UI leen de aquí.
+ * accounting, crm). El sidebar, el guard del servidor y el gate de UI leen de aquí.
  */
 
-export const SUITE_SERVICES = ['landing', 'booking', 'inventory', 'accounting'] as const
+export const SUITE_SERVICES = ['landing', 'booking', 'inventory', 'accounting', 'crm'] as const
 export type SuiteService = (typeof SUITE_SERVICES)[number]
 
-export const SUITE_MODULE_KEYS = ['sitio', 'reservas', 'inventario', 'contabilidad'] as const
+export const SUITE_MODULE_KEYS = ['sitio', 'reservas', 'inventario', 'contabilidad', 'clientes'] as const
 export type SuiteModuleKey = (typeof SUITE_MODULE_KEYS)[number]
 
 export interface SuiteModule {
@@ -48,6 +48,13 @@ export const SUITE_MODULES: readonly SuiteModule[] = [
     description: 'Plan de cuentas, asientos y reportes.',
     service: 'accounting',
     path: '/app/contabilidad',
+  },
+  {
+    key: 'clientes',
+    label: 'Clientes',
+    description: 'Tu lista de clientes con teléfono, correo y notas.',
+    service: 'crm',
+    path: '/app/clientes',
   },
 ]
 

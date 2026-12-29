@@ -24,6 +24,7 @@ import { parseGallery } from '../../../../../lib/mercado/photos'
 import { vendorLocationLine } from '../../../../../lib/mercado/location'
 import {
   MERCADO_APPLICATIONS_ADMIN_API_PATH,
+  MERCADO_SITE_DRAFT_API_PATH,
   MERCADO_VENDORS_API_PATH,
   MERCADO_VENDORS_INVITE_API_PATH,
   mercadoAdminEditPath,
@@ -32,6 +33,8 @@ import {
 } from '../../../../../lib/mercado/paths'
 import { type CreateVendorPayload, type VendorPaymentMethod, type VendorStatus } from '../../../../../lib/mercado/schema'
 import { toDateInputValue } from '../../../../../lib/mercado/vip'
+import { siteDraftPatch } from '../../../../../lib/mercado/site-listing'
+import type { SiteForListing } from '../../../../../lib/mercado/site-listing-db'
 import type { VendorRow } from '../../../../../lib/mercado/vendors-db'
 import { formatDateTimeForHonduras } from '../../../../../lib/timezone'
 
@@ -109,6 +112,66 @@ function ClaimReviewRow({
           </Button>
         ) : null}
       </div>
+    </div>
+  )
+}
+
+/** A listing made from a Webycitas page: link to it, and copy its data again when it changes. */
+function SiteRefresh({
+  siteId,
+  websiteUrl,
+  copy,
+}: {
+  siteId: string
+  websiteUrl: string | null
+  copy: (patch: Partial<VendorFormValues>) => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+
+  async function refresh() {
+    setBusy(true)
+    setMessage(null)
+    try {
+      const source = await fetchJson<SiteForListing>(
+        `${MERCADO_SITE_DRAFT_API_PATH}?siteId=${encodeURIComponent(siteId)}`
+      )
+      const patch = siteDraftPatch(source.draft)
+      copy(patch)
+      setMessage(
+        Object.keys(patch).length > 0
+          ? 'Copiamos los datos de su página. Revísalos y guarda para publicarlos.'
+          : 'Su página no tiene datos que podamos copiar.'
+      )
+    } catch (err: unknown) {
+      setMessage(err instanceof Error ? err.message : 'No se pudo leer su página.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-gray-200">
+      <p>
+        Esta ficha viene de su página de Webycitas
+        {websiteUrl ? (
+          <>
+            {': '}
+            <a href={websiteUrl} target="_blank" rel="noreferrer" className="text-amber-200 underline">
+              {websiteUrl.replace(/^https:\/\//, '').replace(/\/$/, '')}
+            </a>
+          </>
+        ) : null}
+        .
+      </p>
+      <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void refresh()}>
+        {busy ? 'Leyendo su página…' : 'Traer datos de su página'}
+      </Button>
+      {message ? (
+        <p role="status" className="text-xs text-white/60">
+          {message}
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -382,7 +445,11 @@ export default function MercadoFichaEditPage({ operatorEmail }: { operatorEmail:
                       ? (values, copy) => (
                           <ClaimReview application={claim} vendor={vendor} values={values} copy={copy} />
                         )
-                      : undefined
+                      : vendor.site_id
+                        ? (_values, copy) => (
+                            <SiteRefresh siteId={vendor.site_id!} websiteUrl={vendor.website_url ?? null} copy={copy} />
+                          )
+                        : undefined
                   }
                   onValid={onValid}
                 />

@@ -44,6 +44,9 @@ export type VendorRow = {
   data_sources?: unknown
   vip_expires_at?: string | null
   vip_notes?: string | null
+  /** Operator only: the Webycitas site this listing came from. */
+  site_id?: string | null
+  website_url?: string | null
   products: string[] | null
   payment_methods: string[] | null
   gallery: unknown
@@ -53,12 +56,12 @@ export type VendorRow = {
 
 /** Columnas permitidas al rol anon (GRANT). Sin application_id / company_id. */
 export const VENDOR_ANON_COLUMNS =
-  'id, name, slug, description, category, whatsapp, phone, status, logo_url, stall_location, address, latitude, longitude, hours_note, featured, is_unclaimed, products, payment_methods, gallery, created_at, updated_at'
+  'id, name, slug, description, category, whatsapp, phone, status, logo_url, stall_location, address, latitude, longitude, hours_note, featured, is_unclaimed, website_url, products, payment_methods, gallery, created_at, updated_at'
 
 export const VENDOR_PUBLIC_COLUMNS = VENDOR_ANON_COLUMNS
 
 export const VENDOR_ADMIN_COLUMNS =
-  'id, application_id, name, slug, description, category, whatsapp, phone, status, logo_url, stall_location, address, latitude, longitude, hours_note, contact_email, auth_user_id, claimed_at, featured, is_unclaimed, data_sources, vip_expires_at, vip_notes, products, payment_methods, gallery, created_at, updated_at'
+  'id, application_id, name, slug, description, category, whatsapp, phone, status, logo_url, stall_location, address, latitude, longitude, hours_note, contact_email, auth_user_id, claimed_at, featured, is_unclaimed, data_sources, vip_expires_at, vip_notes, site_id, website_url, products, payment_methods, gallery, created_at, updated_at'
 
 export const MERCADO_ISR_REVALIDATE_SECONDS = 60
 
@@ -89,6 +92,7 @@ export function vendorRowToPublicCard(row: VendorRow): PublicVendorCard | null {
     gallery: parseGallery(row.gallery),
     featured: Boolean(row.featured),
     isUnclaimed: Boolean(row.is_unclaimed),
+    websiteUrl: row.website_url ?? null,
   }
 }
 
@@ -252,6 +256,8 @@ export function publicCardToInsert(payload: {
   vipExpiresAt?: string | null
   vipNotes?: string | null
   applicationId?: string | null
+  siteId?: string | null
+  websiteUrl?: string | null
   userId?: string | null
 }) {
   return {
@@ -279,6 +285,8 @@ export function publicCardToInsert(payload: {
     vip_expires_at: payload.featured ? payload.vipExpiresAt ?? null : null,
     vip_notes: payload.vipNotes?.trim() ? payload.vipNotes.trim().slice(0, 500) : null,
     application_id: payload.applicationId ?? null,
+    site_id: payload.siteId ?? null,
+    website_url: payload.websiteUrl ?? null,
     created_by: payload.userId ?? null,
     updated_by: payload.userId ?? null,
   }

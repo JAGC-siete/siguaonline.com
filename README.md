@@ -77,14 +77,14 @@ Un solo login (`lib/auth/*`) para los dos hosts: misma tabla `site_user_profiles
 | `/app/reservas` | Agenda día/semana, citas manuales, bloqueos |
 | `/app/reservas/equipo` | Staff, horarios y servicios |
 | `/app/sitio` | Mini CMS: servicios, negocio, galería, publicar |
-| `/app/clientes` | Mini CRM + export CSV |
+| `/app/clientes` | Mini CRM (servicio `crm`): alta, notas y export CSV |
 | `/app/inventario` | Productos y saldo. El saldo cambia con movimientos, no editando la celda |
 | `/app/ventas` | Ventas del día (descuenta inventario; anular devuelve). Módulo `inventario` |
 | `/app/contabilidad` | Plan de cuentas, asientos (`/asientos`, `/asientos/[id]`), `/cuentas` y `/reportes` |
 | `/app/landings` | Editor de páginas (`/[id]/edit`). Solo `super_admin` |
 | `/admin/login` | 301 → `/app/login?redirect=/admin` |
 | `/admin` | Leads + métricas (`received` / `reviewed` / `rejected`). Solo `super_admin` |
-| `/admin/sites` | Sites y enlace a `/p/[slug]` |
+| `/admin/sites` | Sites y enlace a `/p/[slug]`. Un site publicado se lista en Sigua Online con «Publicar en Sigua Online» (`mercado_vendors.site_id`, una ficha por site) |
 | `/admin/inquiries` | Consultas de los sites |
 | `/admin/users` | Operadores `super_admin` (activar/desactivar) |
 
@@ -97,11 +97,12 @@ Lo que ve cada dueño sale de `leads.services` (`lib/suite/modules.ts`): el side
 | Servicio | Módulo | Precio (`WEBYCITAS_MODULE_PRICES`) |
 | --- | --- | --- |
 | `landing` | `/app/sitio` | L. 375/mes |
-| `booking` | `/app/reservas` y `/app/clientes` | + L. 250/mes |
+| `booking` | `/app/reservas` | + L. 250/mes |
 | `inventory` | `/app/inventario`, `/app/ventas` | + L. 250/mes |
 | `accounting` | `/app/contabilidad` | + L. 250/mes |
+| `crm` | `/app/clientes` | + L. 250/mes |
 
-El CRM se vende como cuarto módulo (+ L. 250/mes) pero todavía no es un servicio: el formulario no lo ofrece y `/app/clientes` sigue abriéndose con `booking`. Se coordina a mano hasta que tenga su servicio, su migración y su API.
+La migración `crm_service` sumó `crm` a todo lead que ya tenía `booking`, para que no perdiera Clientes.
 
 No hay cobro dentro de la app. Para activar un módulo, el dueño escribe por WhatsApp (`lib/suite/upgrade.ts`) y un operador actualiza `leads.services`.
 
