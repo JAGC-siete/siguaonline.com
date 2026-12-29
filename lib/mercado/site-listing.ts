@@ -124,3 +124,13 @@ export function siteDraftPatch(draft: SiteListingDraft): Partial<Omit<SiteListin
   }
   return patch
 }
+
+export const SITE_SEARCH_LIMIT = 20
+
+export type SiteSearchResult = { id: string; title: string; slug: string }
+
+/** The operator's words as a literal ilike pattern: % and _ would otherwise match anything. */
+export function siteSearchPattern(query: unknown): string {
+  const text = typeof query === 'string' ? query.trim().slice(0, 60) : ''
+  return `%${text.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
+}

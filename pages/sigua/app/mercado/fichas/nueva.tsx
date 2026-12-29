@@ -5,6 +5,7 @@ import { useRouter } from 'next/router'
 import type { GetServerSideProps } from 'next'
 import MercadoAdminShell from '../../../../../components/mercado/MercadoAdminShell'
 import ApplicationPhotos from '../../../../../components/mercado/ApplicationPhotos'
+import SiteSearch from '../../../../../components/mercado/SiteSearch'
 import VendorForm, { type VendorFormValues } from '../../../../../components/mercado/VendorForm'
 import { Button } from '../../../../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../../../../components/ui/card'
@@ -246,6 +247,11 @@ export default function MercadoFichaNuevaPage({ operatorEmail }: { operatorEmail
                 <Button variant="outline" asChild>
                   <Link href={blocked.href}>{blocked.action}</Link>
                 </Button>
+              </div>
+            ) : null}
+            {!fromId && !siteId ? (
+              <div className="mb-6">
+                <SiteSearch />
               </div>
             ) : null}
             {!loading && !loadError && !blocked ? (

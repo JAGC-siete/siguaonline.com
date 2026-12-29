@@ -4,7 +4,9 @@ import { describe, it } from 'node:test'
 import {
   categoryForRubro,
   listingWebsiteUrl,
+  SITE_SEARCH_LIMIT,
   siteDraftPatch,
+  siteSearchPattern,
   siteToListingDraft,
 } from '../lib/mercado/site-listing'
 import { mercadoAdminNewFromSitePath } from '../lib/mercado/paths'
@@ -146,5 +148,23 @@ describe('enlace entre ficha y sitio', () => {
     process.env.NEXT_PUBLIC_MERCADO_SITE_URL = 'https://sigua-online.humanosisu.net/'
     assert.equal(siguaOriginFrom('https://webycitas.humanosisu.net'), 'https://sigua-online.humanosisu.net')
     process.env.NEXT_PUBLIC_MERCADO_SITE_URL = saved
+  })
+})
+
+describe('buscar páginas de Webycitas desde Nueva ficha', () => {
+  it('busca el texto tal cual: % y _ no son comodines', () => {
+    assert.equal(siteSearchPattern('ville'), '%ville%')
+    assert.equal(siteSearchPattern('100%_off'), '%100\\%\\_off%')
+    assert.equal(siteSearchPattern(undefined), '%%')
+    assert.equal(siteSearchPattern('x'.repeat(200)).length, 62)
+  })
+
+  it('el endpoint pide super_admin, filtra en la base y pone tope', () => {
+    const source = readFileSync('pages/api/sigua/admin/mercado/site-search.ts', 'utf8')
+    assert.match(source, /requireSuperAdmin\(req, res, 'mercado\.site_search', 'mercado'\)/)
+    assert.match(source, /\.eq\('status', 'published'\)/)
+    assert.match(source, /\.is\('mercado_vendors', null\)/)
+    assert.match(source, /\.limit\(SITE_SEARCH_LIMIT\)/)
+    assert.equal(SITE_SEARCH_LIMIT, 20)
   })
 })

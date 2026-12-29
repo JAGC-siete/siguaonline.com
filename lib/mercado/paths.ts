@@ -53,6 +53,7 @@ export const MERCADO_INSCRIPTION_API_PATH = '/api/mercado/inscriptions'
 export const MERCADO_APPLICATIONS_ADMIN_PATH = '/app/mercado/solicitudes'
 export const MERCADO_APPLICATIONS_ADMIN_API_PATH = '/api/admin/mercado/applications'
 export const MERCADO_SITE_DRAFT_API_PATH = '/api/admin/mercado/site-draft'
+export const MERCADO_SITE_SEARCH_API_PATH = '/api/admin/mercado/site-search'
 /** @deprecated Login unificado usa AUTH_LOGIN_API_PATH. */
 export const MERCADO_ADMIN_LOGIN_API_PATH = '/api/mercado/admin/login'
 export const MERCADO_ADMIN_LOGOUT_API_PATH = '/api/mercado/admin/logout'
